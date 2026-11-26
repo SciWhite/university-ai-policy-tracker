@@ -90,6 +90,11 @@ export interface PresentationDecision {
   /** Build a complete bilingual view from the accepted compact projection (schools on frozen legacy inputs). */
   convertToView?: "compactProjection";
   heroTitleZh?: string;
+  /** Page evidence re-extracted from the SAME snapshot (unchanged URL and raw hash) by a fixed text extractor.
+   *  `to` may differ from `from` only where a Cloudflare "[email protected]" stand-in became the address it encoded
+   *  (capture.py, 2026-11-26). Every page string equal to `from` in an evidence entry of that URL + hash changes,
+   *  in every locale (school topics, view student-action rows and tool cards). */
+  reextractedEvidence?: ReextractedEvidence[];
 }
 interface SourceAttributionIdentity { id: string; sourceUrl: string; snapshotHash: string }
 interface SourceRelocation { sourceId: string; sourceUrl: string; capture: string }
@@ -110,6 +115,7 @@ export interface SchoolDecision {
   /** A previous official document whose active claims now cite verified successors. */
   retireSupersededSources?: SupersededSource[];
 }
+export interface ReextractedEvidence { capture: string; from: string; to: string }
 export interface CorrectionDecisions {
   schemaVersion: "uapt-content-correction-v1";
   /** New V6 revision id. */
@@ -243,10 +249,48 @@ export function checkDecisions(value: Json): string[] {
       need(["scoped_reference", "historical_only", "excluded_pending_review"].includes(disposition?.mode), `${where}: invalid disposition mode`);
       need(typeof disposition?.scope === "string" && disposition.scope.trim() &&
         typeof disposition?.reason === "string" && disposition.reason.trim(), `${where}: scope and reason are required`);
+      }
+    for (const item of school?.presentation?.reextractedEvidence ?? []) {
+      const where = `${slug}/reextractedEvidence ${item?.capture}`;
+      need(captures[item?.capture], `${where}: unknown capture`);
+      need(SHA.test(captures[item?.capture]?.textSha256 ?? ""), `${where}: the capture must record textSha256 of the re-extracted text`);
+      need(typeof item?.from === "string" && typeof item?.to === "string" && item.from !== item.to, `${where}: from and to must be different strings`);
+      if (typeof item?.from === "string" && typeof item?.to === "string") need(onlyDecodedEmails(item.from, item.to), `${where}: to may differ from from only by decoded email addresses`);
     }
   }
   for (const ack of value?.lintAcknowledgements ?? []) need(ack?.code && ack?.slug && ack?.target && ack?.reason?.trim()?.length >= 10, "lint acknowledgements need code, slug, target and a reason");
   return problems;
+}
+
+const CF_EMAIL_PLACEHOLDER = /\[email(?:\s|\u00a0|&#160;|&nbsp;)+protected\]/g;
+
+/** True when `to` is `from` with each Cloudflare placeholder replaced by an email address, and nothing else changed. */
+export function onlyDecodedEmails(from: string, to: string): boolean {
+  const placeholders = from.match(CF_EMAIL_PLACEHOLDER)?.length ?? 0;
+  if (!placeholders || CF_EMAIL_PLACEHOLDER.test(to)) return false;
+  CF_EMAIL_PLACEHOLDER.lastIndex = 0;
+  const parts = from.split(CF_EMAIL_PLACEHOLDER);
+  const pattern = new RegExp("^" + parts.map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("([\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+)") + "$");
+  return pattern.test(to);
+}
+
+/** Apply re-extracted evidence to one locale's school page and view; returns the number of strings changed. */
+export function applyReextractedEvidence(items: ReextractedEvidence[], captures: Record<string, Capture>, roots: Json[]): number[] {
+  return items.map(item => {
+    const capture = captures[item.capture] ?? fail(`unknown capture ${item.capture}`);
+    let count = 0;
+    const visit = (node: Json) => {
+      if (Array.isArray(node)) { node.forEach(visit); return; }
+      if (!node || typeof node !== "object") return;
+      const url = node.url ?? node.sourceUrl, hash = node.hash ?? node.snapshotHash ?? node.sourceSnapshotHash;
+      if (url === capture.sourceUrl && hash === capture.snapshotHash) {
+        for (const key of ["quote", "evidenceSnippet"]) if (node[key] === item.from) { node[key] = item.to; count++; }
+      }
+      for (const value of Object.values(node)) if (value && typeof value === "object") visit(value);
+    };
+    roots.forEach(visit);
+    return count;
+  });
 }
 
 function evidenceProblems(evidence: Json, captures: Record<string, Capture>, where: string): string[] {
@@ -838,6 +882,7 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
     const addedToolNames = new Set((decisions.schools[slug].addTools ?? []).map(tool => tool.record.rawToolName));
     const toolChanges = (decisions.schools[slug].tools?.length ?? 0) + retiredTools.size + addedToolNames.size;
     const ctx: PageContext = { slug, revision, summary, tools, changed: new Set([...added, ...updated]), added, renamed, ps, projection: options.projections[slug], toolsTouched: toolChanges > 0, touchedTools: new Set((decisions.schools[slug].tools ?? []).map(t => renamed[t.match] ?? (t.set?.rawToolName as string | undefined) ?? t.match)), addedToolNames, retiredTools, sourceRelocations: relocation.urls };
+    const reextracted: number[] = [];
     const converted = ps.convertToView ? convertToView(ctx, selected.pages.locales.en.schools.find((s: Json) => s.slug === slug), selected.pages.locales.zh.schools.find((s: Json) => s.slug === slug), selected.pages.locales.en.views[slug]) : undefined;
     for (const [locale, data] of Object.entries(pages.locales) as [string, Json][]) {
       const language = locale === "zh" ? "zh" : "en";
@@ -846,14 +891,20 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
       if (converted) { alignTopicsToView(converted, school, language); data.views[slug] = clone(converted); delete data.localEvidence[slug]; }
       if (data.views[slug]) updateView(ctx, data.views[slug], school, oldFingerprint);
       if (data.entities?.[slug] && ps.entitySummary) data.entities[slug] = { ...data.entities[slug], summary: ps.entitySummary[language] };
+      if (ps.reextractedEvidence?.length) {
+        const counts = applyReextractedEvidence(ps.reextractedEvidence, decisions.captures, [school, data.views[slug], data.localEvidence?.[slug]].filter(Boolean));
+        counts.forEach((n, index) => { reextracted[index] = (reextracted[index] ?? 0) + n; });
+      }
     }
+    for (const [index, item] of (ps.reextractedEvidence ?? []).entries()) if (!reextracted[index]) fail(`reextractedEvidence ${item.capture} matched no page evidence on ${slug}`);
     report.schools[slug] = { previousRevisionId, previousRecordSha256: oldFingerprint, recordSha256: fingerprint, addedClaimIds: added, correctedClaimIds: corrected,
       claimCount: { before: before.claims.length, after: afterIds.length }, convertedToView: Boolean(ps.convertToView), toolChanges,
       ...(snapshotStatusChange ? { snapshotStatusChange } : {}),
       ...(retiredTools.size ? { retiredToolDuplicates: Object.fromEntries(retiredTools) } : {}),
       ...(relocation.urls.size ? { relocatedSourceIds: decisions.schools[slug].relocateSources!.map(row => row.sourceId) } : {}),
       ...(decisions.schools[slug].retireSupersededSources?.length ? { retiredSupersededSourceIds: decisions.schools[slug].retireSupersededSources!.map(row => row.id) } : {}),
-      ...(decisions.schools[slug].removeTrackerSourceAttributions?.length ? { removedTrackerSourceIds: decisions.schools[slug].removeTrackerSourceAttributions!.map(row => row.id) } : {}) };
+      ...(decisions.schools[slug].removeTrackerSourceAttributions?.length ? { removedTrackerSourceIds: decisions.schools[slug].removeTrackerSourceAttributions!.map(row => row.id) } : {}),
+      ...(ps.reextractedEvidence?.length ? { reextractedEvidence: ps.reextractedEvidence.map((item, index) => ({ capture: item.capture, strings: reextracted[index] })) } : {}) };
   }
   return { records, pages, history, report, touched, presentation };
 }

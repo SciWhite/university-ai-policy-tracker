@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { applyClaims, applyTools, checkDecisions, jsha, relocateRecordSources, resolvePreviousRevision, resolvePublishedAt, updateSchoolTopics, updateView, type CorrectionDecisions, type PageContext } from "../scripts/content-release/correction-apply";
+import { applyClaims, applyReextractedEvidence, applyTools, checkDecisions, jsha, onlyDecodedEmails, relocateRecordSources, resolvePreviousRevision, resolvePublishedAt, updateSchoolTopics, updateView, type CorrectionDecisions, type PageContext } from "../scripts/content-release/correction-apply";
 import { isGenericCountSummary, lintCorrection, placeholderScope, resolveLint, unsupportedSentences, zhFactGaps } from "../scripts/content-release/correction-lint";
 import { checkReview, finalizeCorrection, MergedTree, prepareCorrection } from "../scripts/content-release/correct";
 import { checkRecordRevisions, cloudflareEmailPlaceholders, staleCatalogRecords, staleLocaleIndexEntries } from "../scripts/content-release/validate";
@@ -475,4 +475,23 @@ test("content:validate counts Cloudflare email placeholders in every spelling", 
   assert.equal(cloudflareEmailPlaceholders('{"t":"send to [email protected] or [email&#160;protected]"}'), 2);
   assert.equal(cloudflareEmailPlaceholders('{"t":"[email\\u00a0protected] and [email\u00a0protected]"}'), 2);
   assert.equal(cloudflareEmailPlaceholders('{"t":"help@alpha.edu; email protected data"}'), 0);
+});
+
+test("reextractedEvidence: only decoded addresses may differ, and only evidence of the same URL + raw hash changes", () => {
+  const from = "Send the form to [email protected]. Or ask [email\u00a0protected] (x).";
+  assert.equal(onlyDecodedEmails(from, "Send the form to graddean@berkeley.edu. Or ask a.b@x.org (x)."), true);
+  assert.equal(onlyDecodedEmails(from, "Send the form to graddean@berkeley.edu. Or ask a.b@x.org (y)."), false, "other text changed");
+  assert.equal(onlyDecodedEmails(from, "Send the form to graddean@berkeley.edu. Or ask [email protected] (x)."), false, "placeholder left");
+  assert.equal(onlyDecodedEmails("no placeholder", "no placeholder"), false);
+  const captures: any = { c: { sourceUrl: "https://a.edu/p", snapshotHash: "h".repeat(64) } };
+  const page = { topics: [{ claims: [{ evidence: [{ url: "https://a.edu/p", hash: "h".repeat(64), quote: from }, { url: "https://a.edu/p", hash: "o".repeat(64), quote: from }] }] }],
+    tools: [{ evidence: [{ sourceUrl: "https://a.edu/p", snapshotHash: "h".repeat(64), evidenceSnippet: from }] }] };
+  assert.deepEqual(applyReextractedEvidence([{ capture: "c", from, to: "X" }], captures, [page]), [2]);
+  assert.equal(page.topics[0].claims[0].evidence[1].quote, from, "another snapshot of the same URL keeps its quote");
+  const decisions = (to: string, textSha256?: string) => ({ schemaVersion: "uapt-content-correction-v1", revision: "v6-test-fix", author: "a", changeSummary: { en: "e", zh: "z" },
+    approval: { publication: "owner approved in chat" }, captures: { c: { sourceUrl: "https://a.edu/p", snapshotHash: "a".repeat(64), retrievedAt: "2026-11-22T00:00:00Z", citationTitle: "t", publisher: "p", sourceType: "official_guidance", packageId: "x", ...(textSha256 ? { textSha256 } : {}) } },
+    schools: { s: { claims: [], presentation: { reextractedEvidence: [{ capture: "c", from, to }] } } } });
+  assert.deepEqual(checkDecisions(decisions("Send the form to g@b.edu. Or ask a@b.org (x).", "b".repeat(64))), []);
+  assert.match(checkDecisions(decisions("Send the form to g@b.edu. Or ask a@b.org (x).")).join("\n"), /textSha256/);
+  assert.match(checkDecisions(decisions("Rewritten text", "b".repeat(64))).join("\n"), /only by decoded email addresses/);
 });

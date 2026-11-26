@@ -221,7 +221,10 @@ export async function planDisplayDeltas(options: { contentRoot: string; contentI
         } else if (pool(locale).has(key)) row.reused[key] = pool(locale).get(key);
         else { row.missing.push(key); ((plan.requests[locale] ??= {}) as Record<string, string>)[key] = need.strings.get(key)!.source; }
       }
-      if (row.missing.length || Object.keys(row.reused).length || Object.keys(row.fieldUseAdditions).length) school.locales[locale] = row;
+      // A changed record needs a delta even with no new strings: it moves the locale's basis onto the record (a correction
+      // whose display text kept every accepted string, e.g. re-extracted evidence), else the page falls back to English.
+      const basisMoves = start.recordSha256 !== need.basis.recordSha256 || start.originalEvidenceSha256 !== need.basis.originalEvidenceSha256;
+      if (basisMoves || row.missing.length || Object.keys(row.reused).length || Object.keys(row.fieldUseAdditions).length) school.locales[locale] = row;
     }
     if (Object.keys(school.locales).length) plan.schools[slug] = school;
   }
