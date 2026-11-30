@@ -1,5 +1,5 @@
 import { withBingAiWindow } from "./analytics-window";
-import { automationSignalsOf, inheritSessionTrafficKinds, isSuspectedAutomationRow, markSuspectedAutomation, splitMeasuredTraffic, ANALYTICS_MEASUREMENT_VERSION } from "./analytics-traffic";
+import { automationSignalsOf, eventTrafficKind, inheritSessionTrafficKinds, isSuspectedAutomationRow, markSuspectedAutomation, splitMeasuredTraffic, ANALYTICS_MEASUREMENT_VERSION } from "./analytics-traffic";
 import type { AnalyticsEventRow } from "@uapt/db";
 import {
   getMirroredAnalyticsRollup,
@@ -512,17 +512,18 @@ function buildDashboardPeriod(
 }
 
 function buildApiMetrics(rows: AnalyticsEventRow[]) {
+  const searchRequests = rows.filter((row) => row.eventName === "api_search_request");
   return {
     clientKinds: countAnalyticsRows(rows, (row) => getPayloadText(row, "client_kind")),
+    searchIntents: countAnalyticsRows(searchRequests, (row) => getPayloadText(row, "search_intent") ?? "unclassified"),
+    trafficKinds: countAnalyticsRows(searchRequests, (row) => eventTrafficKind(row.payload)),
     latencyBuckets: countAnalyticsRows(
       rows,
       (row) => getPayloadText(row, "request_latency_bucket")
     ),
     queryKinds: countAnalyticsRows(rows, (row) => row.queryKind ?? undefined),
-    requests: rows.filter((row) => row.eventName === "api_search_request").length,
-    zeroResultRequests: rows.filter(
-      (row) => row.eventName === "api_search_request" && row.resultCountBucket === "0"
-    ).length
+    requests: searchRequests.length,
+    zeroResultRequests: searchRequests.filter((row) => row.resultCountBucket === "0").length
   };
 }
 

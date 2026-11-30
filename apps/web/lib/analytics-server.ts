@@ -1,3 +1,4 @@
+import { requestTrafficKind } from "@uapt/shared/analytics-traffic";
 import { requestAnalyticsOptedOut } from "@/lib/analytics-preference";
 import {
   buildAnalyticsEventRecord,
@@ -34,13 +35,15 @@ export async function trackServerResearchEvent(
 }
 
 export function getServerRequestAnalytics(
-  request: Request
+  request: Request,
+  testMode?: string | null
 ): AnalyticsProperties {
   const userAgent = request.headers.get("user-agent")?.toLowerCase() ?? "";
   const botFamily = getBotFamily(userAgent);
   return {
     analyticsOptOut: requestAnalyticsOptedOut(request.headers),
     bot_family: botFamily,
+    traffic_kind: requestTrafficKind(request.headers, testMode),
     client_kind: botFamily
       ? "bot"
       : request.headers.has("sec-fetch-site")

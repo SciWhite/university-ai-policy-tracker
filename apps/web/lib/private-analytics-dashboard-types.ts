@@ -63,6 +63,8 @@ export interface AnalyticsDashboardSourceTrendRow {
 
 export interface AnalyticsDashboardApiMetrics {
   clientKinds: Array<{ count: number; label: string }>;
+  searchIntents: Array<{ count: number; label: string }>;
+  trafficKinds: Array<{ count: number; label: string }>;
   latencyBuckets: Array<{ count: number; label: string }>;
   queryKinds: Array<{ count: number; label: string }>;
   requests: number;

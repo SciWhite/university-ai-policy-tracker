@@ -1,5 +1,6 @@
 "use client";
 
+import { ANALYTICS_TEST_PARAM, ANALYTICS_TRAFFIC_COOKIE } from "@uapt/shared/analytics-traffic";
 import { browserTrafficKind, browserWebdriver, ANALYTICS_MEASUREMENT_VERSION } from "./analytics-traffic";
 
 import { analyticsOptedOut } from "@/lib/analytics-preference";
@@ -12,6 +13,16 @@ import {
   type AnalyticsValue
 } from "@/lib/analytics-events";
 
+export function syncOwnerTestMode() {
+  const mode = new URLSearchParams(window.location.search).get(ANALYTICS_TEST_PARAM);
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  if (mode === "owner") {
+    document.cookie = `${ANALYTICS_TRAFFIC_COOKIE}=owner_test; Path=/; SameSite=Lax${secure}`;
+  } else if (mode === "off" && browserTrafficKind() === "owner_test") {
+    document.cookie = `${ANALYTICS_TRAFFIC_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+  }
+}
+
 export function trackResearchEvent(
   eventName: AnalyticsEventName,
   properties: AnalyticsProperties = {}
@@ -19,9 +30,10 @@ export function trackResearchEvent(
   const pathname = getCurrentPathname();
   if (analyticsOptedOut() || isInternalAnalyticsPath(pathname)) return;
 
+  const sessionId = getAnalyticsSessionId();
   const sanitized = sanitizeAnalyticsProperties({
     collectorVersion: ANALYTICS_COLLECTOR_VERSION,
-    ...getLandingAnalyticsProperties(pathname, getAnalyticsSessionId()),
+    ...getLandingAnalyticsProperties(pathname, sessionId),
     ...properties,
     trafficKind: browserTrafficKind(),
     webdriver: browserWebdriver() || undefined,
@@ -34,7 +46,7 @@ export function trackResearchEvent(
     properties: sanitized,
     source: "client",
     visitorId: getAnalyticsVisitorId(),
-    sessionId: getAnalyticsSessionId()
+    sessionId
   });
 }
 
@@ -299,9 +311,11 @@ function getAnalyticsVisitorId(): string | undefined {
 function getAnalyticsSessionId(): string | undefined {
   if (typeof window === "undefined") return sessionIdFallback;
 
+  const trafficKind = browserTrafficKind();
+  const storageKey = trafficKind === "unclassified" ? ANALYTICS_SESSION_KEY : `${ANALYTICS_SESSION_KEY}.${trafficKind}`;
   const now = Date.now();
   try {
-    const raw = window.localStorage.getItem(ANALYTICS_SESSION_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw) as { id?: unknown; lastActivityAt?: unknown };
       if (
@@ -310,7 +324,7 @@ function getAnalyticsSessionId(): string | undefined {
         now - parsed.lastActivityAt < ANALYTICS_SESSION_TIMEOUT_MS
       ) {
         window.localStorage.setItem(
-          ANALYTICS_SESSION_KEY,
+          storageKey,
           JSON.stringify({ id: parsed.id, lastActivityAt: now })
         );
         return parsed.id;
@@ -319,11 +333,15 @@ function getAnalyticsSessionId(): string | undefined {
 
     const id = crypto.randomUUID();
     window.localStorage.setItem(
-      ANALYTICS_SESSION_KEY,
+      storageKey,
       JSON.stringify({ id, lastActivityAt: now })
     );
     return id;
   } catch {
+    if (sessionFallbackTrafficKind !== trafficKind) {
+      sessionIdFallback = undefined;
+      sessionFallbackTrafficKind = trafficKind;
+    }
     sessionIdFallback ??= crypto.randomUUID();
     return sessionIdFallback;
   }
@@ -366,6 +384,7 @@ function isInternalAnalyticsPath(pathname: string): boolean {
 
 let visitorIdFallback: string | undefined;
 let sessionIdFallback: string | undefined;
+let sessionFallbackTrafficKind: ReturnType<typeof browserTrafficKind> | undefined;
 
 if (typeof window !== "undefined") {
   window.addEventListener("uapt-analytics-preference", () => { visitorIdFallback = undefined; sessionIdFallback = undefined; });

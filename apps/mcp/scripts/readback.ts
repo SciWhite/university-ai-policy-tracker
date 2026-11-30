@@ -10,7 +10,9 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 const [endpoint, slugsJson, out] = process.argv.slice(2);
 const slugs: string[] = JSON.parse(slugsJson);
 const client = new Client({ name: "uapt-source-metadata-readback", version: "1.0.0" });
-await client.connect(new StreamableHTTPClientTransport(new URL(endpoint)));
+await client.connect(new StreamableHTTPClientTransport(new URL(endpoint), {
+  requestInit: { headers: { "x-uapt-traffic-kind": "release_check" } }
+}));
 const tools = (await client.listTools()).tools.map(t => t.name).sort();
 const rows: Record<string, unknown> = {};
 for (const slug of slugs) {

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { getReadingLocaleFromPathname } from "@/lib/i18n";
-import { trackPageView, trackResearchEvent } from "@/lib/analytics-client";
+import { syncOwnerTestMode, trackPageView, trackResearchEvent } from "@/lib/analytics-client";
 import {
   getEndpointKind,
   getEntitySlugFromPathname,
@@ -24,6 +24,7 @@ export function AnalyticsEventBridge() {
   useEffect(() => {
     if (pathname.startsWith("/internal/analytics")) return;
 
+    syncOwnerTestMode();
     trackPageView({
       locale,
       page_type: pageType,

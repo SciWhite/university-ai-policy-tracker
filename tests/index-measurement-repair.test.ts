@@ -34,6 +34,10 @@ test("only explicit test evidence is excluded, including unmarked events in that
  assert.equal(requestTrafficKind(new Headers({"x-uapt-traffic-kind":"monitor"})),"monitor");
  assert.equal(requestTrafficKind(new Headers({"user-agent":"UAPT-Monitor/1.0"})),"monitor");
  assert.equal(browserTrafficKind(),"unclassified");
+ assert.equal(requestTrafficKind(new Headers({"user-agent":"uapt-mcp-readback/1"})),"release_check");
+ assert.equal(requestTrafficKind(new Headers({"user-agent":"OpenAI-MCP/1.0.0"}),"owner"),"owner_test");
+ assert.equal(requestTrafficKind(new Headers({cookie:"uapt_traffic_kind=owner_test"})),"owner_test");
+ assert.equal(requestTrafficKind(new Headers({"user-agent":"OpenAI-MCP/1.0.0"})),"unclassified");
 });
 test("AI dates honor selected period and missing days are never zero-filled totals",()=>{
  const snap={available:true,dateRows:[{key:"2026-10-01",citations:4,citedPages:2},{key:"2026-10-02",citations:0,citedPages:0}],pageRows:[{key:"old",citations:99}],totals:{citations:4,averageCitedPages:1}} as BingAiPerformanceSnapshot;
@@ -54,6 +58,45 @@ test("RPC paging uses a frozen upper bound and declares truncation at the row li
   globalThis.fetch=async()=>Response.json([]);assert.equal((await listMirroredAnalyticsEventWindow(new Date("2026-10-01"),{until})).complete,true);
   globalThis.fetch=async()=>new Response("fixture",{status:503});await assert.rejects(listMirroredAnalyticsEventWindow(new Date("2026-10-01"),{until}));
  } finally {globalThis.fetch=original;for(const k of ["SUPABASE_URL","SUPABASE_ANON_KEY","SUPABASE_ANALYTICS_SECRET"]){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}}
+});
+test("search dashboard keeps request intent and test markers separate", async () => {
+  const {getAnalyticsDashboard,parseAnalyticsDashboardQuery} = await import("../apps/web/lib/private-analytics-dashboard");
+  const saved = { ...process.env };
+  const original = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example.invalid";
+  process.env.SUPABASE_ANON_KEY = "fixture";
+  process.env.SUPABASE_ANALYTICS_SECRET = "fixture";
+  const payloads = [
+    {},
+    {search_intent:"autocomplete",traffic_kind:"owner_test"},
+    {search_intent:"direct",traffic_kind:"release_check"},
+    {search_intent:"autocomplete",traffic_kind:"unclassified"}
+  ];
+  const events = payloads.map((payload, index) => ({
+    id:String(index), created_at:"2026-11-28T13:00:00Z", pathname:"/api/public/v1/search.json",
+    event_name:"api_search_request", source:"server", payload
+  }));
+  try {
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("uapt_private_analytics_rollup")) return Response.json(null);
+      if (url.endsWith("uapt_list_analytics_events_window")) {
+        return Response.json(JSON.parse(String(init?.body)).p_offset === 0 ? events : []);
+      }
+      return new Response(null, {status:503});
+    };
+    const query = parseAnalyticsDashboardQuery(new URLSearchParams({from:"2026-11-28",to:"2026-11-28",compare:"none"}));
+    const {onsite:{current:{api}}} = await getAnalyticsDashboard(query);
+    assert.equal(api.requests, 4);
+    assert.deepEqual(api.searchIntents, [{label:"autocomplete",count:2},{label:"direct",count:1},{label:"unclassified",count:1}]);
+    assert.deepEqual(api.trafficKinds, [{label:"unclassified",count:2},{label:"owner_test",count:1},{label:"release_check",count:1}]);
+  } finally {
+    globalThis.fetch = original;
+    for (const key of ["SUPABASE_URL","SUPABASE_ANON_KEY","SUPABASE_ANALYTICS_SECRET"]) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
 });
 test("dashboard totals, conversion events and source shares use the same exclusions", async()=>{
  const {getAnalyticsDashboard,parseAnalyticsDashboardQuery}=await import('../apps/web/lib/private-analytics-dashboard');

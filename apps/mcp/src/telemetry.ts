@@ -1,12 +1,20 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { AnalyticsTrafficKind } from "@uapt/shared/analytics-traffic";
 
 export function retentionCutoff(now = new Date()): Date {
   const year = now.getUTCFullYear(), month = now.getUTCMonth() - 13;
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   return new Date(Date.UTC(year, month, Math.min(now.getUTCDate(), lastDay)));
 }
-type Bucket = { calls: number; latencyMsTotal: number; latencyMsMax: number };
+type McpClient = "openai" | "anthropic" | "mcp_client" | "browser" | "script" | "unknown";
+export type McpCallSource = `${AnalyticsTrafficKind}/${McpClient}`;
+type Bucket = {
+  calls: number;
+  latencyMsTotal: number;
+  latencyMsMax: number;
+  bySource?: Partial<Record<McpCallSource, number>>;
+};
 export type DailyTotals = { schemaVersion: "uapt-mcp-daily-v1"; days: { [day: string]: { [boundedKey: string]: Bucket } } };
 
 export class DailyTelemetry {
@@ -20,12 +28,16 @@ export class DailyTelemetry {
     if (this.data.schemaVersion !== "uapt-mcp-daily-v1" || !this.data.days) throw new Error("Invalid telemetry store");
     await this.flush();
   }
-  record(tool: string, university: string, topic: string, result: "ok" | "insufficient" | "error", ms: number) {
+  record(tool: string, university: string, topic: string, result: "ok" | "insufficient" | "error", ms: number, source?: McpCallSource) {
     const day = new Date().toISOString().slice(0,10);
     const key = [tool, university, topic, result].join("|");
     const daily = this.data.days[day] ??= {};
     const bucket = daily[key] ??= { calls: 0, latencyMsTotal: 0, latencyMsMax: 0 };
     bucket.calls++; bucket.latencyMsTotal += Math.round(ms); bucket.latencyMsMax = Math.max(bucket.latencyMsMax, Math.round(ms));
+    if (source) {
+      const bySource = bucket.bySource ??= {};
+      bySource[source] = (bySource[source] ?? 0) + 1;
+    }
     // Serialize writes; no per-call events, prompt strings, IDs, IPs or timestamps are stored.
     return this.flush();
   }

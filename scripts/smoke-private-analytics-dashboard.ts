@@ -55,7 +55,9 @@ const rows: AnalyticsEventRow[] = [
   }),
   event("search-1", "search_submit", "2026-07-01T14:01:00Z", "session-1"),
   event("search-2", "search_submit", "2026-07-01T14:02:00Z", "session-1"),
-  event("source-1", "official_source_click", "2026-07-01T14:03:00Z", "session-1"),
+  { ...event("source-before-selection", "official_source_click", "2026-07-01T14:03:00Z", "session-1"), entitySlug: "mit" },
+  { ...event("school-1", "search_result_record_click", "2026-07-01T14:04:00Z", "session-1"), entitySlug: "mit" },
+  { ...event("unrelated-source", "official_source_click", "2026-07-01T14:05:00Z", "session-1"), entitySlug: "ubc" },
   event("page-2", "page_view", "2026-07-02T14:00:00Z", "session-2", {
     source_category: "direct"
   })
@@ -69,6 +71,10 @@ const summary = buildPrivateAnalyticsSummary(
 assert.equal(summary.sessions, 2);
 assert.equal(summary.funnel.find((row) => row.label === "Search submits")?.count, 1);
 assert.ok(summary.funnel.every((row) => row.share <= 1));
+assert.equal(summary.funnel.find((row) => row.label === "School selected after search")?.count, 1);
+assert.equal(summary.funnel.find((row) => row.label === "Official source after school selection")?.count, 0);
+const matchingSource = { ...event("selected-source", "official_source_click", "2026-07-01T14:06:00Z", "session-1"), entitySlug: "mit" };
+assert.equal(buildPrivateAnalyticsSummary([matchingSource, ...rows], new Date("2026-07-01")).funnel.find((row) => row.label === "Official source after school selection")?.count, 1);
 assert.equal(summary.trend.length, 2);
 assert.equal(getAnalyticsRowSourceCategory(rows[0]), "ai");
 assert.equal(
@@ -224,7 +230,7 @@ assert.equal(opportunities.length, 1);
 assert.equal(opportunities[0]?.key, "university ai policy");
 
 const period = {
-  api: { clientKinds: [], latencyBuckets: [], queryKinds: [], requests: 0, zeroResultRequests: 0 },
+  api: { clientKinds: [], latencyBuckets: [], queryKinds: [], searchIntents: [], trafficKinds: [], requests: 0, zeroResultRequests: 0 },
   bot: { families: [], knownFamilyPageViews: 0, suspectedAutomation: { countries: [], events: 0, pageViews: 0, sessions: 0, signals: [] }, uniquePaths: 0, unknownFamilyPageViews: 0 },
   botPageViews: 0,
   botTrend: [],

@@ -231,6 +231,47 @@ test("real no-auth Streamable HTTP initialize, tools and all three calls", async
   } finally { await client.close(); await new Promise<void>(r=>http.close(()=>r())); }
 });
 
+test("MCP tools attribute release, owner and unmarked OpenAI requests separately", async () => {
+  const policy = new PolicyService(await loadCatalog(file));
+  const telemetry = new DailyTelemetry();
+  const http = createMcpHttpServer(policy, telemetry);
+  await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
+  const address = http.address();
+  assert.ok(address && typeof address !== "string");
+  const base = `http://127.0.0.1:${address.port}/api/mcp`;
+  try {
+    const requests = [
+      { url: base, ua: "uapt-mcp-readback/1" },
+      { url: base + "?uapt_test=owner", ua: "openai-mcp/1.0.0" },
+      { url: base, ua: "openai-mcp/1.0.0" }
+    ];
+    for (const { url, ua } of requests) {
+      const client = new Client({ name: "attribution-testing", version: "1.0.0" });
+      try {
+        await client.connect(new StreamableHTTPClientTransport(new URL(url), {
+          requestInit: { headers: { "user-agent": ua } }
+        }));
+        assert.equal((await client.listTools()).tools.length, 3);
+        const result = await client.callTool({ name: "resolve_university", arguments: { name: "NUS" } });
+        assert.equal(result.isError, undefined);
+      } finally {
+        await client.close();
+      }
+    }
+    const buckets = Object.values(telemetry.snapshot().days)[0];
+    const bucket = buckets["resolve_university|national-university-of-singapore|resolution|ok"];
+    assert.equal(bucket.calls, 3);
+    assert.deepEqual(bucket.bySource, {
+      "release_check/mcp_client": 1,
+      "owner_test/openai": 1,
+      "unclassified/openai": 1
+    });
+    assert.equal(Object.keys(buckets).length, 1);
+  } finally {
+    await new Promise<void>((resolve) => http.close(() => resolve()));
+  }
+});
+
 test("presentation exclusions retain original records but never return them as current policy or evidence", async () => {
   const catalog = await loadCatalog(file);
   const record = structuredClone(catalog.records.find(r => r.summary.claims.length >= 2 && !r.snapshot)!);

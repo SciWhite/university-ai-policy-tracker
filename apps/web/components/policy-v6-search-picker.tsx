@@ -40,7 +40,7 @@ export function PolicyV6SearchPicker({
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(
-          `/api/public/v1/search.json?q=${encodeURIComponent(query.trim())}&limit=8`,
+          `/api/public/v1/search.json?q=${encodeURIComponent(query.trim())}&limit=8&intent=autocomplete`,
           { signal: controller.signal },
         );
         if (!response.ok) throw new Error("Search unavailable");

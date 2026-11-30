@@ -893,6 +893,8 @@ export function PrivateAnalyticsDashboard({
           <div className="analytics-detail-grid analytics-detail-grid--three">
             <MetricSummary label={locale === "zh" ? "API 搜索请求" : "API search requests"} value={formatCount(current.api.requests)} />
             <MetricSummary label={locale === "zh" ? "零结果请求" : "Zero-result requests"} value={`${formatCount(current.api.zeroResultRequests)} · ${formatPercent(safeRate(current.api.zeroResultRequests, current.api.requests))}`} />
+            <DataTable headers={[locale === "zh" ? "搜索入口" : "Search intent", locale === "zh" ? "请求" : "Requests"]} rows={current.api.searchIntents.map((row) => ({ key: row.label, values: [apiAnalyticsLabel(row.label, locale), formatCount(row.count)] }))} />
+            <DataTable headers={[locale === "zh" ? "流量标记" : "Traffic marker", locale === "zh" ? "请求" : "Requests"]} rows={current.api.trafficKinds.map((row) => ({ key: row.label, values: [apiAnalyticsLabel(row.label, locale), formatCount(row.count)] }))} />
             <DataTable headers={[locale === "zh" ? "调用端" : "Client kind", locale === "zh" ? "请求" : "Requests"]} rows={current.api.clientKinds.map((row) => ({ key: row.label, values: [row.label, formatCount(row.count)] }))} />
             <DataTable headers={[locale === "zh" ? "查询类型" : "Query kind", locale === "zh" ? "请求" : "Requests"]} rows={current.api.queryKinds.map((row) => ({ key: row.label, values: [row.label, formatCount(row.count)] }))} />
             <DataTable headers={[locale === "zh" ? "延迟区间" : "Latency", locale === "zh" ? "请求" : "Requests"]} rows={current.api.latencyBuckets.map((row) => ({ key: row.label, values: [row.label, formatCount(row.count)] }))} />
@@ -1031,4 +1033,18 @@ function formatClaritySignal(value: ClaritySignalMetricName, locale: DashboardLo
   };
   return labels[value]?.[locale === "zh" ? 0 : 1] ?? value;
 }
-function translateBehavior(value: string, locale: DashboardLocale) { if (locale === "en") return value; const labels: Record<string, string> = { "API / JSON discovery": "API / JSON 探索", "Citation copies": "复制引用", "Record / source opens": "打开记录 / 来源", "Result clicks": "点击搜索结果", "Search submits": "提交搜索" }; return labels[value] ?? value; }
+function apiAnalyticsLabel(value: string, locale: DashboardLocale) {
+  const labels: Record<string, [string, string]> = {
+    autocomplete: ["自动补全", "Autocomplete"],
+    direct: ["直接请求", "Direct request"],
+    internal: ["内部使用", "Internal"],
+    monitor: ["监测", "Monitoring"],
+    owner_test: ["站长测试", "Owner tests"],
+    qa: ["质量测试", "QA"],
+    release_check: ["发布验证", "Release checks"],
+    unclassified: ["未标记", "Unmarked"]
+  };
+  return labels[value]?.[locale === "zh" ? 0 : 1] ?? value;
+}
+
+function translateBehavior(value: string, locale: DashboardLocale) { if (locale === "en") return value; const labels: Record<string, string> = { "API / JSON discovery": "API / JSON 探索", "Citation copies": "复制引用", "Record / source opens": "打开记录 / 来源", "Result clicks": "点击搜索结果", "Search submits": "提交搜索", "School selected after search": "提交后选中学校", "Official source after school selection": "选中学校后点击官网" }; return labels[value] ?? value; }

@@ -176,7 +176,7 @@ export function SearchAutocomplete({
     const timeout = window.setTimeout(async () => {
       try {
         const response = await fetch(
-          `/api/public/v1/search.json?q=${encodeURIComponent(trimmedQuery)}&limit=8`,
+          `/api/public/v1/search.json?q=${encodeURIComponent(trimmedQuery)}&limit=8&intent=autocomplete`,
           { signal: controller.signal },
         );
 

@@ -1,24 +1,9 @@
-/** Measurement labels, never authorization or a claim that unmarked clients are human. */
+import { cookieTrafficKind, normalizeTrafficKind, type AnalyticsTrafficKind } from "@uapt/shared/analytics-traffic";
+export { normalizeTrafficKind, requestTrafficKind, type AnalyticsTrafficKind } from "@uapt/shared/analytics-traffic";
+
 export const ANALYTICS_MEASUREMENT_VERSION = "2026-11-06-v4";
-export type AnalyticsTrafficKind = "qa" | "internal" | "monitor" | "unclassified";
-export function normalizeTrafficKind(value: unknown): AnalyticsTrafficKind {
-  return value === "qa" || value === "internal" || value === "monitor" ? value : "unclassified";
-}
-export function requestTrafficKind(headers: Headers): AnalyticsTrafficKind {
-  const explicit = normalizeTrafficKind(headers.get("x-uapt-traffic-kind"));
-  if (explicit !== "unclassified") return explicit;
-  const cookie = /(?:^|;\s*)uapt_traffic_kind=(qa|internal|monitor)(?:;|$)/.exec(headers.get("cookie") ?? "");
-  if (cookie) return normalizeTrafficKind(cookie[1]);
-  if (/UAPT-Monitor\//i.test(headers.get("user-agent") ?? "")) return "monitor";
-  return /UAPT-(?:Release-Smoke|QA)\//i.test(headers.get("user-agent") ?? "") ? "qa" : "unclassified";
-}
 export function browserTrafficKind(): AnalyticsTrafficKind {
-  if (typeof window === "undefined") return "unclassified";
-  const cookie = requestTrafficKind(new Headers({cookie: document.cookie}));
-  if (cookie !== "unclassified") return cookie;
-  // navigator.webdriver is no longer mapped to "qa" (v4): it is reported as a `webdriver` signal and
-  // classified at read time as suspected automation. Explicit markers above still win.
-  return "unclassified";
+  return typeof document === "undefined" ? "unclassified" : cookieTrafficKind(document.cookie);
 }
 /** True when the browser says it is driven by automation. Sent as a plain property, never as a traffic kind. */
 export function browserWebdriver(): boolean {

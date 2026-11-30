@@ -513,7 +513,7 @@ function buildBehaviorRates(
     }
   ];
 
-  return stages.map((stage) => {
+  const rates = stages.map((stage) => {
     const sessions = new Set<string>();
     for (const row of rows) {
       if (!stage.events.has(row.eventName)) continue;
@@ -526,6 +526,33 @@ function buildBehaviorRates(
       share: shareOf(sessions.size, sessionCount)
     };
   });
+
+  const journey = rows
+    .filter((row) => row.sessionId && ["search_submit", "search_result_record_click", "official_source_click"].includes(row.eventName))
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  const schoolsBySession = new Map<string, Set<string>>();
+  const selectedSessions = new Set<string>();
+  const sourceSessions = new Set<string>();
+  for (const row of journey) {
+    if (!row.sessionId) continue;
+    if (row.eventName === "search_submit") {
+      schoolsBySession.set(row.sessionId, new Set());
+      continue;
+    }
+    const schools = schoolsBySession.get(row.sessionId);
+    if (!schools || !row.entitySlug) continue;
+    if (row.eventName === "search_result_record_click") {
+      schools.add(row.entitySlug);
+      selectedSessions.add(row.sessionId);
+    } else if (schools.has(row.entitySlug)) {
+      sourceSessions.add(row.sessionId);
+    }
+  }
+  rates.splice(1, 0,
+    { count: selectedSessions.size, label: "School selected after search", share: shareOf(selectedSessions.size, sessionCount) },
+    { count: sourceSessions.size, label: "Official source after school selection", share: shareOf(sourceSessions.size, sessionCount) }
+  );
+  return rates;
 }
 
 function countBy<T>(

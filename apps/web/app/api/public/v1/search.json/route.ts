@@ -1,3 +1,4 @@
+import { ANALYTICS_TEST_PARAM } from "@uapt/shared/analytics-traffic";
 import { NextResponse, after } from "next/server";
 import {
   getCountBucket,
@@ -32,7 +33,8 @@ export async function GET(request: Request) {
   const results = searchIndexRecords(records, query, { limit });
   const analytics = {
     ...getQueryAnalytics(query),
-    ...getServerRequestAnalytics(request),
+    ...getServerRequestAnalytics(request, url.searchParams.get(ANALYTICS_TEST_PARAM)),
+    search_intent: url.searchParams.get("intent") === "autocomplete" ? "autocomplete" : "direct",
     limit_bucket: getLimitBucket(limit),
     request_latency_bucket: getLatencyBucket(Date.now() - startedAt),
     result_count_bucket: getCountBucket(results.length)
