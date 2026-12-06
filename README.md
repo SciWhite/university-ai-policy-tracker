@@ -1,330 +1,137 @@
 # University AI Policy Tracker
 
-An open, evidence-backed database and public infrastructure layer for tracking
-how universities publish and change AI policy and guidance.
+Find your university’s AI rules for coursework, assessments and disclosure, and
+check the official sources behind them. University AI Policy Tracker is an
+independent, open-access project for students, educators and researchers.
 
-Live site: <https://eduaipolicy.org> · Repository:
-<https://github.com/SciWhite/university-ai-policy-tracker>
+[Find your university][search] · [Explore changes][changes] · [Download data][datasets] · [Read the API docs][api-docs] · [Use in ChatGPT][mcp]
 
-## Project and operator
+## Look up a university’s policy
 
-University AI Policy Tracker is a Canadian public-interest EdTech initiative
-operated by an independent Canadian company. Founded in May 2026, the project
-operates on a public-interest, non-commercial basis. Founder and operator:
-Sam Song. Contact: support@eduaipolicy.org.
+Start with the [university directory][universities] or look at an example such
+as [MIT’s policy guide][mit]. A guide brings together available guidance on
+coursework, exams, disclosure, data handling and institution-provided tools.
+Check which course, department or assessment a rule applies to. A university
+may offer an AI tool while restricting its use on a particular assignment.
 
-## Overview
+Evidence links lead back to official university pages and documents. The
+[change log][changes] links to university histories and revision comparisons
+where available. Monthly [reports][reports] summarize changes across schools.
+The [coverage][coverage] and [source health][source-health] pages show where
+records or sources need more work.
 
-The project turns fragmented official university pages into source-attributed,
-citation-ready records. It is designed for researchers, universities,
-maintainers, and agent or data integrations that need a durable public record,
-not a login-only SaaS product.
+Guides have English and Simplified Chinese interfaces. The amount of translated
+policy text varies by school. Additional school-language editions depend on
+reviewed translations. [Language and indexing policy](docs/index-languages.md)
 
-## Public Infrastructure And Impact
+## Use and cite the data
 
-The following signals are intentionally tied to public, reproducible sources:
+| For | Start here |
+| --- | --- |
+| Individual records and evidence | [Public API documentation][api-docs], [API index][api-index], [example claim and evidence records][mit-claims] |
+| Reproducible bulk analysis | [Dataset downloads][datasets], [release manifest][dataset-manifest] with JSONL files, row counts and SHA-256 checksums |
+| AI tool access and student policy summaries | [AI tools directory][tools], [published student policy snapshots][snapshots] |
 
-- **Public release scale:** As of the `public-release-20260801-001` release
-  (2026-08-01), the published dataset contains 828 university records, 5,476
-  claims, 5,741 evidence records, 3,195 official-source attributions, and 61
-  source-language tags. See the [release manifest](https://eduaipolicy.org/api/public/v1/datasets/latest.json).
-- **Distribution:** As of 2026-08-08, the public API index lists 43 versioned
-  v1 endpoints for records, search, changes, datasets, citations, widgets, and
-  read-only agent/MCP discovery. See the [API index](https://eduaipolicy.org/api/public/v1/index.json).
-- **Maintenance:** The repository has 317 commits through 2026-08-01. The
-  public GitHub snapshot on 2026-08-08 showed 22 stars and 3 forks; no package
-  download count is claimed. See [GitHub](https://github.com/SciWhite/university-ai-policy-tracker).
-- **Evidence discipline:** Public records retain official URLs, source
-  language, short original-language evidence, snapshot hashes, confidence, and
-  review state. API logs, search visibility, and first-party onsite analytics
-  are kept as separate evidence streams; bot or internal refresh traffic is not
-  presented as human adoption.
+For a live lookup, use the school guide or public v1 API. For a reproducible
+study, pin the bulk dataset release ID and keep its checksums. Online records and
+revision histories can receive updates between bulk dataset releases.
 
-Production deployment and maintainer-only operational procedures live in the
-runbooks indexed in [`docs/README.md`](docs/README.md), while this README focuses on the public
-contract, contribution path, and evidence boundary.
+When citing a specific policy claim, cite the university’s official source and
+include the canonical tracker page or claim ID so readers can find the exact
+record. Preserve the original-language excerpt, source language, snapshot hash,
+review state and last-checked date when reusing claim-level data.
+[Public citation guide][citation] · [Machine-readable citation](CITATION.cff)
 
-## Current Status
+<details>
+<summary>Repository staged-record counts</summary>
 
-The project is now a public beta of an evidence-backed policy database, not
-just a link directory. It includes crawlable university reference pages,
-versioned public JSON, source-backed claim records, policy analysis pages,
-coverage dashboards, review workflow surfaces, feeds, widgets, and MCP-oriented
-metadata for agent integrations.
-
-Current public release:
+These counts describe the staged records in this checkout. Use the
+[public dataset manifest][dataset-manifest] for downloadable artifact counts.
 
 <!-- release-status:start -->
 
-- Release: `public-release-20260801-001` (published 2026-08-01)
-- Universities: 828
-- Claims: 5476
-- Evidence records: 5741
-- Official source attributions: 3195
-- Entity review states: 827 `agent_reviewed`, 1 `needs_review`
-- Claim review states: 5472 `agent_reviewed`, 4 `needs_review`
+- Release: `public-release-20260924-002` (published 2026-09-24)
+- Universities: 815
+- Claims: 5506
+- Evidence records: 5830
+- Official source attributions: 3214
+- Entity review states: 813 `agent_reviewed`, 2 `needs_review`
+- Claim review states: 5500 `agent_reviewed`, 6 `needs_review`
 - Source languages represented: 61 language tags across the evidence set
 
 Generated by `pnpm readme:update-status` from the release manifest and staged merge.
 
 <!-- release-status:end -->
 
-The public release has no current audit issues from `pnpm audit:public-data`.
-The data is source-backed and review-labeled, but it is not legal advice,
-academic integrity advice, or an official university statement unless the
-linked source is the university's own official page.
+</details>
 
-## Implemented Capabilities
+## Connect an MCP client
 
-Public reference site:
+Use [University AI Policy Tracker in ChatGPT][mcp] or connect a compatible MCP
+client to `https://eduaipolicy.org/api/mcp` using Streamable HTTP. The read-only
+server exposes three tools:
 
-- GitHub-style public evidence database interface
-- SSR/SSG-friendly university detail pages
-- claim/evidence cards with review state, confidence, source URL, source
-  language, and original-language evidence
-- citation copy actions and citation guidance
-- dark mode tokens and initial i18n scaffolding
-- homepage, university index, methodology, citation, datasets, changes,
-  reports, contribution, review, API reference, widgets, and MCP pages
-- project background and agent working methods at [About](https://eduaipolicy.org/about)
-- evidence-linked student policy pages with a separate tool-access module and
-  source-based handling, review, and support information
+1. `resolve_university` finds the school from a name, abbreviation or alias.
+2. `get_student_policy` retrieves eligible published guidance for the school.
+3. `get_policy_evidence` returns the original-language evidence for claim IDs.
 
-Policy analysis layer:
+## How records are reviewed
 
-- policy analysis contract and validator
-- static analysis builder over public claim/evidence records
-- analysis index and theme pages
-- per-university analysis JSON
-- coverage score metadata
-- page-quality and review workflow surfaces
-- explicit boundary that analysis summaries are not final policy conclusions
+The tracker links policy claims to short original-language excerpts, official
+URLs, source snapshot hashes and check dates. An independent reviewing agent checks
+what the source supports, including who the rule applies to and under what
+conditions. Quote and hash checks help verify the evidence trail. The
+`agent_reviewed` label records independent agent review, and `confidence`
+records extraction confidence. Use the official source and your course’s
+instructions when making a decision. [Methodology][methodology] · [Data contract](docs/data-contract.md)
 
-Student policy snapshot foundation:
+## Develop and contribute
 
-- independent `uapt-policy-snapshot-v1` schemas and per-university authoring
-  files
-- fail-closed dual-agent review and claim/source/release fingerprint checks
-- versioned snapshot index and university JSON endpoints (Wave 1 index is
-  empty until a reviewed snapshot release is explicitly promoted)
-
-Data distribution:
-
-- versioned public API under `/api/public/v1/...`
-- JSONL dataset downloads
-- dataset release manifest and checksums
-- public search index and entity index
-- RSS/Atom feeds for changes and reports
-- `sitemap.xml`, `robots.txt`, and `llms.txt`
-- Dataset JSON-LD and citation metadata
-
-Developer and agent surfaces:
-
-- read-only MCP manifest and tool catalog
-- embeddable widget JSON endpoints
-- widget embed script
-- OpenClaw staged artifact contract
-- dataset release validator
-- public contract validator
-- OpenClaw artifact validator
-- local review cache and knowledge-review indexes
-- private mirrored analytics dashboard at `/internal/analytics`, protected by basic auth and backed by first-party event storage
-
-Review and coverage operations:
-
-- QS 2026 coverage dashboard
-- source health dashboard
-- Firecrawl source-health verification metadata for blocked or inconclusive
-  public source URLs
-- review queue page and JSON
-- staging-vs-public release knowledge summaries
-- contribution intake surfaces for missing policy URLs, policy changes,
-  course policy reports, and institution corrections
-
-## Public Surfaces
-
-Core trust pages:
-
-- About: <https://eduaipolicy.org/about>
-- Methodology: <https://eduaipolicy.org/methodology>
-- Citation: <https://eduaipolicy.org/citation>
-- Datasets: <https://eduaipolicy.org/datasets>
-- Changes: <https://eduaipolicy.org/changes>
-- Search: <https://eduaipolicy.org/search>
-- Analysis: <https://eduaipolicy.org/analysis>
-- Coverage: <https://eduaipolicy.org/coverage>
-- Source health: <https://eduaipolicy.org/source-health>
-- Contribute: <https://eduaipolicy.org/contribute>
-- Review workflow: <https://eduaipolicy.org/review>
-- Widgets: <https://eduaipolicy.org/widgets>
-- MCP alpha: <https://eduaipolicy.org/mcp>
-
-Versioned public JSON:
-
-- API index: <https://eduaipolicy.org/api/public/v1/index.json>
-- Universities list: <https://eduaipolicy.org/api/public/v1/universities.json>
-- Recent changes: <https://eduaipolicy.org/api/public/v1/recent-changes.json>
-- Per-university records: `https://eduaipolicy.org/api/public/v1/universities/{slug}.json`
-- Per-university claims: `https://eduaipolicy.org/api/public/v1/claims/{slug}.json`
-- Search API: <https://eduaipolicy.org/api/public/v1/search.json?q=MIT>
-- Search index: <https://eduaipolicy.org/api/public/v1/search/index.json>
-- Entity index: <https://eduaipolicy.org/api/public/v1/entities/index.json>
-- Analysis index: <https://eduaipolicy.org/api/public/v1/analysis/index.json>
-- Student policy snapshot index: <https://eduaipolicy.org/api/public/v1/policy-snapshots/index.json>
-- University student policy snapshot: `https://eduaipolicy.org/api/public/v1/policy-snapshots/universities/{slug}.json`
-- QS coverage: <https://eduaipolicy.org/api/public/v1/coverage/qs-2026.json>
-- Source health: <https://eduaipolicy.org/api/public/v1/source-health.json>
-- Review queue: <https://eduaipolicy.org/api/public/v1/review/queue.json>
-- Dataset release manifest: <https://eduaipolicy.org/api/public/v1/datasets/latest.json>
-- Reports index: <https://eduaipolicy.org/api/public/v1/reports/index.json>
-- Reports outreach package: <https://eduaipolicy.org/api/public/v1/reports/outreach.json>
-- May 2026 monthly report chart data: <https://eduaipolicy.org/api/public/v1/reports/monthly/2026-05/chart-data.json>
-- Contribution index: <https://eduaipolicy.org/api/public/v1/contributions/index.json>
-- Contribution review policy: <https://eduaipolicy.org/api/public/v1/contributions/review-policy.json>
-- MCP manifest: <https://eduaipolicy.org/api/public/v1/mcp/manifest.json>
-- MCP tool catalog: <https://eduaipolicy.org/api/public/v1/mcp/tool-catalog.json>
-- Bulk downloads:
-  - <https://eduaipolicy.org/api/public/v1/datasets/universities.jsonl>
-  - <https://eduaipolicy.org/api/public/v1/datasets/claims.jsonl>
-  - <https://eduaipolicy.org/api/public/v1/datasets/sources.jsonl>
-  - <https://eduaipolicy.org/api/public/v1/datasets/changes.jsonl>
-  - <https://eduaipolicy.org/api/public/v1/datasets/checksums.txt>
-  - <https://eduaipolicy.org/api/public/v1/datasets/data-dictionary.md>
-
-## Data Model Principles
-
-This project separates four layers:
-
-1. Evidence layer: source snapshots, source URLs, source language, hashes, evidence snippets, and claim extraction.
-2. Reference layer: crawlable university pages, claim/evidence cards, citation blocks, and change logs.
-3. Distribution layer: public JSON, sitemap, `llms.txt`, dataset documentation, and repository trust assets.
-4. Contribution and review layer: staged OpenClaw artifacts, pull requests, review states, and institution correction workflows.
-
-Public contribution paths create review tasks through GitHub issue templates.
-They do not directly publish canonical facts or write the production database.
-
-Canonical facts and localized display are separate. Original-language evidence is the canonical evidence record. Translations and display summaries may help readers, but they must not replace source evidence.
-
-Confidence and review state are separate:
-
-- `confidence`: machine confidence in an extracted or normalized claim.
-- `reviewState`: workflow status such as `machine_candidate`, `agent_reviewed`, `human_reviewed`, `needs_review`, or `rejected`.
-
-This tracker is not legal advice, not academic integrity advice, and not an official university statement unless the linked source is the university's own official page.
-
-## Repository Layout
-
-- `apps/web`: Next.js public site and public JSON route handlers.
-- `apps/api`: Node/Nest API surface for server-side reads and ingestion-adjacent work.
-- `apps/worker`: worker package placeholder for later scheduled jobs.
-- `packages/shared`: shared schemas, public contract types, seed data, and OpenClaw artifact contracts.
-- `packages/db`: Prisma schema, migrations, and database helpers.
-- `packages/crawler-core`: crawler and diff utilities.
-- `data/public-releases`: curated release manifests for public staged data.
-- `data/rankings`: university ranking source metadata used by the public index.
-- `staging/uapt-runs`: staged OpenClaw or curated artifact directories.
-- `docs`: architecture, crawler policy, data contract, and roadmap documents.
-- `docs/dataset-release-process.md`: dataset release checklist, artifact
-  rules, GitHub release notes, and Zenodo archive plan.
-- `docs/report-distribution-playbook.md`: report, feed, outreach, and media
-  distribution rules.
-- `knowledge`: local retrieval summaries for public release, staging runs,
-  ranking coverage, reference sheets, and review planning. These files are
-  internal planning aids, not canonical evidence.
-- `scripts`: validators, audits, smoke tests, conversion tools, and local
-  review-cache builders.
-
-## OpenClaw Boundary
-
-OpenClaw may help with crawl planning, source discovery, snapshot generation, claim extraction, evidence binding, review assistance, report writing, and PR generation.
-
-OpenClaw must not:
-
-- write the production database directly
-- publish canonical claims without independent agent review (there is no human review step)
-- push `main`
-- deploy the public website
-- bypass robots.txt, login walls, paywalls, or access controls
-- mark its own output as `human_reviewed`
-
-See `docs/openclaw-data-prs.md` and `docs/agent-workflow.md`.
-
-## Verification
-
-The main local quality gate is:
+Use Node.js 22 (22.12 or later) and pnpm 10, as in CI. The root
+[`package.json`](package.json) lists all supported Node versions.
 
 ```bash
-pnpm check
-```
-
-It runs database client generation, public API contract validation, analysis
-contract validation, policy analysis audit, analysis page smoke checks, entity
-search smoke checks, OpenClaw artifact validation, dataset release validation,
-public data audit, typecheck, and lint.
-
-Recent production verification covered:
-
-- `https://eduaipolicy.org`
-- `/coverage`
-- `/coverage/qs-2026`
-- `/search?q=MIT`
-- `/api/public/v1/search.json?q=MIT`
-- `/api/public/v1/search.json?q=ANU`
-- `/api/public/v1/search/index.json`
-- `/api/public/v1/entities/index.json`
-- `/api/public/v1/universities.json`
-- `/api/public/v1/claims/anu.json`
-- widget endpoints for review state, source freshness, and policy coverage
-- `/sitemap.xml`, `/llms.txt`, and `/robots.txt`
-- the private `/internal/analytics` surface is not part of the public API
-
-Browser checks verified that the search and coverage pages render without
-horizontal overflow and without current console errors or warnings.
-
-## Local Development
-
-Requirements:
-
-- Node.js 20+
-- pnpm 10
-
-Install and validate:
-
-```bash
-pnpm install
-pnpm check
-pnpm validate:dataset-release
-pnpm --filter @uapt/web build
-git diff --check
-```
-
-Run the web app:
-
-```bash
+pnpm install --frozen-lockfile
+pnpm --filter @uapt/db generate
 pnpm dev:web
 ```
 
-## Citation
+Open `http://localhost:3000`. Run `pnpm check` for repository validation.
+`apps/web` contains the Next.js site and public JSON API. `apps/mcp` contains the
+read-only MCP service. The two read the active runtime content release in
+production. [Architecture](docs/architecture.md) · [Maintainer docs](docs/README.md)
 
-Use the canonical page and versioned JSON together. Retain official source URLs, source language, snapshot hash, review state, confidence, and original evidence snippets when reusing claim-level data.
+To report a missing source, outdated rule or incorrect citation, submit the
+official URL and describe the affected school and scope. For code or data
+changes, follow the repository’s contribution guide.
+[Submit a correction][contribute] · [Contributing guide](CONTRIBUTING.md)
 
-Machine-readable citation metadata is in `CITATION.cff`.
+## Project and license
 
-## License And Source Rights
+University AI Policy Tracker is a Canadian public-interest EdTech initiative
+founded in May 2026 by Sam Song. [About the project][about] · [Contact](mailto:support@eduaipolicy.org)
 
-- Original software and code authored for this repository are licensed under
-  [Apache-2.0](LICENSE).
-- Tracker-created metadata and dataset outputs are licensed under [CC BY 4.0](DATA_LICENSE.md)
-  with attribution.
-- University source pages, PDFs, screenshots, excerpts, logos, and other
-  third-party materials retain their original rights and terms and are not
-  relicensed by this repository. The tracker publishes URLs, short evidence
-  snippets, source metadata, and hashes for citation and verification.
+Repository software is licensed under [Apache 2.0](LICENSE). Tracker-created
+metadata and dataset outputs are licensed under [CC BY 4.0](DATA_LICENSE.md).
+University documents, excerpts, logos and other third-party materials retain
+their original rights and terms.
 
-## Policy evidence maintenance
-
-Crawl, audit, repair and indexing tasks follow the versioned requirements and
-[policy evidence integration runbook](docs/policy-evidence-integration-runbook.md).
-[OpenClaw scheduled maintenance](docs/openclaw-policy-maintenance-contract.md)
-uses the same evidence boundaries and synchronization requirements. Private
-inventories, raw responses and audit bundles stay outside published data.
+[search]: https://eduaipolicy.org/search
+[universities]: https://eduaipolicy.org/universities
+[mit]: https://eduaipolicy.org/universities/massachusetts-institute-of-technology
+[changes]: https://eduaipolicy.org/changes
+[reports]: https://eduaipolicy.org/reports
+[coverage]: https://eduaipolicy.org/coverage
+[source-health]: https://eduaipolicy.org/source-health
+[datasets]: https://eduaipolicy.org/datasets
+[api-docs]: https://eduaipolicy.org/api-reference
+[api-index]: https://eduaipolicy.org/api/public/v1/index.json
+[mit-claims]: https://eduaipolicy.org/api/public/v1/claims/mit.json
+[dataset-manifest]: https://eduaipolicy.org/api/public/v1/datasets/latest.json
+[tools]: https://eduaipolicy.org/tools
+[snapshots]: https://eduaipolicy.org/api/public/v1/policy-snapshots/index.json
+[citation]: https://eduaipolicy.org/citation
+[mcp]: https://eduaipolicy.org/mcp
+[methodology]: https://eduaipolicy.org/methodology
+[contribute]: https://eduaipolicy.org/contribute
+[about]: https://eduaipolicy.org/about
