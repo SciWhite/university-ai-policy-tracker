@@ -3,10 +3,9 @@ export function policyV6StatusTone(
   status: string,
   universitySlug?: string,
 ): "allowed" | "caution" | "prohibited" | "neutral" {
-  if (status === "restricted") return "prohibited";
-  if (status === "recommended") return "allowed";
+  void universitySlug;
+  if (status === "recommended" || status === "allowed") return "allowed";
   if (status === "blocked") return "prohibited";
-  if (status === "allowed") return "allowed";
   if (
     ["conditionally_allowed", "restricted", "required", "unclear"].includes(
       status,

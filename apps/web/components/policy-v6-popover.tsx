@@ -140,17 +140,28 @@ export function PolicyV6Popover({
     node.style.left = `${Math.max(gutter, Math.min(content?.left ?? (align === "start" ? box.left : box.right - node.offsetWidth), window.innerWidth - node.offsetWidth - gutter))}px`;
     node.style.top = `${Math.max(gutter, Math.min(top, window.innerHeight - measuredHeight - gutter))}px`;
   };
+  const prepareOpenPanel = (node: HTMLDivElement) => {
+    fillDeferredQuotes(node);
+    if (reader) {
+      readerBody(node)?.removeAttribute("hidden");
+      node.removeAttribute("data-reader-search-prepared");
+    }
+    place();
+    if ((mobileReading || reader) && !node.hasAttribute("data-reader-find-reveal")) {
+      nodeHeading(node)?.focus({ preventScroll: true });
+    }
+  };
   useEffect(() => {
     const node = panel.current;
     if (!node) return;
     // React 19 serializes hidden as a boolean, so set its enumerated value
     // after hydration. CSS keeps closed SSR readers collapsed in the meantime.
     if (reader && !node.matches(":popover-open")) readerBody(node)?.setAttribute("hidden", "until-found");
-    // A native trigger can be used before hydration; adopt and position that state.
+    // A native trigger can open the panel before React observes the toggle.
     if (controlledOpen === undefined) {
       if (node.matches(":popover-open")) {
         change(true);
-        place();
+        prepareOpenPanel(node);
       }
       return;
     }
@@ -230,15 +241,7 @@ export function PolicyV6Popover({
           const isOpen = (event.nativeEvent as ToggleEvent).newState === "open";
           change(isOpen);
           if (isOpen) {
-            fillDeferredQuotes(panel.current);
-            if (reader) {
-              readerBody(panel.current)?.removeAttribute("hidden");
-              panel.current?.removeAttribute("data-reader-search-prepared");
-            }
-            place();
-            if ((mobileReading || reader) && !panel.current?.hasAttribute("data-reader-find-reveal")) {
-              nodeHeading(panel.current)?.focus({ preventScroll: true });
-            }
+            prepareOpenPanel(event.currentTarget);
             document.dispatchEvent(
               new CustomEvent("policy-v6-popover-open", { detail: id }),
             );

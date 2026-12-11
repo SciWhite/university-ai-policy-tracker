@@ -4,11 +4,20 @@ import type {LocalV6Bundle} from '@/lib/policy-v6-bundle';
 import type {SupportedLocale} from '@/lib/i18n';
 import {readContentJson} from '@/lib/content-runtime';
 
-type Mapping={recordSha256:string;topics:Record<string,string[]>;submissionClaimIds:string[];submissionPermissionGap?:boolean};
+type GuideMapping={topics:Record<string,string[]>;submissionClaimIds:string[];submissionPermissionGap?:boolean};
+type PublishedMapping=GuideMapping&{recordSha256:string};
+function resolvePublicClaimGuideMapping(view:LocalV6Bundle):GuideMapping|undefined{
+ if(view.publicReferenceGuide)return view.publicReferenceGuide;
+ if(!view.publication && view.localReferenceGuide)return view.localReferenceGuide;
+ const publishedMapping=readContentJson<{universities:Record<string,PublishedMapping>}>('data/public-v6-claim-reference-map.json').universities[view.school.slug];
+ return publishedMapping?.recordSha256 === view.school.fingerprint ? publishedMapping : undefined;
+}
+export function hasPolicyV6PublicClaimGuide(view:LocalV6Bundle):boolean{
+ return Boolean(resolvePublicClaimGuideMapping(view));
+}
 /** Navigation over published Claims. No new advice, translation or snapshot approval. */
 export function PolicyV6PublicClaimGuide({view,locale,sharedUiText={},faq=false}:{view:LocalV6Bundle;locale:SupportedLocale;sharedUiText?:Readonly<Record<string,string>>;faq?:boolean}) {
- const publishedMapping=readContentJson<{universities:Record<string,Mapping>}>('data/public-v6-claim-reference-map.json').universities[view.school.slug];
- const mapping = view.publicReferenceGuide ?? (!view.publication && view.localReferenceGuide ? view.localReferenceGuide : publishedMapping?.recordSha256 === view.school.fingerprint ? publishedMapping : undefined);
+ const mapping=resolvePublicClaimGuideMapping(view);
  if(!mapping)return null;
  const zh=locale==='zh';
  const labels:Record<string,[string,string]>={exams:['What assessment evidence is retained?','保留了哪些考试与考核依据？'],academic_integrity:['What integrity guidance is recorded?','有哪些学术诚信指引？'],permission_hierarchy:['Who sets assessment permission?','考核许可由谁规定？'],tool_eligibility:['Does tool access confer assessment permission?','工具可用是否等于考核许可？'],accountability:['What responsibility is recorded?','有哪些责任要求？'],coursework:['What published guidance covers coursework and integrity?','作业与学术诚信有哪些已公开指引？'],disclosure:['What does the published record say about disclosure?','已公开记录如何说明 AI 使用披露？'],privacy_data:['What data restrictions are recorded?','有哪些已记录的数据限制？'],approved_tools:['Which AI services appear in published Claims?','公开条款提到了哪些 AI 服务？'],research_publication:['What research guidance is recorded?','有哪些已记录的研究指引？'],teaching_guidance:['What teaching guidance is recorded?','有哪些已记录的教学指引？'],security_procurement:['What security or procurement guidance is recorded?','有哪些已记录的安全或采购指引？']};

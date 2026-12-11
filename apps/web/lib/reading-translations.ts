@@ -707,7 +707,7 @@ export function verifiedV6ReadingBasis(summary: PublicEntitySummary, expectedRec
   return basis.recordSha256 === expectedRecordSha256 ? basis : undefined;
 }
 
-const PRESERVED_KEYS = /^(?:id|claimId|sourceUrl|url|href|canonicalUrl|apiUrl|name|citationTitle|evidence|sources|officialSources|originalEvidence|originalRecord|originalTableRow|hmsTools|sourceLanguage|sourceSnapshotHash|snapshotHash|recordSha256|originalEvidenceSha256|fingerprint|checkedAt|lastCheckedAt|date|publishedAt|createdAt|updatedAt|status|confidence|reviewState)$/i;
+const PRESERVED_KEYS = /^(?:id|claimId|key|claimType|sourceUrl|url|href|canonicalUrl|apiUrl|name|citationTitle|evidence|sources|officialSources|originalEvidence|originalRecord|originalTableRow|hmsTools|sourceLanguage|sourceSnapshotHash|snapshotHash|recordSha256|originalEvidenceSha256|fingerprint|checkedAt|lastCheckedAt|date|publishedAt|createdAt|updatedAt|status|confidence|reviewState)$/i;
 
 /** Translate exact exported display strings in shared V6/legacy presentation inputs only. */
 export function readingDisplayView<T>(value: T, translations: Extract<ReadingTranslationResult, { state: "ready" }>, locale: ReadingLocale): T {
@@ -720,12 +720,17 @@ export function readingDisplayView<T>(value: T, translations: Extract<ReadingTra
       const output = Object.fromEntries(Object.entries(current).map(([child, item]) => [child, visit(item, child)]));
       const record = current as Record<string, unknown>;
       if (typeof record.summary === "string" && typeof record.summaryLanguage === "string" && readingTranslation(record.summary, bundles).translated) output.summaryLanguage = locale;
-      // Existing V6 records may carry a legacy zh projection alongside the
-      // frozen English source. Refill that selected projection from the
-      // accepted requested-locale unit, rather than displaying stale zh copy.
-      if (typeof record.en === "string" && typeof record.zh === "string") {
-        const localized = readingTranslation(record.en, bundles);
-        if (localized.translated && locale.startsWith("zh")) output.zh = localized.text;
+      // V6 reads the Chinese summary and scope fields directly. Refill them
+      // from accepted translations for the requested Chinese reading locale.
+      if (locale.startsWith("zh")) {
+        if (typeof record.en === "string" && typeof record.zh === "string") {
+          const localized = readingTranslation(record.en, bundles);
+          if (localized.translated) output.zh = localized.text;
+        }
+        if (typeof record.meaningEn === "string" && typeof record.meaningZh === "string") {
+          const localizedScope = readingTranslation(record.meaningEn, bundles);
+          if (localizedScope.translated) output.meaningZh = localizedScope.text;
+        }
       }
       return output;
     }

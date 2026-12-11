@@ -47,10 +47,16 @@ test('all published V6 schools bind independent actions and full original eviden
 });
 test('status colours retain meaning independently of school',()=>{
  for(const slug of ['imperial-college-london','ucl','eth-zurich']){
-  assert.equal(policyV6StatusTone('restricted',slug),'prohibited');
+  assert.equal(policyV6StatusTone('blocked',slug),'prohibited');
+  assert.equal(policyV6StatusTone('allowed',slug),'allowed');
   assert.equal(policyV6StatusTone('recommended',slug),'allowed');
+  assert.equal(policyV6StatusTone('restricted',slug),'caution');
   assert.equal(policyV6StatusTone('conditionally_allowed',slug),'caution');
+  assert.equal(policyV6StatusTone('required',slug),'caution');
+  assert.equal(policyV6StatusTone('unclear',slug),'caution');
   assert.equal(policyV6StatusTone('not_mentioned',slug),'neutral');
+  assert.equal(policyV6StatusTone('insufficient_public_evidence',slug),'neutral');
+  assert.equal(policyV6StatusTone('unavailable',slug),'neutral');
  }
 });
 
