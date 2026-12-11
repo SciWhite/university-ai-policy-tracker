@@ -470,7 +470,7 @@
    }
   },
   "universite-paris-saclay": {
-   "sourceCheck": "All 5 claims' quotes present. Both PDFs are the University's own 'Règlement des études, MCC et charte des examens' for 2025-2026, voted by the CFVU on 26 May 2025 and applying to all first-cycle (resp. master) students of Université Paris-Saclay. They are hosted on the Faculty of Sport Sciences site, whose /formation/examens page (evidence/upsaclay-sport-formation-examens-20261211.html) links only these 2025-26 versions on 2026-12-11.",
+   "sourceCheck": "All 5 claims' quotes present. Both PDFs are the University's own 'Règlement des études, MCC et charte des examens' for 2025-2026, voted by the CFVU on 26 May 2025 and applying to all first-cycle (resp. master) students of Université Paris-Saclay. They are hosted on the Faculty of Sport Sciences site, whose /formation/examens page (evidence/upsaclay-sport-formation-examens-20261211.json) links only these 2025-26 versions on 2026-12-11.",
    "decision": "held",
    "reason": "status_change_needed: university-wide disclosure-and-sanction rules exist (2025-26, CFVU-voted); whether they are still current for 2026-27 is not established",
    "nextAction": "Find the 2026-27 règlement (university site or CFVU minutes). If current, re-review disclosure (and coursework) from insufficient_public_evidence to 'required' with university-wide scope.",

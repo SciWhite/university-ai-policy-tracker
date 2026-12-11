@@ -6,7 +6,7 @@ page. Labels only; no Claim, quote, status or summary changes.
 
 Files: `proposals.json` (labels, holds, reasons, next actions),
 `source-quote-check.json` (per-evidence fetch and strict quote match),
-`evidence/` (saved pages that are not claim sources).
+`evidence/` (URL, hash and link list for pages that are not claim sources).
 
 ## Result after independent review
 
