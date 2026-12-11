@@ -1,0 +1,473 @@
+{
+ "schemaVersion": "v6-topic-label-repair-proposal-1",
+ "createdAt": "2026-12-11",
+ "scope": "Status labels only (statusLabel en/zh) for V6 topics whose live label is the generic per-status text from the QS 51-70 presentation projection. No Claim, quote, status, summary or source changes. Statuses are the published ones.",
+ "basis": "Live pages and public claims API read 2026-12-11; each cited source re-fetched the same day (source-quote-check.json).",
+ "schools": {
+  "carnegie-mellon-university": {
+   "sourceCheck": "Policy claims 7/7 quotes present. Tool-list claim 266/268 partially present; career-page claim cmu-claim-student-career-ai-originality reworded on source (not used by any topic below).",
+   "topics": {
+    "coursework": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "cmu-claim-academic-integrity-assistance",
+      "cmu-claim-course-ai-policy-clarity"
+     ],
+     "label": {
+      "en": "Instructor authorization required for graded work",
+      "zh": "评分作业须经教师授权"
+     }
+    },
+    "exams": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "cmu-claim-academic-integrity-assistance"
+     ],
+     "label": {
+      "en": "Follow the instructor's rules for each exam",
+      "zh": "按教师对具体考试的规定执行"
+     }
+    },
+    "disclosure": {
+     "status": "required",
+     "claimIds": [
+      "cmu-claim-academic-integrity-assistance",
+      "cmu-claim-course-ai-policy-clarity"
+     ],
+     "label": {
+      "en": "Cite assistance as the instructor directs",
+      "zh": "按教师要求注明协助来源"
+     }
+    },
+    "privacy_data": {
+     "status": "restricted",
+     "claimIds": [
+      "cmu-claim-no-public-ai-sensitive-data",
+      "cmu-claim-approved-ai-tools-list"
+     ],
+     "label": {
+      "en": "No sensitive data in public AI tools",
+      "zh": "敏感数据不得输入公共AI工具"
+     }
+    },
+    "approved_tools": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "cmu-claim-approved-ai-tools-list",
+      "cmu-claim-vetted-tools-ferpa",
+      "cl-carnegie-mellon-university-zoom-ai-companion-271"
+     ],
+     "label": {
+      "en": "Listed CMU services, in the listed sign-in mode",
+      "zh": "限校方所列服务及指定登录方式"
+     }
+    },
+    "academic_integrity": {
+     "status": "restricted",
+     "claimIds": [
+      "cmu-claim-ai-detection-caution",
+      "cmu-claim-academic-integrity-assistance"
+     ],
+     "label": {
+      "en": "Unauthorized assistance breaches integrity",
+      "zh": "未经授权的协助违反学术诚信"
+     }
+    },
+    "teaching_guidance": {
+     "status": "recommended",
+     "claimIds": [
+      "cmu-claim-course-ai-policy-clarity"
+     ],
+     "label": {
+      "en": "Instructors should state AI expectations clearly",
+      "zh": "教师应明确说明AI使用要求"
+     }
+    },
+    "research_publication": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "Publication AI rules unverified",
+      "zh": "出版相关AI规则未经核实"
+     }
+    },
+    "security_procurement": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "AI procurement review unverified",
+      "zh": "AI采购审查流程未经核实"
+     }
+    }
+   }
+  },
+  "university-of-amsterdam": {
+   "sourceCheck": "uva-claim-001/002/004 present. uva-claim-003 (transparency expectation) no longer on the VU-UvA task force page, which was rewritten into 'task force principles'.",
+   "topics": {
+    "coursework": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "uva-claim-001"
+     ],
+     "label": {
+      "en": "Central framework, set by faculty and programme",
+      "zh": "校级框架，由学院和专业细化"
+     }
+    },
+    "disclosure": {
+     "status": "required",
+     "claimIds": [
+      "uva-claim-003"
+     ],
+     "decision": "held",
+     "reason": "source_changed: uva-claim-003 quote absent from the rewritten task force page (2026-12-11)",
+     "nextAction": "Re-crawl the UvA AI-in-education pages; re-review uva-claim-003 before relabelling."
+    },
+    "approved_tools": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "uva-claim-002",
+      "cl-university-of-amsterdam-institutional-ai-service-272"
+     ],
+     "label": {
+      "en": "UvA AI Chat for students and staff",
+      "zh": "UvA AI Chat 面向师生"
+     }
+    },
+    "academic_integrity": {
+     "status": "required",
+     "claimIds": [
+      "uva-claim-004",
+      "uva-claim-003"
+     ],
+     "decision": "held",
+     "reason": "source_changed: depends on uva-claim-003",
+     "nextAction": "Relabel after uva-claim-003 is re-reviewed; uva-claim-004 alone supports 'Research-integrity codes apply'."
+    },
+    "research_publication": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "uva-claim-004"
+     ],
+     "label": {
+      "en": "Integrity codes apply; no publication-specific rule",
+      "zh": "适用诚信准则，无专门出版规则"
+     }
+    },
+    "teaching_guidance": {
+     "status": "recommended",
+     "claimIds": [
+      "uva-claim-001"
+     ],
+     "label": {
+      "en": "Faculties implement the central framework",
+      "zh": "由学院落实校级框架"
+     }
+    },
+    "exams": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "Exam AI rules unverified",
+      "zh": "考试AI规则未经核实"
+     }
+    },
+    "privacy_data": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "University-wide AI data rules unverified",
+      "zh": "全校AI数据规则未经核实"
+     }
+    },
+    "security_procurement": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "AI procurement rules unverified",
+      "zh": "AI采购规则未经核实"
+     }
+    }
+   }
+  },
+  "the-hong-kong-polytechnic-university": {
+   "sourceCheck": "The Academic Registry GenAI page now links a revised 'Student guide on the use of GenAI' PDF (file name dated 260521). It applies the guidelines to all subjects and levels of assessment, says some assessments may disallow or restrict GenAI, and says students may be required to declare GenAI use. It no longer mentions take-home continuous assessment. polyu-claim-5 and half of polyu-claim-2 match the PDF; polyu-claim-1/3/4 still match their original pages.",
+   "topics": {
+    "coursework": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "polyu-claim-3",
+      "polyu-claim-5"
+     ],
+     "decision": "held",
+     "reason": "policy_revised: revised student guide (2026-05) replaces the take-home continuous assessment framing",
+     "nextAction": "Run the V6 pipeline update for PolyU against the revised PDF; new Claims need quote/hash gates and independent review."
+    },
+    "exams": {
+     "status": "unclear",
+     "claimIds": [
+      "polyu-claim-3"
+     ],
+     "decision": "held",
+     "reason": "policy_revised: same as coursework",
+     "nextAction": "Re-review with the revised guide."
+    },
+    "disclosure": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "decision": "held",
+     "reason": "policy_revised: revised guide now says students may be required to declare GenAI use",
+     "nextAction": "Add a disclosure Claim from the revised guide; the status will change, so it needs its own review."
+    },
+    "approved_tools": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "polyu-claim-4",
+      "cl-the-hong-kong-polytechnic-university-institutional-ai-service-273"
+     ],
+     "label": {
+      "en": "PolyU GenAI and Copilot Chat for staff and students",
+      "zh": "PolyU GenAI 与 Copilot Chat 面向师生"
+     }
+    },
+    "academic_integrity": {
+     "status": "restricted",
+     "claimIds": [
+      "polyu-claim-2",
+      "polyu-claim-5"
+     ],
+     "label": {
+      "en": "Submitted work must be your own",
+      "zh": "提交作业须为本人原创"
+     }
+    },
+    "teaching_guidance": {
+     "status": "recommended",
+     "claimIds": [
+      "polyu-claim-1",
+      "polyu-claim-3"
+     ],
+     "label": {
+      "en": "Open stance, with student accountability",
+      "zh": "开放使用，学生自负其责"
+     }
+    },
+    "privacy_data": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "University-wide AI data rules unverified",
+      "zh": "全校AI数据规则未经核实"
+     }
+    },
+    "research_publication": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "Publication AI rules unverified",
+      "zh": "出版相关AI规则未经核实"
+     }
+    },
+    "security_procurement": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "AI procurement rules unverified",
+      "zh": "AI采购规则未经核实"
+     }
+    }
+   }
+  },
+  "new-york-university": {
+   "sourceCheck": "All www.nyu.edu sources returned HTTP 403 to this host on 2026-12-11. A failed fetch does not show the policy changed, but no quote could be re-checked.",
+   "decision": "held",
+   "reason": "source_fetch_blocked_403",
+   "nextAction": "Re-check the NYU sources from a host that can read them (the operator machine or OpenClaw). Proposed labels below are ready once the quotes pass.",
+   "topics": {
+    "coursework": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "uapt-new-york-university-20260512-claim-002"
+     ],
+     "label": {
+      "en": "Instructor approval required",
+      "zh": "须经教师批准"
+     }
+    },
+    "exams": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "uapt-new-york-university-20260512-claim-002"
+     ],
+     "label": {
+      "en": "Instructor limits decide; no blanket permission",
+      "zh": "以教师规定为准，无统一许可"
+     }
+    },
+    "privacy_data": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "uapt-new-york-university-20260512-claim-004"
+     ],
+     "label": {
+      "en": "Data terms cover NYU-account Gemini/NotebookLM only",
+      "zh": "数据条款仅适用于NYU账户下的Gemini/NotebookLM"
+     }
+    },
+    "approved_tools": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "uapt-new-york-university-20260512-claim-001",
+      "cl-new-york-university-nyu-microsoft-copilot-279",
+      "cl-new-york-university-nyu-notebooklm-280",
+      "uapt-new-york-university-20260512-claim-003"
+     ],
+     "label": {
+      "en": "NYU Gemini and NotebookLM; other tools vary",
+      "zh": "NYU提供Gemini与NotebookLM，其他工具条件不一"
+     }
+    },
+    "academic_integrity": {
+     "status": "restricted",
+     "claimIds": [
+      "uapt-new-york-university-20260512-claim-002"
+     ],
+     "label": {
+      "en": "Unapproved AI use conflicts with integrity policy",
+      "zh": "未经批准使用AI违反学术诚信政策"
+     }
+    },
+    "teaching_guidance": {
+     "status": "recommended",
+     "claimIds": [
+      "uapt-new-york-university-20260512-claim-002",
+      "uapt-new-york-university-20260512-claim-001"
+     ],
+     "label": {
+      "en": "Instructors set the student-use boundary",
+      "zh": "由教师划定学生使用边界"
+     }
+    },
+    "disclosure": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "AI disclosure format unverified",
+      "zh": "AI使用披露格式未经核实"
+     }
+    },
+    "research_publication": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "Publication AI rules unverified",
+      "zh": "出版相关AI规则未经核实"
+     }
+    },
+    "security_procurement": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "AI procurement rules unverified",
+      "zh": "AI采购规则未经核实"
+     }
+    }
+   }
+  },
+  "university-of-bristol": {
+   "sourceCheck": "claim-bristol-002/003/004 wording unchanged; only list punctuation differs, so strict matching fails. claim-bristol-001's source (BILT guidance on AI) returns HTTP 404.",
+   "topics": {
+    "coursework": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "claim-bristol-002",
+      "claim-bristol-003"
+     ],
+     "label": {
+      "en": "Follow the assessment's AI category",
+      "zh": "按考核指定的AI类别执行"
+     }
+    },
+    "exams": {
+     "status": "conditionally_allowed",
+     "claimIds": [
+      "claim-bristol-003"
+     ],
+     "label": {
+      "en": "AI category set per assessment",
+      "zh": "每项考核单独指定AI类别"
+     }
+    },
+    "research_publication": {
+     "status": "restricted",
+     "claimIds": [
+      "claim-bristol-004"
+     ],
+     "label": {
+      "en": "No AI-written thesis or APM text",
+      "zh": "论文及APM报告不得由AI撰写"
+     }
+    },
+    "teaching_guidance": {
+     "status": "recommended",
+     "claimIds": [
+      "claim-bristol-001",
+      "claim-bristol-003"
+     ],
+     "decision": "held",
+     "reason": "source_missing: claim-bristol-001 source returns 404 (2026-12-11)",
+     "nextAction": "Find the moved BILT guidance; re-review claim-bristol-001, then relabel."
+    },
+    "academic_integrity": {
+     "status": "restricted",
+     "claimIds": [
+      "claim-bristol-002"
+     ],
+     "label": {
+      "en": "More than minimal use is cheating unless allowed",
+      "zh": "超出最低限度使用即视为作弊（另有许可除外）"
+     }
+    },
+    "disclosure": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "AI disclosure format unverified",
+      "zh": "AI使用披露格式未经核实"
+     }
+    },
+    "privacy_data": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "University-wide AI data rules unverified",
+      "zh": "全校AI数据规则未经核实"
+     }
+    },
+    "approved_tools": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "University AI service access unverified",
+      "zh": "校方AI服务开放情况未经核实"
+     }
+    },
+    "security_procurement": {
+     "status": "insufficient_public_evidence",
+     "claimIds": [],
+     "label": {
+      "en": "AI procurement rules unverified",
+      "zh": "AI采购规则未经核实"
+     }
+    }
+   }
+  },
+  "universite-paris-saclay": {
+   "sourceCheck": "All 5 claims' quotes present. The Faculty of Sport Sciences exams page still links the 2025-26 first-cycle and master rules as its only published versions on 2026-12-11; no 2026-27 version found.",
+   "decision": "held",
+   "reason": "status_change_needed: the live page treats the 2025-26 rules as historical; they are still the faculty's latest published rules, but they cover one faculty, not the whole university",
+   "nextAction": "Decide in a separate review whether disclosure (and coursework) move from insufficient_public_evidence to a faculty-scoped 'required'. Labels stay as live until then.",
+   "topics": {}
+  }
+ }
+}
