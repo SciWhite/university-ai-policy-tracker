@@ -5,7 +5,7 @@
  "basis": "Live pages and public claims API read 2026-12-11; each cited source re-fetched the same day (source-quote-check.json).",
  "schools": {
   "carnegie-mellon-university": {
-   "sourceCheck": "Policy claims 7/7 quotes present. Tool-list claim 266/268 partially present; career-page claim cmu-claim-student-career-ai-originality reworded on source (not used by any topic below).",
+   "sourceCheck": "Policy claims: 6/7 quotes present; cmu-claim-student-career-ai-originality reworded on source (no topic below uses it). Tool claims 267-271 fail strict matching because their snippets join table rows; the facts are on the page. 266 matches in part. approved_tools cites 271.",
    "topics": {
     "coursework": {
      "status": "conditionally_allowed",
@@ -14,9 +14,10 @@
       "cmu-claim-course-ai-policy-clarity"
      ],
      "label": {
-      "en": "Instructor authorization required for graded work",
-      "zh": "评分作业须经教师授权"
-     }
+      "en": "Assistance on graded work needs instructor authorization",
+      "zh": "计分作业的协助须经教师授权"
+     },
+     "review": "revised per independent review"
     },
     "exams": {
      "status": "conditionally_allowed",
@@ -35,9 +36,10 @@
       "cmu-claim-course-ai-policy-clarity"
      ],
      "label": {
-      "en": "Cite assistance as the instructor directs",
-      "zh": "按教师要求注明协助来源"
-     }
+      "en": "Cite all sources; instructors set how AI is cited",
+      "zh": "须注明所有来源；AI引用方式由教师规定"
+     },
+     "review": "revised per independent review"
     },
     "privacy_data": {
      "status": "restricted",
@@ -58,9 +60,10 @@
       "cl-carnegie-mellon-university-zoom-ai-companion-271"
      ],
      "label": {
-      "en": "Listed CMU services, in the listed sign-in mode",
-      "zh": "限校方所列服务及指定登录方式"
-     }
+      "en": "Listed tools: FERPA-compliant with Andrew sign-in",
+      "zh": "所列工具以Andrew账号登录时符合FERPA"
+     },
+     "review": "revised per independent review"
     },
     "academic_integrity": {
      "status": "restricted",
@@ -110,9 +113,10 @@
       "uva-claim-001"
      ],
      "label": {
-      "en": "Central framework, set by faculty and programme",
-      "zh": "校级框架，由学院和专业细化"
-     }
+      "en": "Central framework; faculties and programmes apply it",
+      "zh": "校级框架，由学院和专业具体落实"
+     },
+     "review": "revised per independent review"
     },
     "disclosure": {
      "status": "required",
@@ -150,9 +154,10 @@
       "uva-claim-004"
      ],
      "label": {
-      "en": "Integrity codes apply; no publication-specific rule",
-      "zh": "适用诚信准则，无专门出版规则"
-     }
+      "en": "Integrity codes apply; AI publication rules unverified",
+      "zh": "适用科研诚信准则；AI出版专门规则未经核实"
+     },
+     "review": "revised per independent review"
     },
     "teaching_guidance": {
      "status": "recommended",
@@ -216,7 +221,7 @@
      "status": "insufficient_public_evidence",
      "claimIds": [],
      "decision": "held",
-     "reason": "policy_revised: revised guide now says students may be required to declare GenAI use",
+     "reason": "policy_revised: revised guide says permitted GenAI use should be properly acknowledged and AI-generated material must be referenced; may require an honour declaration",
      "nextAction": "Add a disclosure Claim from the revised guide; the status will change, so it needs its own review."
     },
     "approved_tools": {
@@ -236,10 +241,9 @@
       "polyu-claim-2",
       "polyu-claim-5"
      ],
-     "label": {
-      "en": "Submitted work must be your own",
-      "zh": "提交作业须为本人原创"
-     }
+     "decision": "held",
+     "reason": "policy_revised: polyu-claim-2/5 quotes now sit only in the revised guide PDF",
+     "nextAction": "Re-pipeline with the revised guide; reviewer's zh for later: 提交评核的作品须为本人原创"
     },
     "teaching_guidance": {
      "status": "recommended",
@@ -247,18 +251,16 @@
       "polyu-claim-1",
       "polyu-claim-3"
      ],
-     "label": {
-      "en": "Open stance, with student accountability",
-      "zh": "开放使用，学生自负其责"
-     }
+     "decision": "held",
+     "reason": "policy_revised: depends on polyu-claim-3 (take-home framing) and the revised guide restricts some assessments",
+     "nextAction": "Re-pipeline; reviewer's label for later: 'Open stance; students accountable for their work' / 持开放态度，学生须对自己的作品负责"
     },
     "privacy_data": {
      "status": "insufficient_public_evidence",
      "claimIds": [],
-     "label": {
-      "en": "University-wide AI data rules unverified",
-      "zh": "全校AI数据规则未经核实"
-     }
+     "decision": "held",
+     "reason": "policy_revised: revised guide says do NOT input personal details or confidential information into GenAI tools; no Claim yet",
+     "nextAction": "Add a privacy Claim from the revised guide; status will change and needs its own review."
     },
     "research_publication": {
      "status": "insufficient_public_evidence",
@@ -310,9 +312,10 @@
       "uapt-new-york-university-20260512-claim-004"
      ],
      "label": {
-      "en": "Data terms cover NYU-account Gemini/NotebookLM only",
-      "zh": "数据条款仅适用于NYU账户下的Gemini/NotebookLM"
-     }
+      "en": "NYU-account Gemini/NotebookLM: no training or logging",
+      "zh": "NYU账户下的Gemini/NotebookLM不训练、不记录"
+     },
+     "review": "revised per independent review"
     },
     "approved_tools": {
      "status": "conditionally_allowed",
@@ -333,9 +336,10 @@
       "uapt-new-york-university-20260512-claim-002"
      ],
      "label": {
-      "en": "Unapproved AI use conflicts with integrity policy",
-      "zh": "未经批准使用AI违反学术诚信政策"
-     }
+      "en": "AI use needs approval and must meet integrity policy",
+      "zh": "使用AI须经批准并符合学术诚信政策"
+     },
+     "review": "revised per independent review"
     },
     "teaching_guidance": {
      "status": "recommended",
@@ -375,7 +379,7 @@
    }
   },
   "university-of-bristol": {
-   "sourceCheck": "claim-bristol-002/003/004 wording unchanged; only list punctuation differs, so strict matching fails. claim-bristol-001's source (BILT guidance on AI) returns HTTP 404.",
+   "sourceCheck": "claim-bristol-002/003 wording unchanged (list punctuation differs). claim-bristol-004: live sentence drops 'such as ChatGPT,'; meaning unchanged. claim-bristol-001 source (BILT guidance on AI) returns HTTP 404.",
    "topics": {
     "coursework": {
      "status": "conditionally_allowed",
@@ -386,7 +390,8 @@
      "label": {
       "en": "Follow the assessment's AI category",
       "zh": "按考核指定的AI类别执行"
-     }
+     },
+     "note": "Category framework covers taught (UG/PGT) students; consider '(taught students)' in the label."
     },
     "exams": {
      "status": "conditionally_allowed",
@@ -396,7 +401,8 @@
      "label": {
       "en": "AI category set per assessment",
       "zh": "每项考核单独指定AI类别"
-     }
+     },
+     "note": "Category framework covers taught (UG/PGT) students; consider '(taught students)' in the label."
     },
     "research_publication": {
      "status": "restricted",
@@ -404,9 +410,10 @@
       "claim-bristol-004"
      ],
      "label": {
-      "en": "No AI-written thesis or APM text",
-      "zh": "论文及APM报告不得由AI撰写"
-     }
+      "en": "No generative-AI text in thesis or APM reports",
+      "zh": "学位论文及APM报告中不得使用生成式AI撰写的文本"
+     },
+     "review": "revised per independent review"
     },
     "teaching_guidance": {
      "status": "recommended",
@@ -463,11 +470,16 @@
    }
   },
   "universite-paris-saclay": {
-   "sourceCheck": "All 5 claims' quotes present. The Faculty of Sport Sciences exams page still links the 2025-26 first-cycle and master rules as its only published versions on 2026-12-11; no 2026-27 version found.",
+   "sourceCheck": "All 5 claims' quotes present. Both PDFs are the University's own 'Règlement des études, MCC et charte des examens' for 2025-2026, voted by the CFVU on 26 May 2025 and applying to all first-cycle (resp. master) students of Université Paris-Saclay. They are hosted on the Faculty of Sport Sciences site, whose /formation/examens page (evidence/upsaclay-sport-formation-examens-20261211.html) links only these 2025-26 versions on 2026-12-11.",
    "decision": "held",
-   "reason": "status_change_needed: the live page treats the 2025-26 rules as historical; they are still the faculty's latest published rules, but they cover one faculty, not the whole university",
-   "nextAction": "Decide in a separate review whether disclosure (and coursework) move from insufficient_public_evidence to a faculty-scoped 'required'. Labels stay as live until then.",
+   "reason": "status_change_needed: university-wide disclosure-and-sanction rules exist (2025-26, CFVU-voted); whether they are still current for 2026-27 is not established",
+   "nextAction": "Find the 2026-27 règlement (university site or CFVU minutes). If current, re-review disclosure (and coursework) from insufficient_public_evidence to 'required' with university-wide scope.",
    "topics": {}
   }
+ },
+ "independentReview": {
+  "date": "2026-12-11",
+  "by": "separate agent run, evidence-only brief",
+  "result": "34 non-held labels: 21 accepted, 13 revised (applied here, PolyU academic_integrity/teaching_guidance/privacy_data moved to held). All holds justified; two hold reasons and three sourceCheck statements corrected."
  }
 }
