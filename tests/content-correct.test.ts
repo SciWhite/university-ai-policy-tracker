@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { checkDecisions, jsha, resolvePreviousRevision, resolvePublishedAt, type CorrectionDecisions } from "../scripts/content-release/correction-apply";
+import { applyClaims, applyTools, checkDecisions, jsha, relocateRecordSources, resolvePreviousRevision, resolvePublishedAt, updateSchoolTopics, updateView, type CorrectionDecisions, type PageContext } from "../scripts/content-release/correction-apply";
 import { isGenericCountSummary, lintCorrection, placeholderScope, resolveLint, unsupportedSentences, zhFactGaps } from "../scripts/content-release/correction-lint";
 import { checkReview, finalizeCorrection, MergedTree, prepareCorrection } from "../scripts/content-release/correct";
 import { checkRecordRevisions, cloudflareEmailPlaceholders, staleCatalogRecords, staleLocaleIndexEntries } from "../scripts/content-release/validate";
@@ -40,6 +40,291 @@ test("decisions are checked before anything is built", () => {
   assert.ok(checkDecisions(noApproval).some(p => /approval.publication/.test(p)));
   const noEvidence = decisions(); noEvidence.schools["yale-university"].claims[0].evidence = [];
   assert.ok(checkDecisions(noEvidence).some(p => /evidence quotes are required/.test(p)));
+  const badOverride = decisions(); badOverride.schools["yale-university"].presentation = { statusOverrides: { disclosure: { status: "", en: "Depends", zh: "" } } };
+  assert.ok(checkDecisions(badOverride).some(p => /statusOverrides\/disclosure/.test(p)));
+  badOverride.schools["yale-university"].presentation = { statusOverrides: { disclosure: { status: "approval_needed", en: "Depends", zh: "视情况而定" } } };
+  assert.ok(checkDecisions(badOverride).some(p => /statusOverrides\/disclosure: unsupported V6 status/.test(p)));
+  const unpinnedSnapshot = decisions();
+  unpinnedSnapshot.schools["yale-university"].invalidateSnapshotBasis = "latest";
+  assert.ok(checkDecisions(unpinnedSnapshot).some(p => /previous basis fingerprint/.test(p)));
+});
+
+test("an exact official mirror changes live citation links while preserving quotes and retrieval dates", () => {
+  const slug = "yale-university";
+  const oldUrl = "https://archive.yale.edu/old-policy.pdf";
+  const dates = { retrievedAt: "2026-09-10T13:02:00.000Z" };
+  const source = { id: "official-original", sourceUrl: oldUrl, finalUrl: oldUrl, snapshotHash: HASH, official: true, ...dates };
+  const evidence = { sourceUrl: oldUrl, sourceSnapshotHash: HASH, evidenceSnippet: "Original quotation.", attribution: source, ...dates };
+  const claim = { id: "existing", claimText: "Original substantive rule.", evidence: [evidence], lastCheckedAt: dates.retrievedAt };
+  const input = decisions({ schools: { [slug]: { claims: [], relocateSources: [{ sourceId: source.id, sourceUrl: oldUrl, capture: "poorvu" }] } } });
+  input.captures.poorvu.textSha256 = "a".repeat(64);
+  assert.deepEqual(checkDecisions(input), []);
+
+  const parent = { officialSources: [source], claims: [claim], lastCheckedAt: dates.retrievedAt };
+  const next = structuredClone(parent);
+  const relocation = relocateRecordSources(input, slug, next);
+  assert.deepEqual([...relocation.claimIds], [claim.id]);
+  const moved = { ...source, sourceUrl: URL_, finalUrl: URL_ };
+  assert.deepEqual(next, { ...parent, officialSources: [moved], claims: [{ ...claim, evidence: [{ ...evidence, sourceUrl: URL_, attribution: moved }] }] });
+  assert.equal(parent.officialSources[0].sourceUrl, oldUrl);
+
+  const references = [{ url: oldUrl, hash: HASH }, { url: oldUrl, hash: "b".repeat(64) }];
+  const projected = references.map(row => ({ ...row, quote: "Original quotation." }));
+  const school = { topics: [{ key: "research_publication", sources: structuredClone(references), claims: [{ id: claim.id, text: "Curated wording.", evidence: projected }] }], additionalTopics: [] };
+  const ctx: PageContext = { slug, revision: input.revision, summary: next, tools: [], added: [], changed: new Set(), ps: {}, renamed: {}, sourceRelocations: relocation.urls };
+  updateSchoolTopics(ctx, school, "en");
+  assert.deepEqual(school.topics[0].sources, [{ ...references[0], url: URL_ }, references[1]]);
+  assert.equal(school.topics[0].claims[0].text, "Curated wording.");
+  assert.equal(school.topics[0].claims[0].evidence[0].url, URL_);
+  assert.equal(school.topics[0].claims[0].evidence[1].url, oldUrl);
+
+  input.captures.poorvu.snapshotHash = "c".repeat(64);
+  assert.throws(() => relocateRecordSources(input, slug, structuredClone(parent)), /unique official source version/);
+});
+
+test("a superseded official source requires successor citations for every previous claim", () => {
+  const slug = "yale-university";
+  const sourceUrl = "https://archive.yale.edu/prior-policy.pdf";
+  const snapshotHash = "b".repeat(64);
+  const source = { id: "prior", sourceUrl, snapshotHash, official: true };
+  const existing = { id: "yale-claim-7", evidence: [{ sourceUrl, sourceSnapshotHash: snapshotHash, attribution: source }] };
+  const parent = { entity: {}, summary: "1 official source attributions", claims: [existing], officialSources: [source] };
+  const input = decisions();
+  input.captures.poorvu.textSha256 = "c".repeat(64);
+  input.schools[slug].retireSupersededSources = [{ id: source.id, sourceUrl, snapshotHash, replacementCaptures: ["poorvu"] }];
+  assert.deepEqual(checkDecisions(input), []);
+  const accepted = structuredClone(parent);
+  applyClaims(input, slug, accepted, "2026-11-02T00:00:00.000Z");
+  assert.deepEqual(accepted.officialSources.map(row => row.sourceUrl), [URL_]);
+  assert.equal(accepted.claims[0].id, existing.id);
+  assert.equal(parent.officialSources[0].sourceUrl, sourceUrl);
+
+  const earlier = structuredClone(parent);
+  earlier.claims.push({ ...existing, id: "still-cites-old-source" });
+  assert.throws(() => applyClaims(input, slug, earlier, "2026-11-02T00:00:00.000Z"), /still supports an active claim/);
+  input.schools[slug].claims = [];
+  assert.throws(() => applyClaims(input, slug, structuredClone(parent), "2026-11-02T00:00:00.000Z"), /not cited by an active claim/);
+});
+
+test("source corrections retire unreferenced tracker attributions by exact identity", () => {
+  const tracker = { id: "tracker-history", sourceUrl: "https://eduaipolicy.org/changes/yale-university", snapshotHash: HASH };
+  const official = { id: "university-policy", sourceUrl: URL_, snapshotHash: HASH };
+  const claim = { id: "existing", evidence: [{ sourceUrl: URL_, attribution: official }] };
+  const summary = { entity: {}, claims: [claim], summary: "2 official source attributions", officialSources: [official, tracker] };
+  const input = decisions({ schools: { "yale-university": { claims: [], removeTrackerSourceAttributions: [tracker] } } });
+  assert.deepEqual(checkDecisions(input), []);
+  const next = structuredClone(summary);
+  applyClaims(input, "yale-university", next, "2026-11-02T00:00:00.000Z");
+  assert.deepEqual(next.officialSources, [official]);
+  assert.deepEqual(next.claims, summary.claims);
+  assert.equal(next.summary, "1 official source attributions");
+  assert.equal(summary.officialSources.length, 2);
+  const sourceInUse = { ...summary, claims: [{ id: "existing", evidence: [{ sourceUrl: tracker.sourceUrl, attribution: tracker }] }] };
+  assert.throws(() => applyClaims(input, "yale-university", sourceInUse, "2026-11-02T00:00:00.000Z"), /still supports a claim/);
+  input.schools["yale-university"].removeTrackerSourceAttributions = [{ ...tracker, snapshotHash: "a".repeat(64) }];
+  assert.throws(() => applyClaims(input, "yale-university", summary, "2026-11-02T00:00:00.000Z"), /does not match the selected record/);
+  input.schools["yale-university"].removeTrackerSourceAttributions = [official];
+  assert.ok(checkDecisions(input).some(problem => problem.includes("tracker URLs")));
+});
+
+test("a duplicate tool can be removed when its retained equivalent has current evidence", () => {
+  const input = decisions();
+  const slug = "yale-university";
+  input.schools[slug].retireToolDuplicates = [{ duplicate: "M365 Copilot", retain: "Microsoft 365 Copilot" }];
+  assert.ok(checkDecisions(input).some(problem => problem.includes("duplicate tool retirement")));
+  input.schools[slug].tools = [{
+    match: "Microsoft 365 Copilot",
+    set: { rawToolName: "M365 Copilot (Premium)" },
+    replaceEvidence: [{ capture: "poorvu", quote: "Faculty and staff can request a licence.", location: "Access" }],
+  }];
+  assert.equal(checkDecisions(input).length, 0);
+  const duplicate = { rawToolName: "M365 Copilot", tool: "microsoft_copilot_for_m365" };
+  const retained = { rawToolName: "Microsoft 365 Copilot", tool: "microsoft_copilot_for_m365" };
+  assert.throws(() => applyTools(input, slug, [duplicate, { ...retained, tool: "microsoft_copilot" }]), /must share a canonical tool/);
+  const tools = [structuredClone(duplicate), structuredClone(retained)];
+  const renamed = applyTools(input, slug, tools);
+  assert.deepEqual(tools.map(tool => tool.rawToolName), ["M365 Copilot (Premium)"]);
+  const view = { tools: [duplicate, retained], scopedToolNames: [duplicate.rawToolName, retained.rawToolName] };
+  const ctx: PageContext = {
+    slug, revision: input.revision, summary: { claims: [], officialSources: [] },
+    tools, changed: new Set(), added: [], renamed, ps: {}, toolsTouched: true,
+    touchedTools: new Set(["M365 Copilot (Premium)"]),
+    retiredTools: new Map([["M365 Copilot", "M365 Copilot (Premium)"]]),
+  };
+  updateView(ctx, view, { fingerprint: "next" }, "parent");
+  assert.deepEqual(view.tools.map(tool => tool.rawToolName), ["M365 Copilot (Premium)"]);
+  assert.deepEqual(view.scopedToolNames, ["M365 Copilot (Premium)"]);
+});
+
+test("an addition uses the declared source, keeps other tool cards, and rejects duplicate names", () => {
+  const input = decisions();
+  const slug = "yale-university";
+  const record = {
+    rawToolName: "University AI Chat", tool: "institutional_ai_service" as const,
+    availability: "allowed" as const, endorsementType: "officially_endorsed" as const,
+  };
+  const evidence = { capture: "poorvu", quote: "Students can use University AI Chat.", location: "Student access" };
+  input.schools[slug].addTools = [{ record, evidence: [] }];
+  assert.ok(checkDecisions(input).some(problem => /new tool.*evidence quotes are required/.test(problem)));
+  input.schools[slug].addTools[0].evidence = [evidence];
+  assert.deepEqual(checkDecisions(input), []);
+  const retained = { rawToolName: "Existing tool", tool: "microsoft_copilot" };
+  const tools = [retained];
+  const renamed = applyTools(input, slug, tools, "Yale University");
+  assert.deepEqual(tools[1], {
+    ...record, universityName: "Yale University", universitySlug: slug, reviewState: "agent_reviewed",
+    evidence: [{ sourceUrl: URL_, evidenceSnippet: evidence.quote, snapshotHash: HASH, reviewState: "agent_reviewed" }],
+  });
+  assert.throws(() => applyTools(input, slug, tools, "Yale University"), /Tool already exists/);
+  const ctx: PageContext = {
+    slug, revision: input.revision, summary: { claims: [], officialSources: [] },
+    tools, changed: new Set(), added: [], renamed, ps: {}, toolsTouched: true,
+    addedToolNames: new Set([record.rawToolName]),
+  };
+  const existingView = { tools: [retained], toolDisplayMode: "historical_discovery" };
+  updateView(ctx, existingView, { fingerprint: "next" }, "parent");
+  assert.deepEqual(existingView.tools.map(tool => tool.rawToolName), ["Existing tool", "University AI Chat"]);
+  assert.equal(existingView.toolDisplayMode, "historical_discovery");
+  const emptyView = { tools: [], toolDisplayMode: "historical_discovery" };
+  updateView({ ...ctx, tools: [tools[1]] }, emptyView, { fingerprint: "next" }, "parent");
+  assert.deepEqual(emptyView.tools, [tools[1]]);
+  assert.equal(emptyView.toolDisplayMode, undefined);
+});
+
+test("statusOverrides mirrors en/zh into existing view.topicLabels['<topic>:status'] and rejects unknown keys", () => {
+  const claim = { id: "c1", claimText: "Claim text.", lastCheckedAt: "2026-11-01T00:00:00.000Z", evidence: [{ sourceUrl: URL_, sourceSnapshotHash: HASH, evidenceSnippet: "Quoted.", snippetLocation: "Section 1", retrievedAt: "2026-11-01T00:00:00.000Z", sourceLanguage: "en", attribution: { citationTitle: "Policy" } }] };
+  const summary = { entity: { slug: "test-u" }, claims: [claim], officialSources: [{ id: "src-1" }], lastCheckedAt: "2026-11-01T00:00:00.000Z" };
+  const makeSchool = (lang: "en" | "zh") => ({
+    slug: "test-u", fingerprint: "old-fp", revision: "v6-old", checkedAt: "2026-10-01T00:00:00.000Z",
+    topics: [
+      { key: "coursework", title: lang === "zh" ? "课程作业" : "Coursework", status: "permitted", statusLabel: lang === "zh" ? "允许" : "Permitted", summary: "s", scope: "sc", sources: [], claims: [] },
+      { key: "disclosure", title: lang === "zh" ? "披露要求" : "Disclosure", status: "unclear", statusLabel: lang === "zh" ? "未明确" : "Unclear", summary: "s", scope: "sc", sources: [], claims: [] }
+    ],
+    additionalTopics: [
+      { key: "academic_integrity", title: lang === "zh" ? "学术诚信" : "Academic integrity", status: "restricted", statusLabel: lang === "zh" ? "受限" : "Restricted", summary: "s", scope: "sc", sources: [], claims: [] }
+    ]
+  });
+  const makeView = () => ({
+    publicationApproved: false, sourceBundleSha256: "old-fp", school: {}, claims: [], sources: [], tools: [],
+    completenessReview: { schemaVersion: "uapt-v6-completeness-review-v1", contentSha256: "stale" },
+    topicLabels: {
+      coursework: { en: "Coursework", zh: "课程作业" },
+      "coursework:status": { en: "Permitted", zh: "允许" },
+      disclosure: { en: "Disclosure", zh: "披露要求" },
+      "disclosure:status": { en: "Unclear", zh: "未明确", preserved: true },
+      academic_integrity: { en: "Academic integrity", zh: "学术诚信" },
+      "academic_integrity:status": { en: "Restricted", zh: "受限" }
+    }
+  });
+  const ctx: PageContext = {
+    slug: "test-u", revision: "v6-next", summary, tools: [], changed: new Set(), added: [], renamed: {},
+    ps: { statusOverrides: { disclosure: { status: "conditionally_allowed", en: "Depends on course", zh: "视课程而定" }, academic_integrity: { status: "blocked", en: "Prohibited", zh: "禁止" } } }
+  };
+  for (const lang of ["en", "zh"] as const) {
+    const school = makeSchool(lang);
+    const view = makeView();
+    updateSchoolTopics(ctx, school, lang);
+    updateView(ctx, view, school, "old-fp");
+    const disc = school.topics.find(t => t.key === "disclosure")!;
+    const ai = school.additionalTopics.find(t => t.key === "academic_integrity")!;
+    assert.equal(disc.status, "conditionally_allowed");
+    assert.equal(disc.statusLabel, lang === "zh" ? "视课程而定" : "Depends on course");
+    assert.equal(ai.status, "blocked");
+    assert.equal(ai.statusLabel, lang === "zh" ? "禁止" : "Prohibited");
+    assert.deepEqual(view.topicLabels["disclosure:status"], { en: "Depends on course", zh: "视课程而定", preserved: true });
+    assert.deepEqual(view.topicLabels["academic_integrity:status"], { en: "Prohibited", zh: "禁止" });
+    assert.deepEqual(view.topicLabels.disclosure, { en: "Disclosure", zh: "披露要求" });
+    assert.deepEqual(view.topicLabels["coursework:status"], { en: "Permitted", zh: "允许" });
+    assert.equal(view.publicationApproved, false);
+    assert.equal("completenessReview" in view, false);
+    assert.deepEqual(view.claims, summary.claims);
+  }
+  const badCtx: PageContext = { ...ctx, ps: { statusOverrides: { unknown_topic: { status: "conditionally_allowed", en: "Depends", zh: "视情况" } } } };
+  assert.throws(() => updateSchoolTopics(badCtx, makeSchool("en"), "en"), /Topic unknown_topic is not on test-u's page/);
+  assert.throws(() => updateView(badCtx, makeView(), makeSchool("en"), "old-fp"), /Topic status label unknown_topic:status missing in the test-u view/);
+});
+
+
+test("guide corrections bind replacement copy to current claims and retire only presentation groups", () => {
+  const claim = {
+    id: "c1", claimText: "Use the declared examination materials.", claimType: "academic_integrity",
+    lastCheckedAt: "2026-11-01T00:00:00.000Z", reviewState: "agent_reviewed",
+    evidence: [{
+      sourceUrl: URL_, sourceSnapshotHash: HASH, evidenceSnippet: "Verified wording.",
+      snippetLocation: "Rule 1", sourceLanguage: "en", retrievedAt: "2026-11-01T00:00:00.000Z",
+      attribution: { citationTitle: "Policy" }
+    }]
+  };
+  const original = { en: "Follow the earlier rule.", zh: "遵守原有规则。", kind: "requirement" as const, claimIds: ["exams:old"] };
+  const action = { en: "Use the declared materials.", zh: "使用已获准的资料。", kind: "requirement" as const, claimIds: [claim.id] };
+  const oldUrl = "https://example.edu/old-guidance";
+  const school = () => ({
+    slug: "test-u", fingerprint: "parent", checkedAt: "2026-11-01T00:00:00.000Z",
+    topics: [{ key: "exams", claims: [{ id: "old", text: "Retained old wording.", evidence: [{ quote: "Earlier text.", url: oldUrl, hash: HASH }] }], sources: [{ url: oldUrl, hash: HASH }] }],
+    additionalTopics: []
+  });
+  const view = () => ({
+    tools: [], studentActions: { do: [structuredClone(original)], dont: [], procedures: {}, claims: {
+      "exams:old": { id: "exams:old", text: "Earlier text.", basisRef: { topicKey: "exams", groupId: "old" } }
+    } }
+  });
+  const ctx: PageContext = {
+    slug: "test-u", revision: "v6-next", summary: { claims: [claim], officialSources: [], lastCheckedAt: claim.lastCheckedAt },
+    tools: [], changed: new Set(), added: [], renamed: {},
+    ps: { studentGuideActions: [{ side: "do", before: original.en, action }], removePresentationGroups: { exams: ["old"] }, addTopicClaims: { exams: [claim.id] } }
+  };
+  const before = school(), nextSchool = structuredClone(before), nextView = view();
+  updateSchoolTopics(ctx, nextSchool, "en");
+  updateView(ctx, nextView, nextSchool, "parent");
+  assert.deepEqual(nextView.studentActions.do, [action]);
+  assert.equal("exams:old" in nextView.studentActions.claims, false);
+  assert.equal(view().studentActions.claims["exams:old"].text, "Earlier text.");
+  const claims = nextView.studentActions.claims as Record<string, { evidence?: unknown }>;
+  assert.deepEqual(claims[claim.id].evidence, [{ quote: "Verified wording.", url: URL_, language: "en", hash: HASH, location: "Rule 1" }]);
+  assert.deepEqual(nextSchool.topics[0].claims.map(row => row.id), [claim.id]);
+  assert.deepEqual(nextSchool.topics[0].sources, [{ url: URL_, hash: HASH }]);
+  assert.equal(before.topics[0].claims[0].evidence[0].quote, "Earlier text.");
+  const wrongOriginal: PageContext = { ...ctx, ps: { studentGuideActions: [{ side: "do", before: "Other text.", action }] } };
+  assert.throws(() => updateView(wrongOriginal, view(), nextSchool, "parent"), /expected one original guide action/);
+  const badReference: PageContext = { ...ctx, ps: { studentGuideActions: [{ side: "do", before: original.en, action: { ...action, claimIds: ["missing"] } }] } };
+  assert.throws(() => updateView(badReference, view(), nextSchool, "parent"), /invalid guide evidence claim missing/);
+  const historicalView = () => ({
+    ...view(),
+    claimDispositions: [{ claimId: claim.id, mode: "historical_only", scope: "Earlier examination rules.", reason: "Superseded guidance." }]
+  });
+  const currentDisposition = { mode: "scoped_reference" as const, scope: "Materials in this examination.", reason: "Current rules checked against the replacement source." };
+  const scoped: PageContext = { ...ctx, ps: { ...ctx.ps, dispositions: { [claim.id]: currentDisposition } } };
+  assert.throws(() => updateView(scoped, historicalView(), nextSchool, "parent"), /disposition mode change requires a claim correction for c1/);
+  const scopedView = historicalView();
+  updateView({ ...scoped, changed: new Set([claim.id]) }, scopedView, nextSchool, "parent");
+  assert.deepEqual(scopedView.studentActions.do, [action]);
+  assert.equal(scopedView.claimDispositions[0].mode, "scoped_reference");
+  assert.equal(scopedView.claimDispositions[0].scope, currentDisposition.scope);
+  const rejected: PageContext = { ...ctx, ps: { removePresentationGroups: { exams: [claim.id] } } };
+  assert.throws(() => updateSchoolTopics(rejected, nextSchool, "en"), /Cannot remove presentation group c1/);
+  const linked = { ...nextSchool, additionalTopics: [{ ...structuredClone(nextSchool.topics[0]), key: "coursework" }] };
+  const detach: PageContext = { ...ctx, ps: { removeTopicClaims: { exams: [claim.id] } } };
+  updateSchoolTopics(detach, linked, "en");
+  assert.deepEqual(linked.topics[0].claims, []);
+  assert.deepEqual(linked.topics[0].sources, []);
+  assert.deepEqual(linked.additionalTopics[0].claims.map(row => row.id), [claim.id]);
+  assert.deepEqual(detach.summary.claims, [claim]);
+});
+
+test("claim evidence preserves the declared language of the captured quote", () => {
+  const input = decisions();
+  input.schools["yale-university"].claims = input.schools["yale-university"].claims.slice(1);
+  input.schools["yale-university"].claims[0].insertAfter = undefined;
+  const summary = { entity: {}, officialSources: [], claims: [] as Array<{ evidence: Array<{ sourceLanguage: string; attribution: { sourceRights: string } }> }>, summary: "Yale" };
+  applyClaims(input, "yale-university", summary, "2026-11-02T00:00:00.000Z");
+  assert.equal(summary.claims[0].evidence[0].sourceLanguage, "en");
+  input.captures.poorvu.sourceLanguage = "fr";
+  summary.claims = [];
+  applyClaims(input, "yale-university", summary, "2026-11-02T00:00:00.000Z");
+  assert.equal(summary.claims[0].evidence[0].sourceLanguage, "fr");
+  assert.match(summary.claims[0].evidence[0].attribution.sourceRights, /original rights and terms/);
+  input.captures.poorvu.sourceLanguage = "French text";
+  assert.ok(checkDecisions(input).some(problem => problem.includes("sourceLanguage must be a language tag")));
 });
 
 test("publishedAt defaults to build time and is never in the future or before the parent", () => {
@@ -134,10 +419,28 @@ test("content:correct prepares and finalizes a real one-school correction as a c
     assert.equal(blocked.ready, false);
     assert.ok(JSON.parse(readFileSync(path.join(work, "orphan/prepare-report.json"), "utf8")).lint.blocking.some((f: { code: string }) => f.code === "claim-without-topic"));
     await assert.rejects(finalizeCorrection({ candidate: path.join(work, "orphan"), reviewFile: file, out: path.join(work, "orphan-final") }), /did not pass prepare/);
+    // Unknown statusOverrides keys are rejected rather than silently ignored.
+    const badStatus = decisions();
+    badStatus.schools["yale-university"].presentation = { statusOverrides: { nonexistent_topic: { status: "conditionally_allowed", en: "Depends", zh: "视情况" } } };
+    writeFileSync(file, JSON.stringify(badStatus));
+    await assert.rejects(prepareCorrection({ decisionsFile: file, out: path.join(work, "bad-status"), source: { root: repoRoot } }), /Topic nonexistent_topic is not on yale-university's page/);
 
-    writeFileSync(file, JSON.stringify(decisions()));
+    const withStatus = decisions();
+    withStatus.schools["yale-university"].presentation = { statusOverrides: { disclosure: { status: "conditionally_allowed", en: "Depends on course", zh: "视课程而定" } } };
+    writeFileSync(file, JSON.stringify(withStatus));
     const prepared = await prepareCorrection({ decisionsFile: file, out: path.join(work, "prepare"), source: { root: repoRoot } });
     assert.equal(prepared.ready, true, JSON.stringify(prepared));
+    const candPages = JSON.parse(readFileSync(path.join(work, "prepare/candidate/pages.json"), "utf8"));
+    for (const locale of ["en", "zh"] as const) {
+      const yaleSchool = candPages.locales[locale].schools.find((s: { slug: string }) => s.slug === "yale-university");
+      const disc = yaleSchool.topics.find((t: { key: string }) => t.key === "disclosure");
+      const yaleView = candPages.locales[locale].views["yale-university"];
+      assert.equal(disc.status, "conditionally_allowed");
+      assert.equal(disc.statusLabel, locale === "zh" ? "视课程而定" : "Depends on course");
+      assert.deepEqual(yaleView.topicLabels["disclosure:status"], { en: "Depends on course", zh: "视课程而定" });
+      assert.ok(yaleView.topicLabels.disclosure?.en && yaleView.topicLabels.disclosure?.zh, "topic title preserved");
+      assert.equal("completenessReview" in yaleView, false, "candidate waits for independent review receipt");
+    }
     const report = JSON.parse(readFileSync(path.join(work, "prepare/prepare-report.json"), "utf8"));
     assert.deepEqual(report.schools["yale-university"].addedClaimIds, ["yale-claim-test-unauthorized-use"]);
     assert.match(report.schools["yale-university"].previousRevisionId, /^qs|^v6-/);

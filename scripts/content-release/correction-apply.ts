@@ -7,9 +7,11 @@
  */
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { publicEntitySummarySchema } from "@uapt/shared";
+import { OFFICIAL_SOURCE_RIGHTS_CAVEAT, policySnapshotDimensionStatusSchema, policySnapshotSchema, publicEntitySummarySchema, sourceLanguageSchema, universityToolRecordSchema, type UniversityToolRecord } from "@uapt/shared";
+import { validatePolicySnapshotAgainstPublicData } from "../../apps/web/lib/policy-snapshots";
 import { editorialContentHash } from "../../apps/web/lib/policy-v6-editorial-projection";
 import { presentationEvidenceHash } from "../../apps/web/lib/policy-v6-presentation-evidence";
+import type { StudentAction } from "../../apps/web/lib/policy-v6-student-actions";
 import { toolPresentationHash } from "../../apps/web/lib/policy-v6-tool-presentation";
 import { v6CompletenessContentHash } from "../../apps/web/lib/policy-v6-completeness";
 
@@ -17,14 +19,19 @@ import { v6CompletenessContentHash } from "../../apps/web/lib/policy-v6-complete
 type Json = any;
 export const jsha = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const clone = <T>(value: T): T => structuredClone(value);
-const fail = (message: string): never => { throw new Error(message); };
+function fail(message: string): never {
+  throw new Error(message);
+}
 const RIGHTS = "Official university source retains its rights; tracker interpretations are separate from original English evidence.";
 const SHA = /^[a-f0-9]{64}$/;
+const isTrackerSourceUrl = (url: unknown) => typeof url === "string" && /^https?:\/\/(?:www\.)?eduaipolicy\.org(?:\/|$)/i.test(url);
+const sourceKey = (url: string, hash: string) => url + "\u0000" + hash;
 
 export interface Bilingual { en: string; zh: string }
 export interface Capture {
   sourceUrl: string; finalUrl?: string; snapshotHash: string; retrievedAt: string;
   citationTitle: string; publisher: string; sourceType: string;
+  sourceLanguage?: string;
   /** Raw capture provenance; one of packageId/verification is required. */
   packageId?: string; textSha256?: string; verification?: string;
 }
@@ -46,8 +53,22 @@ export interface ClaimDecision {
   topics?: string[];
 }
 export interface ToolDecision { match: string; set?: Record<string, unknown>; appendHowToObtain?: string; appendDescription?: string; evidence?: EvidenceDecision[]; replaceEvidence?: EvidenceDecision[] }
+interface ToolAddition {
+  record: Omit<UniversityToolRecord, "universitySlug" | "universityName" | "reviewState" | "evidence">;
+  evidence: EvidenceDecision[];
+}
+const toolAdditionRecordSchema = universityToolRecordSchema.omit({
+  universitySlug: true, universityName: true, reviewState: true, evidence: true,
+}).strict();
+interface StudentGuideActionCorrection {
+  side: "do" | "dont";
+  before: string;
+  action: StudentAction;
+}
 export interface PresentationDecision {
   entitySummary?: Bilingual;
+  studentGuideScope?: Bilingual;
+  studentGuideActions?: StudentGuideActionCorrection[];
   topicSummaries?: Record<string, Bilingual>;
   topicScopes?: Record<string, Bilingual>;
   statusOverrides?: Record<string, Bilingual & { status: string }>;
@@ -55,18 +76,40 @@ export interface PresentationDecision {
   claimScopes?: Record<string, string | null>;
   addTopicClaims?: Record<string, string[]>;
   replacePresentationEvidence?: Json[];
+  /** Superseded presentation-only evidence groups by topic. Canonical claims are retained. */
+  removePresentationGroups?: Record<string, string[]>;
+  /** Detach a canonical claim from a topic while retaining the claim and its evidence. */
+  removeTopicClaims?: Record<string, string[]>;
   presentationTitles?: Record<string, string>;
   /** Replace a gap sentence by its exact text; `null` removes it. */
   gaps?: Record<string, string | null>;
   addGaps?: string[];
   dispositionReasons?: Record<string, string>;
-  /** Dispositions for added claims, where the school's view dispositions every claim. */
+  /** Claim presentation decisions. A mode change on an existing claim requires a claim correction. */
   dispositions?: Record<string, { mode: "scoped_reference" | "historical_only" | "excluded_pending_review"; scope: string; reason: string }>;
   /** Build a complete bilingual view from the accepted compact projection (schools on frozen legacy inputs). */
   convertToView?: "compactProjection";
   heroTitleZh?: string;
 }
-export interface SchoolDecision { claims: ClaimDecision[]; tools?: ToolDecision[]; presentation?: PresentationDecision }
+interface SourceAttributionIdentity { id: string; sourceUrl: string; snapshotHash: string }
+interface SourceRelocation { sourceId: string; sourceUrl: string; capture: string }
+interface SupersededSource extends SourceAttributionIdentity { replacementCaptures: string[] }
+export interface SchoolDecision {
+  claims: ClaimDecision[];
+  tools?: ToolDecision[];
+  addTools?: ToolAddition[];
+  /** The existing strong snapshot to mark for renewed review when this correction changes its basis. */
+  invalidateSnapshotBasis?: string;
+  /** Remove a duplicate active tool row when its retained row is corrected in the same revision. */
+  retireToolDuplicates?: { duplicate: string; retain: string }[];
+  presentation?: PresentationDecision;
+  /** Misfiled tracker links that do not source a claim. Their prior revision remains in history. */
+  removeTrackerSourceAttributions?: SourceAttributionIdentity[];
+  /** A new official URL serving the exact bytes of an existing citation. */
+  relocateSources?: SourceRelocation[];
+  /** A previous official document whose active claims now cite verified successors. */
+  retireSupersededSources?: SupersededSource[];
+}
 export interface CorrectionDecisions {
   schemaVersion: "uapt-content-correction-v1";
   /** New V6 revision id. */
@@ -98,6 +141,7 @@ export function checkDecisions(value: Json): string[] {
     need(SHA.test(cap?.snapshotHash ?? ""), `capture ${key}: snapshotHash must be 64-hex`);
     need(Number.isFinite(Date.parse(cap?.retrievedAt)), `capture ${key}: retrievedAt must be an ISO date`);
     need(cap?.citationTitle && cap?.publisher && cap?.sourceType, `capture ${key}: citationTitle, publisher and sourceType are required`);
+    need(sourceLanguageSchema.optional().safeParse(cap?.sourceLanguage).success, `capture ${key}: sourceLanguage must be a language tag`);
     need(cap?.packageId || cap?.verification, `capture ${key}: packageId or verification (raw capture provenance) is required`);
     need(cap?.textSha256 === undefined || SHA.test(cap.textSha256), `capture ${key}: textSha256 must be 64-hex`);
   }
@@ -105,6 +149,32 @@ export function checkDecisions(value: Json): string[] {
   need(Object.keys(schools).length > 0, "schools must name at least one school");
   for (const [slug, school] of Object.entries(schools) as [string, Json][]) {
     need(Array.isArray(school?.claims), `${slug}: claims must be a list`);
+    need(school?.invalidateSnapshotBasis === undefined ||
+      (typeof school.invalidateSnapshotBasis === "string" && SHA.test(school.invalidateSnapshotBasis)),
+    `${slug}: snapshot invalidation requires the previous basis fingerprint`);
+    const sourceRemovals = school?.removeTrackerSourceAttributions ?? [];
+    need(Array.isArray(sourceRemovals) && sourceRemovals.every(row =>
+      typeof row?.id === "string" && row.id.trim() && isTrackerSourceUrl(row.sourceUrl) && SHA.test(row.snapshotHash)) &&
+      new Set(sourceRemovals.map(row => row.id)).size === sourceRemovals.length,
+    `${slug}: tracker attributions require unique IDs, tracker URLs and exact snapshot hashes`);
+    const relocations = school?.relocateSources ?? [];
+    need(Array.isArray(relocations) && relocations.every(row => {
+      const capture = captures[row?.capture];
+      return typeof row?.sourceId === "string" && row.sourceId.trim() && /^https?:\/\//.test(row.sourceUrl) &&
+        /^https:\/\//.test(capture?.sourceUrl ?? "") && row.sourceUrl !== capture?.sourceUrl &&
+        !isTrackerSourceUrl(row.sourceUrl) && !isTrackerSourceUrl(capture?.sourceUrl) && SHA.test(capture?.textSha256 ?? "");
+    }) && new Set(relocations.map(row => row.sourceId)).size === relocations.length,
+    `${slug}: source relocations require unique source IDs and distinct official URLs with a verified capture`);
+    const retired = school?.retireSupersededSources ?? [];
+    need(Array.isArray(retired) && retired.every(row =>
+      typeof row?.id === "string" && row.id.trim() && /^https?:\/\//.test(row.sourceUrl) && !isTrackerSourceUrl(row.sourceUrl) &&
+      SHA.test(row.snapshotHash) && Array.isArray(row.replacementCaptures) && row.replacementCaptures.length > 0 &&
+      new Set(row.replacementCaptures).size === row.replacementCaptures.length && row.replacementCaptures.every((key: string) => {
+        const capture = captures[key];
+        return /^https:\/\//.test(capture?.sourceUrl ?? "") && capture?.sourceUrl !== row.sourceUrl &&
+          !isTrackerSourceUrl(capture?.sourceUrl) && SHA.test(capture?.textSha256 ?? "");
+      })) && new Set(retired.map(row => row.id)).size === retired.length,
+    `${slug}: superseded sources require unique IDs, original snapshot hashes and verified successor captures`);
     const ids = new Set<string>();
     for (const claim of school?.claims ?? []) {
       const where = `${slug}/${claim?.id}`;
@@ -119,6 +189,61 @@ export function checkDecisions(value: Json): string[] {
       for (const evidence of claim?.evidence ?? []) problems.push(...evidenceProblems(evidence, captures, where));
     }
     for (const tool of school?.tools ?? []) for (const evidence of [...(tool?.evidence ?? []), ...(tool?.replaceEvidence ?? [])]) problems.push(...evidenceProblems(evidence, captures, `${slug}/tool ${tool?.match}`));
+    const additions = school?.addTools ?? [];
+    need(Array.isArray(additions), `${slug}: tool additions must be a list`);
+    for (const addition of Array.isArray(additions) ? additions : []) {
+      const where = `${slug}/new tool ${addition?.record?.rawToolName ?? ""}`;
+      need(toolAdditionRecordSchema.safeParse(addition?.record).success, `${where}: tool record is invalid`);
+      need(Array.isArray(addition?.evidence) && addition.evidence.length > 0, `${where}: evidence quotes are required`);
+      for (const evidence of Array.isArray(addition?.evidence) ? addition.evidence : []) {
+        problems.push(...evidenceProblems(evidence, captures, where));
+      }
+    }
+    const duplicates = school?.retireToolDuplicates ?? [];
+    need(Array.isArray(duplicates) && duplicates.every(row =>
+      typeof row?.duplicate === "string" && row.duplicate.trim() && typeof row.retain === "string" && row.retain.trim() &&
+      row.duplicate !== row.retain && !duplicates.some(other => other?.duplicate === row.retain) &&
+      (school?.tools ?? []).some((tool: ToolDecision) => tool.match === row.retain && tool.replaceEvidence?.length) &&
+      !(school?.tools ?? []).some((tool: ToolDecision) => tool.match === row.duplicate)
+    ) && new Set(duplicates.map(row => row.duplicate)).size === duplicates.length,
+    `${slug}: duplicate tool retirement requires distinct rows and verified replacement evidence for the retained tool`);
+    const guideActions = school?.presentation?.studentGuideActions;
+    if (guideActions !== undefined) {
+      need(Array.isArray(guideActions), `${slug}: studentGuideActions must be a list`);
+      const bindings = new Set<string>();
+      for (const correction of Array.isArray(guideActions) ? guideActions : []) {
+        const binding = JSON.stringify([correction?.side, correction?.before]);
+        const where = `${slug}/studentGuideActions`;
+        need(correction?.side === "do" || correction?.side === "dont", `${where}: side must be do or dont`);
+        need(typeof correction?.before === "string" && correction.before.trim(), `${where}: original English action is required`);
+        need(!bindings.has(binding), `${where}: action decided twice`);
+        bindings.add(binding);
+        const action = correction?.action;
+        need(typeof action?.en === "string" && action.en.trim() && typeof action?.zh === "string" && action.zh.trim(),
+          `${where}: replacement needs en and zh`);
+        need(["requirement", "source_guidance", "site_advice"].includes(action?.kind), `${where}: invalid action kind`);
+        need(Array.isArray(action?.claimIds) && action.claimIds.length > 0 &&
+          action.claimIds.every((id: unknown) => typeof id === "string" && id.trim()) &&
+          new Set(action.claimIds).size === action.claimIds.length, `${where}: unique evidence claim IDs are required`);
+      }
+    }
+    for (const field of ["removePresentationGroups", "removeTopicClaims"] as const) {
+      for (const [key, ids] of Object.entries(school?.presentation?.[field] ?? {})) {
+        need(Array.isArray(ids) && ids.length > 0 && ids.every(id => typeof id === "string" && id.trim()) &&
+          new Set(ids).size === ids.length, `${slug}/${field}/${key}: unique IDs are required`);
+      }
+    }
+    for (const [key, status] of Object.entries(school?.presentation?.statusOverrides ?? {}) as [string, Json][]) {
+      const where = `${slug}/statusOverrides/${key}`;
+      need(policySnapshotDimensionStatusSchema.safeParse(status?.status).success, `${where}: unsupported V6 status`);
+      need(typeof status?.en === "string" && status.en.trim() && typeof status?.zh === "string" && status.zh.trim(), `${where}: en and zh labels are required`);
+    }
+    for (const [id, disposition] of Object.entries(school?.presentation?.dispositions ?? {}) as [string, Json][]) {
+      const where = `${slug}/dispositions/${id}`;
+      need(["scoped_reference", "historical_only", "excluded_pending_review"].includes(disposition?.mode), `${where}: invalid disposition mode`);
+      need(typeof disposition?.scope === "string" && disposition.scope.trim() &&
+        typeof disposition?.reason === "string" && disposition.reason.trim(), `${where}: scope and reason are required`);
+    }
   }
   for (const ack of value?.lintAcknowledgements ?? []) need(ack?.code && ack?.slug && ack?.target && ack?.reason?.trim()?.length >= 10, "lint acknowledgements need code, slug, target and a reason");
   return problems;
@@ -174,12 +299,13 @@ export function resolvePreviousRevision(slug: string, candidates: (string | unde
 /* ------------------------------------------------------------------ records */
 
 function attributionFor(key: string, cap: Capture) {
+  const sourceRights = cap.sourceLanguage && !/^en(?:-|$)/.test(cap.sourceLanguage) ? OFFICIAL_SOURCE_RIGHTS_CAVEAT : RIGHTS;
   return { id: `src-${key}-${cap.snapshotHash.slice(0, 12)}`, sourceUrl: cap.sourceUrl, ...(cap.finalUrl ? { finalUrl: cap.finalUrl } : {}), citationTitle: cap.citationTitle, publisher: cap.publisher,
-    retrievedAt: cap.retrievedAt, trackerCheckedAt: cap.retrievedAt, snapshotHash: cap.snapshotHash, sourceType: cap.sourceType, official: true, sourceRights: RIGHTS };
+    retrievedAt: cap.retrievedAt, trackerCheckedAt: cap.retrievedAt, snapshotHash: cap.snapshotHash, sourceType: cap.sourceType, official: true, sourceRights };
 }
 function evidenceFor(decisions: CorrectionDecisions, claimId: string, evidence: EvidenceDecision, id: string) {
   const { key, capture } = captureFor(evidence, decisions.captures);
-  return { id, sourceUrl: capture.sourceUrl, sourceLanguage: "en", sourceSnapshotHash: capture.snapshotHash, evidenceSnippet: evidence.quote,
+  return { id, sourceUrl: capture.sourceUrl, sourceLanguage: capture.sourceLanguage ?? "en", sourceSnapshotHash: capture.snapshotHash, evidenceSnippet: evidence.quote,
     ...(evidence.display ? { evidenceSnippetDisplay: evidence.display } : {}), snippetLocation: evidence.location, retrievedAt: capture.retrievedAt, attribution: attributionFor(key, capture) };
 }
 function orderedClaim(claim: Json) {
@@ -193,6 +319,10 @@ const later = (a: string | undefined, b: string | undefined) => !a ? b : !b ? a 
 export function applyClaims(decisions: CorrectionDecisions, slug: string, summary: Json, publishedAt: string) {
   const school = decisions.schools[slug], added: string[] = [], updated: string[] = [];
   const claims = summary.claims as Json[];
+  const retired = school.retireSupersededSources ?? [];
+  const formerClaims = new Map(retired.map(row => [row.id, claims.filter(claim =>
+    claim.evidence.some((evidence: Json) => evidence.sourceUrl === row.sourceUrl && evidence.sourceSnapshotHash === row.snapshotHash)
+  ).map(claim => claim.id)]));
   const claimsBefore = claims.length, sourcesBefore = summary.officialSources.length;
   const tag = publishedAt.slice(0, 10).replaceAll("-", "");
   const freshEvidence = (claimId: string, list: EvidenceDecision[], taken: Set<string>) => list.map((item, index) => {
@@ -241,6 +371,41 @@ export function applyClaims(decisions: CorrectionDecisions, slug: string, summar
     const attribution = attributionFor(key, decisions.captures[key]);
     if (!summary.officialSources.some((source: Json) => source.id === attribution.id)) summary.officialSources.push(attribution);
   }
+  const removedSources = new Set<string>();
+  for (const row of school.removeTrackerSourceAttributions ?? []) {
+    const matching = summary.officialSources.filter((source: Json) => source.id === row.id);
+    const current = matching[0];
+    if (matching.length !== 1 || current.sourceUrl !== row.sourceUrl || current.snapshotHash !== row.snapshotHash || !isTrackerSourceUrl(row.sourceUrl)) {
+      fail(`Tracker attribution does not match the selected record: ${slug}/${row.id}`);
+    }
+    if (claims.some(claim => claim.evidence.some((evidence: Json) => evidence.sourceUrl === row.sourceUrl || evidence.attribution?.sourceUrl === row.sourceUrl))) {
+      fail(`Tracker attribution still supports a claim: ${slug}/${row.id}`);
+    }
+    removedSources.add(row.id);
+  }
+  for (const row of retired) {
+    const matches = summary.officialSources.filter((source: Json) => source.id === row.id);
+    const source = matches[0];
+    if (matches.length !== 1 || !source.official || source.sourceUrl !== row.sourceUrl || source.snapshotHash !== row.snapshotHash) {
+      fail(`Superseded attribution does not match the original official source: ${slug}/${row.id}`);
+    }
+    const replacementKeys = new Set(row.replacementCaptures.map(key => {
+      if (!used.has(key)) fail(`Successor capture is not cited by an active claim: ${slug}/${key}`);
+      const { sourceUrl, snapshotHash } = decisions.captures[key];
+      return sourceKey(sourceUrl, snapshotHash);
+    }));
+    if (claims.some(claim => claim.evidence.some((evidence: Json) =>
+      evidence.sourceUrl === row.sourceUrl || evidence.attribution?.sourceUrl === row.sourceUrl
+    ))) fail(`Superseded source still supports an active claim: ${slug}/${row.id}`);
+    for (const id of formerClaims.get(row.id)!) {
+      const claim = claims.find(item => item.id === id);
+      if (!claim?.evidence.some((evidence: Json) => replacementKeys.has(sourceKey(evidence.sourceUrl, evidence.sourceSnapshotHash)))) {
+        fail(`Claim has no verified successor citation: ${slug}/${id}`);
+      }
+    }
+    removedSources.add(row.id);
+  }
+  if (removedSources.size) summary.officialSources = summary.officialSources.filter((source: Json) => !removedSources.has(source.id));
   // Counts in the record's own prose follow the new sets.
   const recount = (text: string) => text
     .replace(new RegExp(`\\b${claimsBefore} (source-backed AI policy claim records|reviewed current record claims|reviewed current claims|current source-backed claims)\\b`), `${claims.length} $1`)
@@ -254,17 +419,68 @@ export function applyClaims(decisions: CorrectionDecisions, slug: string, summar
   return { added, updated };
 }
 
-export function applyTools(decisions: CorrectionDecisions, slug: string, tools: Json[]) {
+export function relocateRecordSources(decisions: CorrectionDecisions, slug: string, summary: Json) {
+  const urls = new Map<string, string>();
+  const claimIds = new Set<string>();
+  for (const move of decisions.schools[slug].relocateSources ?? []) {
+    const { sourceUrl, finalUrl = sourceUrl, snapshotHash } = decisions.captures[move.capture];
+    const matches = summary.officialSources.filter((source: Json) => source.id === move.sourceId);
+    const source = matches[0];
+    if (matches.length !== 1 || !source.official || source.sourceUrl !== move.sourceUrl || source.snapshotHash !== snapshotHash ||
+        summary.officialSources.some((entry: Json) => entry.sourceUrl === sourceUrl && entry.snapshotHash === snapshotHash)) {
+      fail(`Relocation does not match a unique official source version: ${slug}/${move.sourceId}`);
+    }
+    urls.set(sourceKey(move.sourceUrl, snapshotHash), sourceUrl);
+    summary.officialSources[summary.officialSources.indexOf(source)] = { ...source, sourceUrl, finalUrl };
+    for (const claim of summary.claims) {
+      for (const evidence of claim.evidence) {
+        if (evidence.sourceUrl !== move.sourceUrl || evidence.sourceSnapshotHash !== snapshotHash) continue;
+        if (evidence.attribution.sourceUrl !== move.sourceUrl || evidence.attribution.snapshotHash !== snapshotHash) {
+          fail(`Relocation does not match claim attribution: ${slug}/${claim.id}`);
+        }
+        evidence.sourceUrl = sourceUrl;
+        evidence.attribution = { ...evidence.attribution, sourceUrl, finalUrl };
+        claimIds.add(claim.id);
+      }
+    }
+  }
+  return { urls, claimIds };
+}
+
+export function applyTools(decisions: CorrectionDecisions, slug: string, tools: Json[], universityName?: string) {
   const renamed: Record<string, string> = {};
+  const evidence = (item: EvidenceDecision) => {
+    const { capture } = captureFor(item, decisions.captures);
+    return { sourceUrl: capture.sourceUrl, evidenceSnippet: item.quote, snapshotHash: capture.snapshotHash, reviewState: "agent_reviewed" };
+  };
+  for (const { duplicate, retain } of decisions.schools[slug].retireToolDuplicates ?? []) {
+    const matches = tools.filter(tool => tool.rawToolName === duplicate);
+    const retained = tools.filter(tool => tool.rawToolName === retain);
+    if (matches.length !== 1 || retained.length !== 1 || duplicate === retain || matches[0].tool !== retained[0].tool) {
+      fail(`Duplicate tool rows must share a canonical tool: ${slug}/${duplicate}`);
+    }
+    tools.splice(tools.indexOf(matches[0]), 1);
+  }
   for (const decision of decisions.schools[slug].tools ?? []) {
     const tool = tools.find(item => item.rawToolName === decision.match) ?? fail(`Tool ${decision.match} missing for ${slug}`);
-    const evidence = (item: EvidenceDecision) => { const { capture } = captureFor(item, decisions.captures); return { sourceUrl: capture.sourceUrl, evidenceSnippet: item.quote, snapshotHash: capture.snapshotHash, reviewState: "agent_reviewed" }; };
     if (decision.set) Object.assign(tool, decision.set);
     if (decision.appendHowToObtain) tool.howToObtain += decision.appendHowToObtain;
     if (decision.appendDescription) tool.description += decision.appendDescription;
     if (decision.replaceEvidence) tool.evidence = decision.replaceEvidence.map(evidence);
     if (decision.evidence) tool.evidence = [...tool.evidence, ...decision.evidence.map(evidence)];
     if (typeof decision.set?.rawToolName === "string") renamed[decision.match] = decision.set.rawToolName;
+  }
+  for (const addition of decisions.schools[slug].addTools ?? []) {
+    if (tools.some(tool => tool.rawToolName === addition.record.rawToolName)) {
+      fail(`Tool already exists: ${slug}/${addition.record.rawToolName}`);
+    }
+    tools.push(universityToolRecordSchema.parse({
+      ...addition.record,
+      universitySlug: slug,
+      universityName,
+      reviewState: "agent_reviewed",
+      evidence: addition.evidence.map(evidence),
+    }));
   }
   return renamed;
 }
@@ -289,7 +505,16 @@ const actionRow = (template: Json, claim: Json) => ({ ...clone(template), id: cl
   ...(template.claimType !== undefined ? { claimType: claim.claimType } : {}),
   evidence: claim.evidence.map((e: Json) => ({ quote: e.evidenceSnippet, url: e.sourceUrl, language: e.sourceLanguage ?? "und", hash: e.sourceSnapshotHash, location: e.snippetLocation ?? "" })) });
 
-const sourceKey = (url: string, hash: string) => url + "\u0000" + hash;
+function relocateProjectionLinks(links: Json[], relocations: ReadonlyMap<string, string>) {
+  for (const link of links) link.url = relocations.get(sourceKey(link.url, link.hash)) ?? link.url;
+}
+
+function relocateToolEvidence(tools: Json[], relocations: ReadonlyMap<string, string>) {
+  for (const tool of tools) for (const evidence of tool.evidence ?? []) {
+    evidence.sourceUrl = relocations.get(sourceKey(evidence.sourceUrl, evidence.snapshotHash)) ?? evidence.sourceUrl;
+  }
+}
+
 const evidenceKeys = (topic: Json) => new Set<string>(topic.claims.flatMap((c: Json) => c.evidence.filter((e: Json) => e.hash).map((e: Json) => sourceKey(e.url, e.hash))));
 function refreshTopicSources(topic: Json, before: Set<string>) {
   const after = evidenceKeys(topic);
@@ -298,13 +523,24 @@ function refreshTopicSources(topic: Json, before: Set<string>) {
   for (const k of after) if (!topic.sources.some((s: Json) => sourceKey(s.url, s.hash) === k)) { const [url, hash] = k.split("\u0000"); topic.sources.push({ url, hash }); }
 }
 
-export interface PageContext { slug: string; revision: string; summary: Json; tools: Json[]; changed: Set<string>; added: string[]; renamed: Record<string, string>; ps: PresentationDecision; projection?: Json; toolsTouched?: boolean; touchedTools?: Set<string> }
+export interface PageContext { slug: string; revision: string; summary: Json; tools: Json[]; changed: Set<string>; added: string[]; renamed: Record<string, string>; ps: PresentationDecision; projection?: Json; toolsTouched?: boolean; touchedTools?: Set<string>; addedToolNames?: Set<string>; retiredTools?: ReadonlyMap<string, string>; sourceRelocations?: ReadonlyMap<string, string> }
 
 export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en" | "zh") {
   const claims = new Map<string, Json>(ctx.summary.claims.map((c: Json) => [c.id, c]));
   for (const topic of [...school.topics, ...school.additionalTopics]) {
     const before = evidenceKeys(topic);
-    let touched = false;
+    const removed = new Set(ctx.ps.removePresentationGroups?.[topic.key] ?? []);
+    for (const id of removed) {
+      if (claims.has(id) || !topic.claims.some((group: Json) => group.id === id))
+        fail(`Cannot remove presentation group ${id} from ${ctx.slug}/${topic.key}`);
+    }
+    for (const id of ctx.ps.removeTopicClaims?.[topic.key] ?? []) {
+      if (!claims.has(id) || !topic.claims.some((group: Json) => group.id === id) || ctx.ps.addTopicClaims?.[topic.key]?.includes(id))
+        fail(`Cannot detach canonical claim ${id} from ${ctx.slug}/${topic.key}`);
+      removed.add(id);
+    }
+    let touched = removed.size > 0;
+    if (touched) topic.claims = topic.claims.filter((group: Json) => !removed.has(group.id));
     topic.claims = topic.claims.map((c: Json) => { if (!ctx.changed.has(c.id)) return c; touched = true; return presentationCopy(c, claims.get(c.id)); });
     for (const r of ctx.ps.replacePresentationEvidence ?? []) {
       if (r.topic !== topic.key) continue;
@@ -331,8 +567,15 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
     const scope = ctx.ps.topicScopes?.[topic.key];
     if (scope && !ctx.ps.convertToView) topic.scope = scope[language];
     if (touched) refreshTopicSources(topic, before);
+    if (ctx.sourceRelocations?.size) {
+      relocateProjectionLinks(topic.sources, ctx.sourceRelocations);
+      for (const claim of topic.claims) relocateProjectionLinks(claim.evidence, ctx.sourceRelocations);
+    }
   }
-  for (const key of Object.keys(ctx.ps.addTopicClaims ?? {})) if (![...school.topics, ...school.additionalTopics].some((t: Json) => t.key === key)) fail(`Topic ${key} is not on ${ctx.slug}'s page`);
+  const topicKeys = new Set([...school.topics, ...school.additionalTopics].map((t: Json) => t.key));
+  for (const decisions of [ctx.ps.addTopicClaims, ctx.ps.statusOverrides, ctx.ps.removePresentationGroups, ctx.ps.removeTopicClaims]) {
+    for (const key of Object.keys(decisions ?? {})) if (!topicKeys.has(key)) fail(`Topic ${key} is not on ${ctx.slug}'s page`);
+  }
   school.fingerprint = jsha(ctx.summary); school.revision = ctx.revision;
   school.checkedAt = later(school.checkedAt, ctx.summary.lastCheckedAt);
   if (typeof school.reviewedClaimCount === "number") school.reviewedClaimCount = ctx.summary.claims.length;
@@ -347,6 +590,7 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
   // A view keeps its own tool cards (pipeline V6 pages curate them); only cards of tools this correction changes follow
   // the canonical record. A view without cards (new or converted) gets the record's tools.
   const fromRecords = (): Json[] => ctx.tools.map(t => { const old = view.tools?.find((x: Json) => x.rawToolName === t.rawToolName || ctx.renamed[x.rawToolName] === t.rawToolName); return old?.relationship ? { ...clone(t), relationship: old.relationship } : clone(t); });
+  const hadToolCards = Boolean(view.tools?.length);
   if (!Array.isArray(view.tools) || (!view.tools.length && ctx.tools.length) || ctx.toolsTouched === undefined) view.tools = fromRecords();
   else if (ctx.touchedTools?.size) {
     const rebuilt = fromRecords();
@@ -355,7 +599,28 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
       return ctx.touchedTools!.has(name) ? rebuilt.find((t: Json) => t.rawToolName === name) ?? card : card;
     });
   }
-  if (Array.isArray(view.scopedToolNames)) view.scopedToolNames = view.scopedToolNames.map((n: string) => ctx.renamed[n] ?? n);
+  if (ctx.addedToolNames?.size) {
+    const listed = new Set(view.tools.map((tool: Json) => tool.rawToolName));
+    view.tools.push(...fromRecords().filter(tool => ctx.addedToolNames!.has(tool.rawToolName) && !listed.has(tool.rawToolName)));
+    if (!hadToolCards && view.toolDisplayMode === "historical_discovery" &&
+        view.tools.every((tool: Json) => ctx.addedToolNames!.has(tool.rawToolName))) {
+      delete view.toolDisplayMode;
+    }
+  }
+  if (ctx.retiredTools?.size) {
+    for (const [duplicate, retained] of ctx.retiredTools) {
+      if (view.tools.some((tool: Json) => tool.rawToolName === duplicate) &&
+          !view.tools.some((tool: Json) => tool.rawToolName === retained)) {
+        fail(`${ctx.slug}: duplicate tool retirement is missing the retained tool card ${retained}`);
+      }
+    }
+    view.tools = view.tools.filter((tool: Json) => !ctx.retiredTools!.has(tool.rawToolName));
+  }
+  if (ctx.sourceRelocations?.size) relocateToolEvidence(view.tools, ctx.sourceRelocations);
+  if (Array.isArray(view.scopedToolNames)) {
+    const scopedNames = view.scopedToolNames.map((n: string) => ctx.retiredTools?.get(n) ?? ctx.renamed[n] ?? n);
+    view.scopedToolNames = ctx.retiredTools?.size ? [...new Set(scopedNames)] : scopedNames;
+  }
   if (view.claimScopes || ctx.ps.claimScopes) {
     const missing = Object.entries(ctx.ps.claimScopes ?? {}).filter(([id, scope]) => scope === null && !Object.hasOwn(view.claimScopes ?? {}, id)).map(([id]) => id);
     if (missing.length) fail(`No claim scope to remove on ${ctx.slug}: ${missing[0]}`);
@@ -366,13 +631,22 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
     if (missing.length) fail(`Gap text to replace is not on ${ctx.slug}: ${missing[0].slice(0, 80)}`);
     view.gaps = view.gaps.flatMap((g: string) => !Object.hasOwn(ctx.ps.gaps!, g) ? [g] : ctx.ps.gaps![g] === null ? [] : [ctx.ps.gaps![g]]);
   }
-  if (ctx.ps.dispositions && Object.keys(ctx.ps.dispositions).length && !view.claimDispositions) fail(`${ctx.slug} does not disposition its claims; place added claims with claim.topics instead of presentation.dispositions`);
+  const dispositions = ctx.ps.dispositions ?? {};
+  if (Object.keys(dispositions).length && !view.claimDispositions) fail(`${ctx.slug} does not disposition its claims; place added claims with claim.topics instead of presentation.dispositions`);
   if (view.claimDispositions) {
-    // Views with dispositions disposition every claim; an added claim needs its own.
-    for (const id of ctx.added) {
-      if (view.claimDispositions.some((d: Json) => d.claimId === id)) continue;
-      const declared = ctx.ps.dispositions?.[id] ?? fail(`New claim ${id} needs presentation.dispositions.${id} (mode, scope, reason): ${ctx.slug} dispositions every claim`);
-      view.claimDispositions.push({ claimId: id, mode: declared.mode, scope: declared.scope, reason: declared.reason, historyHref: `/changes/${ctx.slug}` });
+    for (const id of new Set([...ctx.added, ...Object.keys(dispositions)])) {
+      const existing = view.claimDispositions.find((d: Json) => d.claimId === id);
+      const declared = Object.hasOwn(dispositions, id) ? dispositions[id] : undefined;
+      if (existing && !declared) continue;
+      if (!declared) fail(`New claim ${id} needs presentation.dispositions.${id} (mode, scope, reason): ${ctx.slug} dispositions every claim`);
+      const fields = { mode: declared.mode, scope: declared.scope, reason: declared.reason };
+      if (existing) {
+        if (declared.mode !== existing.mode && !ctx.changed.has(id)) fail(`${ctx.slug}: disposition mode change requires a claim correction for ${id}`);
+        Object.assign(existing, fields);
+      } else {
+        if (!ctx.added.includes(id)) fail(`${ctx.slug}: disposition has no existing or added claim ${id}`);
+        view.claimDispositions.push({ claimId: id, ...fields, historyHref: `/changes/${ctx.slug}` });
+      }
     }
     view.claimDispositions = view.claimDispositions.map((d: Json) => ({ ...d, claimSha256: jsha(claims.get(d.claimId) ?? fail(`Disposition for missing claim ${d.claimId}`)), ...(ctx.ps.dispositionReasons?.[d.claimId] ? { reason: ctx.ps.dispositionReasons[d.claimId] } : {}) }));
   }
@@ -385,9 +659,55 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
     if (view.topicScopes?.[key]) view.topicScopes[key] = { en: s.en, zh: s.zh };
     const t = view.studentActions?.topics?.[key]; if (t) { t.meaningEn = s.en; t.meaningZh = s.zh; }
   }
+  for (const [key, s] of Object.entries(ctx.ps.statusOverrides ?? {})) {
+    const labelKey = `${key}:status`;
+    const existing = view.topicLabels && Object.hasOwn(view.topicLabels, labelKey) ? view.topicLabels[labelKey] : undefined;
+    if (!existing || typeof existing !== "object" || Array.isArray(existing)) fail(`Topic status label ${labelKey} missing in the ${ctx.slug} view`);
+    view.topicLabels[labelKey] = { ...existing, en: s.en, zh: s.zh };
+  }
   const sa = view.studentActions;
+  if (!sa && (ctx.ps.studentGuideScope || ctx.ps.studentGuideActions?.length)) fail(`${ctx.slug}: student guide missing`);
   if (sa) {
-    for (const [id, row] of Object.entries(sa.claims) as [string, Json][]) if (claims.has(id) && ctx.changed.has(id)) sa.claims[id] = actionRow(row, claims.get(id));
+    if (ctx.ps.studentGuideScope) sa.scope = { ...ctx.ps.studentGuideScope };
+    for (const { side, before, action } of ctx.ps.studentGuideActions ?? []) {
+      const actions: StudentAction[] = sa[side];
+      const matches = actions.flatMap((entry, index) => entry.en === before ? [index] : []);
+      if (matches.length !== 1) fail(`${ctx.slug}: expected one original guide action on ${side}: ${before}`);
+      for (const id of action.claimIds) {
+        const claim = claims.get(id);
+        if (!claim && sa.claims[id]?.evidence?.length) continue;
+        const disposition = view.claimDispositions?.find((entry: Json) => entry.claimId === id);
+        if (!claim?.evidence.length || !["agent_reviewed", "human_reviewed"].includes(claim.reviewState) ||
+            (disposition && disposition.mode !== "scoped_reference")) fail(`${ctx.slug}: invalid guide evidence claim ${id}`);
+        const scope = view.claimScopes?.[id] ?? disposition?.scope;
+        sa.claims[id] ??= actionRow({ claimType: claim.claimType, ...(scope ? { scope } : {}) }, claim);
+      }
+      actions[matches[0]] = clone(action);
+    }
+    if (ctx.ps.removePresentationGroups) {
+      const references = new Set([...sa.do, ...sa.dont].flatMap((action: StudentAction) => action.claimIds)
+        .concat(Object.values(sa.procedures as Record<string, string[]>).flat()));
+      for (const [id, row] of Object.entries(sa.claims) as [string, Json][]) {
+        const ref = row.basisRef;
+        if (!ref || !ctx.ps.removePresentationGroups[ref.topicKey]?.includes(ref.groupId)) continue;
+        if (references.has(id)) fail(`${ctx.slug}: retired presentation group still supports guide claim ${id}`);
+        delete sa.claims[id];
+      }
+    }
+    for (const [id, row] of Object.entries(sa.claims) as [string, Json][]) {
+      if (claims.has(id) && ctx.changed.has(id)) sa.claims[id] = actionRow(row, claims.get(id));
+      const ref = row.basisRef;
+      if (row.basisObjectType === "presentation_evidence" && ref &&
+          ctx.ps.replacePresentationEvidence?.some(change => change.topic === ref.topicKey && change.claimId === ref.groupId)) {
+        const topic = [...school.topics, ...school.additionalTopics].find(item => item.key === ref.topicKey);
+        const group = topic?.claims.find((item: Json) => item.id === ref.groupId) ??
+          fail(`Updated presentation evidence group is missing for ${ctx.slug}/${id}`);
+        sa.claims[id] = { ...row, evidence: group.evidence.map((e: Json) => ({
+          quote: e.quote, url: e.url, language: e.language, hash: e.hash, location: e.location,
+        })) };
+      }
+      if (ctx.sourceRelocations?.size) relocateProjectionLinks(sa.claims[id].evidence, ctx.sourceRelocations);
+    }
     sa.recordSha256 = jsha(view.claims); sa.schoolFingerprint = school.fingerprint; sa.universityRevisionId = ctx.revision;
   }
   if (view.publication) view.publication = { ...view.publication, releaseId: ctx.revision };
@@ -473,23 +793,51 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
     const oldFingerprint = jsha(before), pin = records.recordRevisions[slug];
     if (pin.recordSha256 !== oldFingerprint) fail(`Parent fingerprint drift: ${slug}`);
     const { added, updated } = applyClaims(decisions, slug, summary, at);
+    const relocation = relocateRecordSources(decisions, slug, summary);
+    const corrected = [...new Set([...updated, ...relocation.claimIds])];
     publicEntitySummarySchema.parse(summary);
     const afterIds = summary.claims.map((c: Json) => c.id);
     if (before.claims.some((c: Json) => !afterIds.includes(c.id))) fail(`A Claim ID disappeared: ${slug}`);
     if ((records.heldBySlug[slug] ?? []).some((h: Json) => afterIds.includes(h.id))) fail(`Held claim promoted: ${slug}`);
     records.summaries[i] = summary;
-    const tools = records.toolsBySlug[slug] = clone(records.toolsBySlug[slug] ?? []);
-    const renamed = applyTools(decisions, slug, tools);
+    let snapshotStatusChange;
+    const snapshotBasis = decisions.schools[slug].invalidateSnapshotBasis;
+    if (snapshotBasis) {
+      const snapshot = policySnapshotSchema.parse(records.snapshots[slug]);
+      if (snapshot.basisFingerprint !== snapshotBasis || snapshot.overallStatus !== "strong" ||
+          validatePolicySnapshotAgainstPublicData(snapshot, before, records.datasetReleaseId).effectiveStatus !== "strong") {
+        fail(`Snapshot invalidation does not match a strong parent snapshot: ${slug}`);
+      }
+      const validation = validatePolicySnapshotAgainstPublicData(snapshot, summary, records.datasetReleaseId);
+      if (validation.effectiveStatus === "strong") fail(`Snapshot basis did not become invalid: ${slug}`);
+      const statusReasons = [...new Set(validation.issues.map(issue => issue.code))];
+      records.snapshots[slug] = policySnapshotSchema.parse({
+        ...snapshot, overallStatus: validation.effectiveStatus, statusReasons,
+      });
+      snapshotStatusChange = { basisFingerprint: snapshotBasis, previous: snapshot.overallStatus,
+        current: validation.effectiveStatus, statusReasons };
+    }
+    const tools: Json[] = records.toolsBySlug[slug] = clone(records.toolsBySlug[slug] ?? []);
+    const renamed = applyTools(decisions, slug, tools, summary.entity.name);
+    for (const retired of decisions.schools[slug].retireSupersededSources ?? []) {
+      if (tools.some(tool => tool.evidence?.some((evidence: Json) => evidence.sourceUrl === retired.sourceUrl))) {
+        fail(`Superseded source still supports an active tool: ${slug}/${retired.id}`);
+      }
+    }
+    if (relocation.urls.size) relocateToolEvidence(tools, relocation.urls);
     const fingerprint = jsha(summary);
     const previousRevisionId = resolvePreviousRevision(slug, [pin.universityRevisionId, selected.revision], oldFingerprint, options.summaryAt);
     records.recordRevisions[slug] = { ...pin, universityRevisionId: revision, previousRevisionId, recordSha256: fingerprint, publishedAt: at, ...(pin.schoolFingerprint ? { schoolFingerprint: fingerprint } : {}) };
-    records.changesBySlug[slug] = { addedClaimIds: added, updatedClaimIds: updated, heldClaimIds: [] };
+    records.changesBySlug[slug] = { addedClaimIds: added, updatedClaimIds: corrected, heldClaimIds: [] };
     if (records.analysisOverrides?.[slug]) records.analysisOverrides[slug] = { ...records.analysisOverrides[slug], recordSha256: fingerprint };
     // claim.topics is shorthand for presentation.addTopicClaims.
     const ps: PresentationDecision = clone(decisions.schools[slug].presentation ?? {});
     for (const claim of decisions.schools[slug].claims) for (const key of claim.topics ?? []) (ps.addTopicClaims ??= {})[key] = [...new Set([...(ps.addTopicClaims[key] ?? []), claim.id])];
-    presentation[slug] = ps; touched[slug] = [...added, ...updated];
-    const ctx: PageContext = { slug, revision, summary, tools, changed: new Set(touched[slug]), added, renamed, ps, projection: options.projections[slug], toolsTouched: (decisions.schools[slug].tools?.length ?? 0) > 0, touchedTools: new Set((decisions.schools[slug].tools ?? []).map(t => renamed[t.match] ?? (t.set?.rawToolName as string | undefined) ?? t.match)) };
+    presentation[slug] = ps; touched[slug] = [...added, ...corrected];
+    const retiredTools = new Map((decisions.schools[slug].retireToolDuplicates ?? []).map(({ duplicate, retain }) => [duplicate, renamed[retain] ?? retain]));
+    const addedToolNames = new Set((decisions.schools[slug].addTools ?? []).map(tool => tool.record.rawToolName));
+    const toolChanges = (decisions.schools[slug].tools?.length ?? 0) + retiredTools.size + addedToolNames.size;
+    const ctx: PageContext = { slug, revision, summary, tools, changed: new Set([...added, ...updated]), added, renamed, ps, projection: options.projections[slug], toolsTouched: toolChanges > 0, touchedTools: new Set((decisions.schools[slug].tools ?? []).map(t => renamed[t.match] ?? (t.set?.rawToolName as string | undefined) ?? t.match)), addedToolNames, retiredTools, sourceRelocations: relocation.urls };
     const converted = ps.convertToView ? convertToView(ctx, selected.pages.locales.en.schools.find((s: Json) => s.slug === slug), selected.pages.locales.zh.schools.find((s: Json) => s.slug === slug), selected.pages.locales.en.views[slug]) : undefined;
     for (const [locale, data] of Object.entries(pages.locales) as [string, Json][]) {
       const language = locale === "zh" ? "zh" : "en";
@@ -499,8 +847,13 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
       if (data.views[slug]) updateView(ctx, data.views[slug], school, oldFingerprint);
       if (data.entities?.[slug] && ps.entitySummary) data.entities[slug] = { ...data.entities[slug], summary: ps.entitySummary[language] };
     }
-    report.schools[slug] = { previousRevisionId, previousRecordSha256: oldFingerprint, recordSha256: fingerprint, addedClaimIds: added, correctedClaimIds: updated,
-      claimCount: { before: before.claims.length, after: afterIds.length }, convertedToView: Boolean(ps.convertToView), toolChanges: decisions.schools[slug].tools?.length ?? 0 };
+    report.schools[slug] = { previousRevisionId, previousRecordSha256: oldFingerprint, recordSha256: fingerprint, addedClaimIds: added, correctedClaimIds: corrected,
+      claimCount: { before: before.claims.length, after: afterIds.length }, convertedToView: Boolean(ps.convertToView), toolChanges,
+      ...(snapshotStatusChange ? { snapshotStatusChange } : {}),
+      ...(retiredTools.size ? { retiredToolDuplicates: Object.fromEntries(retiredTools) } : {}),
+      ...(relocation.urls.size ? { relocatedSourceIds: decisions.schools[slug].relocateSources!.map(row => row.sourceId) } : {}),
+      ...(decisions.schools[slug].retireSupersededSources?.length ? { retiredSupersededSourceIds: decisions.schools[slug].retireSupersededSources!.map(row => row.id) } : {}),
+      ...(decisions.schools[slug].removeTrackerSourceAttributions?.length ? { removedTrackerSourceIds: decisions.schools[slug].removeTrackerSourceAttributions!.map(row => row.id) } : {}) };
   }
   return { records, pages, history, report, touched, presentation };
 }

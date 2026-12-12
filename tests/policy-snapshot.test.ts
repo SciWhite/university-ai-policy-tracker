@@ -189,6 +189,12 @@ test("all indexed snapshots are schema-valid and evidence-bound", async () => {
     cohortSlugs.map((slug) => `${slug}.json`).sort()
   );
 
+  const reopenedReviews = new Map([
+    ["massachusetts-institute-of-technology", "independent-review-pending"],
+    ["imperial-college-london", "independent-summary-review-pending"],
+    ["stanford-university", "independent-summary-review-pending"],
+    ["university-of-oxford", "independent-summary-review-pending"],
+  ]);
   for (const entry of index.entries) {
     const snapshot = policySnapshotSchema.parse(
       JSON.parse(await readFile(path.join(root, entry.file), "utf8"))
@@ -204,14 +210,14 @@ test("all indexed snapshots are schema-valid and evidence-bound", async () => {
       (item) => item.universitySlug === entry.universitySlug
     );
     assert(decision);
-    const repaired = entry.universitySlug === "massachusetts-institute-of-technology";
-    const expectedStatus = decision.decision === "pass" && !repaired ? "strong" : "needs_review";
+    const pendingReviewer = reopenedReviews.get(entry.universitySlug);
+    const expectedStatus = decision.decision === "pass" && !pendingReviewer ? "strong" : "needs_review";
 
     assert.equal(snapshot.overallStatus, expectedStatus);
     assert.equal(snapshot.review.reviewMethod, "dual_agent");
     assert.equal(
       snapshot.review.secondary.agentId,
-      repaired ? "independent-review-pending" : "uapt-6-secondary-reviewer"
+      pendingReviewer ?? "uapt-6-secondary-reviewer"
     );
     assert.equal(
       snapshot.review.secondary.decision,
