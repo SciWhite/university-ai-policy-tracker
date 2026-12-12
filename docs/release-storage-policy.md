@@ -102,3 +102,20 @@
 - **提前预警（只读）。** `uapt-release-lifecycle.py hold-status --write` 由 `uapt-hold-status.timer` 每天 06:00 UTC 运行，写 `/srv/uapt/operations/release-lifecycle/hold-status.json`：每个 hold 的阻断时间与剩余小时，`overdue`、`warning`（48 小时内阻断）、`reviewDue`，收据是否已超过 24 小时需要 rescan，以及未登记的内容 release。`retention` 也打印 48 小时内的预警。只报告：不改台账、不改时钟、不发送任何外部通知。代理发布前先读该文件；`warning` 项先归档或解决依赖。
 
 本节放宽的只是新 hold 的处理时间；空间/inode、项目预算、未分类材料、24 小时引用清单新鲜度、同步合同和验收检查不变。归档与删除仍按上文白名单流程，不按年龄自动删除。修改服务器 policy 与安装控制器需要所有者对具体计划的明确同意。
+
+## 2026-12-11 本地工作区批次产物与 Worktree 防膨胀规范
+
+起因：2026-12-11 操作机 1 TB SSD 剩余空间降至 10 GiB（98.9%）。排查确认占用并非来自网页/PDF 抓包（单个 17 GB 批次中 `captures/` 仅约 385 MB），而是本地每次预检、构建、本地验证与重试都会展开复制全站数据且上线后未收尾，叠加长期未拆除的 `git worktree`：
+
+- `.local/policy-v6/`（含旧 worktree `uapt-v6-source-metadata` 下 21 个 11 月批次，168 GB）与 `.local/policy-sync-events/`（110 GB）内，单次批次即占 10~17 GB：每次 `prepared-*` 预检副本约 490 MB，`finalized-local/overlay` 约 3.5~4.3 GB，`runtime/releases` 约 4.5~5.6 GB，被打回的 `rejected-*` 整套保留约 5+ GB。
+- 14 个长期未拆除的 `git worktree` 各自携带 `data/`（1.3 GB）、`node_modules/` 与构建产物（单个 2.4~4.0 GB）。
+
+自 2026-12-11 起，本地操作机执行以下常态化清理与防复发规则：
+
+`content:correct finalize` 复用固定父版历史和分片，只写本批新对象及清单，并在父版与变更合成的树上运行校验。用同一个本地对象库构建父版与候选，按 `content:build` 的 `newBytes` 和实际可用空间变化核对新增字节与峰值。
+
+1. **重试轮次及时清理**：进入新一轮重试（如 `r2` → `r3`）并保存好失败日志/收据后，立即清理上一轮已被取代的全站中间副本（`prepared-*`、`rejected-*`、旧 `release-candidate*`），避免单批次堆积十余份全站拷贝。
+2. **发布完结即清理本地可重建产物。** 完成线上 `complete`、公网 readback 及适用的 S8b 后，保留收据、日志、manifest、结论和必要的 `captures/`。核对活跃进程及保留 manifest 的引用，按精确清单移除可重建的预览、覆盖层和重试目录。删除目录项需要写权限时，仅对清单内实际需要的目录执行 `chmod u+w <目录>`，保持共享硬链接文件的只读权限。
+3. **任务合并后拆除 Worktree**：分支合并或放弃后立即执行 `git worktree remove`（确认无未提交改动），并定期运行 `pnpm store prune` 回收失去硬链接引用的存储包。
+4. **冷归档去向**：离机归档包（如 `uapt-offhost-archive`）与历史全量快照在完成 SHA256 校验后迁至独立冷存储/NAS，不长期堆在本地系统盘。
+5. **严格保护列表（禁止误删）**：任何本地清理都不得删除 `.local/policy-inventory/`、`.local/secrets/`、`.local/university-marks/current.json` 及其 53 个溯源目录（`university-marks-*` / `openclaw-marks-*` / `antigravity-marks-*`）、`.local/georgia-tech-v6-en-20261115/workspace/.local/policy-v6/bundles-current.json`，以及含 `RESTORE.command` 的恢复目录；正在写入或有活跃进程占用的批次目录（通过 `lsof` / mtime 核查）不得清理。

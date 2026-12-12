@@ -758,6 +758,11 @@ still written. `finalize` refuses a candidate that did not pass, a review that
 does not bind the exact candidate hashes, a review by the decisions' author,
 and a selected parent that changed since `prepare`.
 
+The finalized overlay inherits verified history objects and unchanged shards
+from that parent. Keep the parent available and build the candidate in the same
+content store so existing object hashes are reused. The build reports newly
+stored objects and bytes.
+
 **Production gates** (prepare on scratch receipts, finalize on the real ones),
 run with the production loaders on a scratch tree = source release + overlay:
 every locale of every changed school passes `getV6PageInput` (the runtime

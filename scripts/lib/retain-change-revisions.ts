@@ -2,13 +2,24 @@ import{existsSync,readFileSync,writeFileSync,mkdirSync}from'node:fs';
 import{resolve,dirname}from'node:path';import{createHash}from'node:crypto';
 import{ChangeEventStore}from'../../apps/web/lib/public-change-history';import{readVerifiedArtifact,type ShardIndex,type ShardManifest,type ShardNode}from'../../apps/web/lib/v6-artifact-store';
 const digest=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
-/** Retain exact prior projection URLs in an isolated package; never rewrites a frozen artifact. */
-export function retainChangeRevisions(sourceBase:string,targetBase:string){
+/** Retain exact prior projection URLs. An overlay can inherit the verified objects from its parent tree. */
+export function retainChangeRevisions(sourceBase:string,targetBase:string,{inheritObjects=false}: {inheritObjects?: boolean} = {}){
  const old=resolve(sourceBase,'public-change-history'),next=resolve(targetBase,'public-change-history');
  const read=(p:string)=>JSON.parse(readFileSync(p,'utf8'));
+ const verified = new Set<string>();
  function copy(root:string,target:string,file:string,hash:string,bytes?:number){
   if(!/^(manifest-[a-f0-9]{64}\.json|objects\/[a-f0-9]{64}\.json|sharded\/(objects\/[a-f0-9]{64}\.json|revisions\/[a-z0-9-]+\.json))$/.test(file))throw Error('Invalid retained artifact path');
-  readVerifiedArtifact(root,file,hash,128*1024*1024,bytes);const raw=readFileSync(resolve(root,file));const dest=resolve(target,file);mkdirSync(dirname(dest),{recursive:true});if(existsSync(dest)){if(digest(readFileSync(dest))!==hash)throw Error('Retained immutable artifact collision');}else writeFileSync(dest,raw,{flag:'wx'});
+  const key = JSON.stringify([root, file, hash, bytes]);
+  if (verified.has(key)) return;
+  readVerifiedArtifact(root,file,hash,128*1024*1024,bytes,{fresh:inheritObjects});
+  const dest=resolve(target,file);
+  if(existsSync(dest)){
+   if(digest(readFileSync(dest))!==hash)throw Error('Retained immutable artifact collision');
+  }else if(!inheritObjects){
+   mkdirSync(dirname(dest),{recursive:true});
+   writeFileSync(dest,readFileSync(resolve(root,file)),{flag:'wx'});
+  }
+  verified.add(key);
  }
  const current=read(resolve(old,'current.json')),store=new ChangeEventStore(old,current),sourceRegistry=existsSync(resolve(old,'revisions.json'))?read(resolve(old,'revisions.json')):{};
  const registry={...sourceRegistry};if(registry[store.manifest.revision!]&&JSON.stringify(registry[store.manifest.revision!])!==JSON.stringify(current))throw Error('Conflicting prior current revision');registry[store.manifest.revision!]=current;

@@ -12,7 +12,7 @@ const bytes = (value: unknown) => Buffer.from(JSON.stringify(value) + "\n");
 const families = ["public-v6-pages", "public-v6-records", "public-v6-history", "public-v6-change-overviews"];
 
 /** Only converts already-public packages. Does not select a current content pointer. */
-export function exportV6Revision(root: string, family: string, revision: string, raw: Buffer): ShardManifest {
+export function exportV6Revision(root: string, family: string, revision: string, raw: Buffer, parentRoot?: string): ShardManifest {
   if (!families.includes(family) || !/^[a-z0-9-]+$/.test(revision)) throw new Error("Invalid V6 export identity");
   const value = JSON.parse(raw.toString());
   let scope: string[];
@@ -39,10 +39,13 @@ export function exportV6Revision(root: string, family: string, revision: string,
   if (new Set(scope).size !== scope.length || !scope.length || scope.some(s => !/^[a-z0-9-]+$/.test(s))) throw new Error("Invalid public scope");
   const put = (relative: string, content: Buffer) => {
     const file = resolve(root, relative);
+    const existing = existsSync(file) ? file : parentRoot && resolve(parentRoot, relative);
+    if (existing && existsSync(existing)) {
+      if (!readFileSync(existing).equals(content)) throw new Error("Refusing to rewrite immutable V6 artifact: " + relative);
+      return;
+    }
     mkdirSync(resolve(file, ".."), {recursive: true});
-    if (existsSync(file)) {
-      if (!readFileSync(file).equals(content)) throw new Error("Refusing to rewrite immutable V6 artifact: " + relative);
-    } else writeFileSync(file, content, {flag: "wx"});
+    writeFileSync(file, content, {flag: "wx"});
   };
   const leaf = (item: unknown): ShardNode => {
     const raw = bytes(item), sha256 = digest(raw);

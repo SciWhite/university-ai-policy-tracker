@@ -20,6 +20,7 @@ These project files define the current data and review contract:
 
 - `docs/data-contract.md` - public claim/evidence/citation contract.
 - `docs/crawler-policy.md` - crawler behavior, access boundaries, and artifact expectations.
+- `docs/release-storage-policy.md` - host and local workspace disk budgets, retention, and post-batch cleanup rules.
 - `docs/README.md` - index of the current project docs.
 - `docs/openclaw-data-prs.md` - staged artifact PR workflow.
 - `packages/shared/src/openclaw-artifacts.ts` - validator schema for OpenClaw staged artifacts.
@@ -182,6 +183,24 @@ Do not use for:
 - publishing claims;
 - replacing artifact validation;
 - replacing independent agent review or institution confirmation.
+
+### `operations/`
+
+Purpose: concise retrieval notes for recurring operational incidents, local workspace hygiene, and maintenance lessons pointing back to `docs/` and `AGENTS.md`.
+
+Current files:
+
+- `data_structure.md`
+- `local-workspace-disk-hygiene.md`
+
+Use for:
+
+- checking post-batch local cleanup rules and protected `.local/` dependencies before running or cleaning up a V6 batch or worktree;
+- avoiding recurring local SSD exhaustion from full-site candidate copies.
+
+Do not use for:
+
+- overriding server-side release lifecycle gates or deleting host directories without an allowlist and verified archive.
 
 ## Current Status
 
