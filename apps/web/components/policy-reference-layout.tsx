@@ -15,15 +15,15 @@ export function PolicyReferenceReview({ state, locale, sharedUiText }: { state: 
   return <>{localized(state.replaceAll("_", " "), locale, sharedUiText)}</>;
 }
 
-type NavigationOptions = { locale?: SupportedLocale; sharedUiText?: Record<string, string>; claimsOnly?: boolean; enforcement?: boolean; tools?: boolean; supplements?: boolean; uiLab?: boolean; studentActions?: boolean; changes?: boolean };
+type NavigationOptions = { locale?: SupportedLocale; sharedUiText?: Record<string, string>; claimsOnly?: boolean; enforcement?: boolean; tools?: boolean; supplements?: boolean; uiLab?: boolean; studentActions?: boolean; changes?: boolean; submissionGuide?: boolean };
 const localized = (value: string, locale: SupportedLocale, sharedUiText: Record<string, string> = {}) => sharedUiText[value] ?? translate(value, locale);
 
-export function PolicyReferenceLayout({ enabled, children, locale = "en", sharedUiText, claimsOnly = false, enforcement = false, tools = false, supplements = false, uiLab = false, studentActions = false, changes = false }: NavigationOptions & { enabled: boolean; children: ReactNode }) {
+export function PolicyReferenceLayout({ enabled, children, locale = "en", sharedUiText, claimsOnly = false, enforcement = false, tools = false, supplements = false, uiLab = false, studentActions = false, changes = false, submissionGuide = true }: NavigationOptions & { enabled: boolean; children: ReactNode }) {
   if (!enabled) return <>{children}</>;
-  return <div className="policy-reference-body"><PolicyReferenceNavigation locale={locale} sharedUiText={sharedUiText} claimsOnly={claimsOnly} enforcement={enforcement} tools={tools} supplements={supplements} uiLab={uiLab} studentActions={studentActions} changes={changes} /><div className="policy-reference-content">{children}</div></div>;
+  return <div className="policy-reference-body"><PolicyReferenceNavigation locale={locale} sharedUiText={sharedUiText} claimsOnly={claimsOnly} enforcement={enforcement} tools={tools} supplements={supplements} uiLab={uiLab} studentActions={studentActions} changes={changes} submissionGuide={submissionGuide} /><div className="policy-reference-content">{children}</div></div>;
 }
 
-export function PolicyReferenceNavigation({ inline = false, locale = "en", sharedUiText, claimsOnly = false, enforcement = false, tools = false, supplements = false, uiLab = false, studentActions = false, changes = false }: NavigationOptions & { inline?: boolean }) {
+export function PolicyReferenceNavigation({ inline = false, locale = "en", sharedUiText, claimsOnly = false, enforcement = false, tools = false, supplements = false, uiLab = false, studentActions = false, changes = false, submissionGuide = true }: NavigationOptions & { inline?: boolean }) {
   const t = (value: string) => localized(value, locale, sharedUiText);
   return <nav className={`policy-reference-nav policy-reference-nav--${inline ? "inline" : "rail"}`} aria-label={t("On this page")}>
     <p>{t("On this page")}</p>
@@ -39,7 +39,7 @@ export function PolicyReferenceNavigation({ inline = false, locale = "en", share
     {enforcement ? <a href="#enforcement-evidence">{v5Ui(locale)[1]}</a> : null}
     {tools ? <a href="#university-ai-tools">{t(universityToolsUi(locale)[0])}</a> : null}
     {supplements ? <a href="#policy-supplements">{t("More policy information")}</a> : null}
-    {uiLab ? <><a href="#submission-checklist">{t(policyV6Copy(locale).checklist)}</a><a href="#student-faq">{t(policyV6Copy(locale).faq)}</a></> : null}
+    {uiLab ? <>{submissionGuide ? <a href="#submission-checklist">{t(policyV6Copy(locale).checklist)}</a> : null}<a href="#student-faq">{t(policyV6Copy(locale).faq)}</a></> : null}
     {changes ? <a href="#record-changes">{t(v6ChangesCopy(locale).title)}</a> : null}
     <a href="#claims">{t("Reviewed claims")}</a>
     <a href="#sources">{t("Official sources")}</a>

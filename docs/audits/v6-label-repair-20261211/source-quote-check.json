@@ -1,0 +1,443 @@
+[
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-chatgpt-266",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/index.html",
+  "http": "200",
+  "match": true,
+  "quote": "ChatGPT Edu Plus        Synthesizes info, summarizes, and generates content.      Research, writing, and problem-solving.                                     Fa"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-chatgpt-266",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/chatgpt/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "ChatGPT Edu Plus is now available to eligible faculty, students, and staff. This expanded access to enterprise-grade AI technologies reflects CMU's commitment t"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-chatgpt-266",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/chatgpt/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "Eligibility\n* Faculty, students, and staff\nRequest\nRequest ChatGPT Edu"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-chatgpt-266",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/chatgpt/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "Coming Soon!\nAn optional ChatGPT Edu Pro subscription will soon be available for those who need additional capabilities, along with additional paid options to i"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-gemini-267",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "Approved AI Tools. The AI tools listed on this page are available at CMU. Google Gemini | Students, Faculty, Staff, and Sponsored | Available with your Andrew a"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-institutional-ai-service-268",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "Approved AI Tools. The AI tools listed on this page are available at CMU. AI Gateway | AI Developer tool makes AI models easier to access via API keys. | Facult"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-microsoft-copilot-269",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "Approved AI Tools. The AI tools listed on this page are available at CMU. Microsoft Copilot Chat | Students, Faculty, and Staff | Available with your Andrew acc"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-notebooklm-270",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "Approved AI Tools. The AI tools listed on this page are available at CMU. NotebookLM | Students, Faculty, Staff, and Sponsored | Available with your Andrew acco"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cl-carnegie-mellon-university-zoom-ai-companion-271",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "Approved AI Tools. The AI tools listed on this page are available at CMU. Zoom AI Companion | Students, Faculty, Staff, and Sponsored | Available with your Andr"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cmu-claim-no-public-ai-sensitive-data",
+  "type": "privacy",
+  "url": "https://www.cmu.edu/computing/services/ai/meet-ai/secure-ai.html",
+  "http": "200",
+  "match": true,
+  "quote": "Never use public AI tools with student data, confidential research, or sensitive administrative tasks."
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cmu-claim-approved-ai-tools-list",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/computing/services/ai/tools/index.html",
+  "http": "200",
+  "match": true,
+  "quote": "The AI tools listed on this page are available at CMU. When you sign in with your Andrew ID and password, each tool is FERPA-compliant and will not use your dat"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cmu-claim-vetted-tools-ferpa",
+  "type": "ai_tool_treatment",
+  "url": "https://www.cmu.edu/teaching/technology/aitools/index.html",
+  "http": "200",
+  "match": true,
+  "quote": "What generative AI tools have been vetted by CMU? A growing list of tools have been vetted by CMU that are FERPA compliant and therefore able to be used for tea"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cmu-claim-ai-detection-caution",
+  "type": "academic_integrity",
+  "url": "https://www.cmu.edu/teaching/technology/aitools/index.html",
+  "http": "200",
+  "match": true,
+  "quote": "The Eberly Center recommends extreme caution when attempting to detect whether student work has been aided or fully generated by AI. Although companies like Tur"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cmu-claim-course-ai-policy-clarity",
+  "type": "teaching",
+  "url": "https://www.cmu.edu/teaching/technology/aitools/index.html",
+  "http": "200",
+  "match": true,
+  "quote": "We recommend that you adopt an academic integrity policy that considers the following: Whether or not AI tools are considered authorized or unauthorized assista"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cmu-claim-academic-integrity-assistance",
+  "type": "academic_integrity",
+  "url": "https://www.cmu.edu/policies/student-and-student-life/academic-integrity.html",
+  "http": "200",
+  "match": true,
+  "quote": "Collaboration or assistance on academic work to be graded is not permitted unless explicitly authorized by the course instructor(s). The citation of all sources"
+ },
+ {
+  "slug": "carnegie-mellon-university",
+  "claim": "cmu-claim-student-career-ai-originality",
+  "type": "academic_integrity",
+  "url": "https://www.cmu.edu/career/students-and-alumni/resource-library/ai-guidance/index.html",
+  "http": "200",
+  "match": false,
+  "quote": "AI tools should serve as a starting point or a tool to aid in revisions and editing and not in place of original words, thinking, information and writing."
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-adobe-express-274",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/computing-support/software/software/adobe_express.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT's official Adobe Express service page says Adobe Express is free to current faculty, staff, students, consultants, and researchers; NYU credentials provi"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-gemini-275",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/artificial-intelligence-at-nyu/generative-ai-services/gemini.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT says Gemini is automatically available to all eligible NYU faculty, staff, and students at all NYU locations with their NetID, and identifies it as a Cor"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-gemini-276",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/artificial-intelligence-at-nyu/generative-ai-services/gemini.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT says Gemini Pro is a paid-tier version available by request to NYU faculty and staff; users submit the Gemini Pro form and access it with a paid account "
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-google-ai-studio-277",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/artificial-intelligence-at-nyu/generative-ai-services/ai-studio.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT says AI Studio's Advanced paid tier is limited to users with an approved Google Cloud Project and is activated as part of the overall project approval pr"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-google-ai-studio-278",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/artificial-intelligence-at-nyu/generative-ai-services/ai-studio.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT's official AI Studio service page says the Basic Tier of Google AI Studio is available to all NYU community members, using an NYU NetID; it separately sa"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-microsoft-copilot-279",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/computing-support/software/software/ms-office.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT's official Microsoft 365 service page says the NYU Microsoft 365 service is available to all NYU community members with a NetID@nyu.edu login and that Mi"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-notebooklm-280",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/artificial-intelligence-at-nyu/generative-ai-services/notebooklm.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT lists all NYU faculty, staff, and students as eligible, except at NYU Shanghai, and says NotebookLM is automatically available with an NYU NetID. It iden"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "cl-new-york-university-nyu-zoom-ai-companion-281",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/life/information-technology/communication-and-collaboration/email-and-communication/nyu-zoom.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU IT's official NYU Zoom service page calls Zoom AI Companion an integrated generative-AI assistant. Staff and faculty have access; currently enrolled student"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "uapt-new-york-university-20260512-claim-001",
+  "type": "teaching",
+  "url": "https://www.nyu.edu/faculty/teaching-and-learning-resources/teaching-with-generative-tools.html",
+  "http": "403",
+  "match": false,
+  "quote": "NYU now offers access and support for both Google's Gemini and NotebookLM to faculty, staff, and students."
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "uapt-new-york-university-20260512-claim-002",
+  "type": "academic_integrity",
+  "url": "https://www.nyu.edu/faculty/teaching-and-learning-resources/teaching-with-generative-tools.html",
+  "http": "403",
+  "match": false,
+  "quote": "1. The instructor approves. 2. The student abides by any requirements or limitations the instructor may have. 3. The use does not violate NYU's Academic Integri"
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "uapt-new-york-university-20260512-claim-003",
+  "type": "ai_tool_treatment",
+  "url": "https://www.nyu.edu/faculty/teaching-and-learning-resources/teaching-with-generative-tools.html",
+  "http": "403",
+  "match": false,
+  "quote": "The Office of the Provost and IT's Academic Technology group do not believe any current AI detectors work well enough to recommend their use or license them on "
+ },
+ {
+  "slug": "new-york-university",
+  "claim": "uapt-new-york-university-20260512-claim-004",
+  "type": "privacy",
+  "url": "https://www.nyu.edu/faculty/teaching-and-learning-resources/teaching-with-generative-tools.html",
+  "http": "403",
+  "match": false,
+  "quote": "When used with an NYU account instead of your personal Gmail, Gemini and NotebookLM never train their AI models on your data. They do not log your queries or mo"
+ },
+ {
+  "slug": "the-hong-kong-polytechnic-university",
+  "claim": "cl-the-hong-kong-polytechnic-university-institutional-ai-service-273",
+  "type": "ai_tool_treatment",
+  "url": "https://www.polyu.edu.hk/its/it-services/polyu-genai/",
+  "http": "200",
+  "match": false,
+  "quote": "PolyU ITS says PolyU GenAI is solely for PolyU staff and students for teaching, learning, research and work-related activities, and requires staff or student Ne"
+ },
+ {
+  "slug": "the-hong-kong-polytechnic-university",
+  "claim": "polyu-claim-1",
+  "type": "ai_tool_treatment",
+  "url": "https://www.polyu.edu.hk/edc/explore-a-topic/generative-ai/",
+  "http": "200",
+  "match": true,
+  "quote": "PolyU takes an open and forward-looking stance on the use of GenAI tools as a positive and creative force in education, and the incorporation of such use in inn"
+ },
+ {
+  "slug": "the-hong-kong-polytechnic-university",
+  "claim": "polyu-claim-1",
+  "type": "ai_tool_treatment",
+  "url": "https://www.polyu.edu.hk/edc/explore-a-topic/generative-ai/",
+  "http": "200",
+  "match": true,
+  "quote": "It is expected that the usage of generative AI will become a normal part of learning, teaching, and assessment from 2023/24 Semester One."
+ },
+ {
+  "slug": "the-hong-kong-polytechnic-university",
+  "claim": "polyu-claim-5",
+  "type": "teaching",
+  "url": "https://www.polyu.edu.hk/ar/students-in-taught-programmes/use-of-genai/",
+  "http": "200",
+  "match": false,
+  "quote": "The work that you submit for assessment must be YOUR OWN WORK. This means that the work must be original in the sense that it is your intellectual creation and "
+ },
+ {
+  "slug": "the-hong-kong-polytechnic-university",
+  "claim": "polyu-claim-2",
+  "type": "academic_integrity",
+  "url": "https://www.polyu.edu.hk/ar/students-in-taught-programmes/use-of-genai/",
+  "http": "200",
+  "match": false,
+  "quote": "PolyU takes an open and forward-looking stance on the use of generative artificial intelligence (GenAI) tools (such as ChatGPT) as a positive and creative force"
+ },
+ {
+  "slug": "the-hong-kong-polytechnic-university",
+  "claim": "polyu-claim-3",
+  "type": "teaching",
+  "url": "https://www.polyu.edu.hk/edc/explore-a-topic/academic-integrity/",
+  "http": "200",
+  "match": true,
+  "quote": "PolyU allows the use of GenAI for take-home continuous assessment tasks, but also upholds the principle that students should be accountable for their own work."
+ },
+ {
+  "slug": "the-hong-kong-polytechnic-university",
+  "claim": "polyu-claim-4",
+  "type": "ai_tool_treatment",
+  "url": "https://www.polyu.edu.hk/its/news-and-events/its-enewsletter/get-connected/2025-apr/02-m365-copilot-chat-m365-copilot-and-copilot-studio/",
+  "http": "200",
+  "match": false,
+  "quote": "All PolyU staff and students can leverage M365 Copilot Chat via the PolyU Gen AI app, or by accessing it directly through the browser. M365 Copilot Chat utilize"
+ },
+ {
+  "slug": "universite-paris-saclay",
+  "claim": "claim-upsaclay-first-cycle-ai-disclosure-sanction",
+  "type": "academic_integrity",
+  "url": "https://www.faculte-sciences-sport.universite-paris-saclay.fr/sites/default/files/2025-09/reglement_des_etudes_licence_charte_des_examens_mcc-1er_cycle_25-26.pdf",
+  "http": "200",
+  "match": false,
+  "quote": "Les règles présentées dans ce document s'appliquent à tous les étudiants inscrits en Licence professionnelle, Licence et Licence double-diplôme de l'Université "
+ },
+ {
+  "slug": "universite-paris-saclay",
+  "claim": "claim-upsaclay-master-ai-disclosure-sanction",
+  "type": "academic_integrity",
+  "url": "https://www.faculte-sciences-sport.universite-paris-saclay.fr/sites/default/files/2025-09/reglement_des_etudes_master_charte_des_examens_mcc_-_master_25-26.pdf",
+  "http": "200",
+  "match": false,
+  "quote": "Règlement des études, MCC et charte des examens des formations de master de l’Université Paris-Saclay 2025-2026. L’utilisation de ChatGPT ou tout autre outil ay"
+ },
+ {
+  "slug": "universite-paris-saclay",
+  "claim": "claim-upsaclay-iag-working-group-objective",
+  "type": "teaching",
+  "url": "https://www.universite-paris-saclay.fr/actualites/groupe-de-travail-intelligence-artificielle-generative-iag",
+  "http": "200",
+  "match": true,
+  "quote": "Ce groupe de travail a pour un double objectif d'acculturer les enseignants-chercheurs et étudiants et d'orienter vers de bonnes pratiques de l'Intelligence art"
+ },
+ {
+  "slug": "universite-paris-saclay",
+  "claim": "claim-upsaclay-iag-reflection-topics",
+  "type": "teaching",
+  "url": "https://www.universite-paris-saclay.fr/actualites/groupe-de-travail-intelligence-artificielle-generative-iag",
+  "http": "200",
+  "match": true,
+  "quote": "Les réflexions en cours portent notamment sur : Les compétences attendues des étudiants en fin de premiers et seconds cycles L’évolution du concept de mémoire a"
+ },
+ {
+  "slug": "universite-paris-saclay",
+  "claim": "claim-upsaclay-law-good-practices-guide-drafting",
+  "type": "teaching",
+  "url": "https://www.universite-paris-saclay.fr/actualites/groupe-de-travail-intelligence-artificielle-generative-iag",
+  "http": "200",
+  "match": true,
+  "quote": "Le groupe de travail mène une réflexion sur les compétences d'un futur juriste dans ce nouveau contexte d'Intelligence artificielle générative et sur leurs éval"
+ },
+ {
+  "slug": "university-of-amsterdam",
+  "claim": "cl-university-of-amsterdam-institutional-ai-service-272",
+  "type": "ai_tool_treatment",
+  "url": "https://www.uva.nl/content/nieuws/nieuwsberichten/2025/08/uva-lanceert-eigen-ai-chat.html",
+  "http": "200",
+  "match": false,
+  "quote": "Vanaf 1 september stelt de Universiteit van Amsterdam (UvA) een eigen AI Chat beschikbaar: UvA AI Chat. De UvA zegt dat deze speciaal is ontwikkeld voor veilig "
+ },
+ {
+  "slug": "university-of-amsterdam",
+  "claim": "uva-claim-001",
+  "type": "teaching",
+  "url": "https://www.uva.nl/en/about-the-uva/policy-and-regulations/education/policy-framework-and-guidelines-on-genai-in-education.html",
+  "http": "200",
+  "match": true,
+  "quote": "The policy framework contains general and specific guidelines for the responsible use of GenAI in education. At the same time, it offers faculties and programme"
+ },
+ {
+  "slug": "university-of-amsterdam",
+  "claim": "uva-claim-004",
+  "type": "academic_integrity",
+  "url": "https://www.uva.nl/en/research/research-environment/academic-integrity/academic-integrity.html",
+  "http": "200",
+  "match": true,
+  "quote": "At the UvA, both the Netherlands Code of Conduct for Research Integrity and the European Code of Conduct for Research Integrity apply. These outline the princip"
+ },
+ {
+  "slug": "university-of-amsterdam",
+  "claim": "uva-claim-002",
+  "type": "ai_tool_treatment",
+  "url": "https://www.uva.nl/en/about-the-uva/about-the-university/ai/ai-in-education/ai-in-education.html",
+  "http": "200",
+  "match": true,
+  "quote": "The UvA is developing its own AI chat environment: the UvA AI Chat. This application is similar to ChatGPT but is fully self-managed and specifically designed f"
+ },
+ {
+  "slug": "university-of-amsterdam",
+  "claim": "uva-claim-003",
+  "type": "ai_tool_treatment",
+  "url": "https://www.uva.nl/en/about-the-uva/about-the-university/ai/ai-in-education/vu-uva-task-force-on-ai-in-education/vu-uva-task-force-on-ai-in-education.html",
+  "http": "200",
+  "match": false,
+  "quote": "The UvA and VU draw up clear rules and guidelines on how students may use AI during teaching and assessment. We expect students to be transparent about how they"
+ },
+ {
+  "slug": "university-of-bristol",
+  "claim": "claim-bristol-004",
+  "type": "research",
+  "url": "https://www.bristol.ac.uk/academic-quality/pg/ai-tools-and-thesis-writing/",
+  "http": "200",
+  "match": false,
+  "quote": "To be awarded a research degree, you must meet several key standards in your research training. One of these is the ability to write about your research in your"
+ },
+ {
+  "slug": "university-of-bristol",
+  "claim": "claim-bristol-002",
+  "type": "academic_integrity",
+  "url": "https://www.bristol.ac.uk/students/support/academic-advice/academic-integrity/",
+  "http": "200",
+  "match": false,
+  "quote": "We consider the use of AI or translation tools to be cheating if used for more than: generating the occasional short phrase within a sentence, checking basic gr"
+ },
+ {
+  "slug": "university-of-bristol",
+  "claim": "claim-bristol-001",
+  "type": "teaching",
+  "url": "https://www.bristol.ac.uk/bilt/sharing-practice/guides/guidance-on-ai/",
+  "http": "404",
+  "match": false,
+  "quote": "This guidance sets out the University of Bristol's approach to using generative AI on taught degree programmes. The responsible use of generative AI is foundati"
+ },
+ {
+  "slug": "university-of-bristol",
+  "claim": "claim-bristol-003",
+  "type": "teaching",
+  "url": "https://www.bristol.ac.uk/students/support/academic-advice/using-artificial-intelligence/",
+  "http": "200",
+  "match": false,
+  "quote": "Category 1: prohibited (not allowed) - You cannot use AI tools at all, including spelling and grammar checkers. Category 2: minimal (a little) - You can use AI "
+ }
+]
