@@ -73,6 +73,16 @@ is-active`) and MCP on 3161.
 - **Retention:** holds keep their first `heldSince`/`reviewBefore`/`nextAction`. A hold blocks
   after 14 days (7 if it started before 2026-11-21). Read `hold-status.json` (the early warning) first; `rescan`
   refreshes only a stale receipt. Delete only by exact allowlist, after a hash-verified off-server archive.
+- **Local workspace hygiene** (2026-12-11; `docs/release-storage-policy.md`, `docs/v6-pipeline.md` §2.5):
+  build corrections against the pinned parent in the shared local content store.
+  After `complete` + public readback, and between retries once receipts are saved,
+  remove superseded, regenerable candidate paths by exact allowlist after checking
+  manifest references and active writers. Remove merged/abandoned `git worktree`s
+  after checking for local changes (then `pnpm store prune`). If deletion needs
+  a permission change, grant write access only to the specific directories.
+  Keep content-store files read-only since releases share their hard links.
+  Keep receipts, logs, manifests, `captures/`, `.local/policy-inventory/`, `.local/secrets/`, `.local/university-marks`
+  provenance folders, and `bundles-current.json` / `RESTORE.command` dependencies.
 - Locales (owner, 2026-11-22/23; `docs/index-languages.md`, `docs/render-once.md` §10): whatever its tier, a
   school is indexed in English, in Simplified Chinese, and in **its own language** (the institution's,
   else its region's or country's: Université de Montréal → French) once its prose in that language is

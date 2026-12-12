@@ -157,7 +157,7 @@ def capture(ws, line):
         wait = HOST_SPACING - (time.time() - last[host])
         if wait > 0: time.sleep(wait)
         try:
-            x = subprocess.run(['curl', '--silent', '--show-error', '--location', '--max-time', '45', '--proto', '=https', '--proto-redir', '=https', '-A', UA,
+            x = subprocess.run(['curl', '--silent', '--show-error', '--location', '--compressed', '--max-time', '45', '--proto', '=https', '--proto-redir', '=https', '-A', UA,
                                 '--write-out', '%{http_code}\t%{content_type}\t%{url_effective}', '--output', str(raw), u], capture_output=True, text=True, timeout=90)
         finally:
             last[host] = time.time()

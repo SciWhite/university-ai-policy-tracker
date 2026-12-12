@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, symlinkSync, existsSync} from "node:fs";
+import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, existsSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {resolve} from "node:path";
 import {createHash} from "node:crypto";
@@ -132,6 +132,34 @@ test("export is repeatable, reuses unchanged blobs, and refuses changed frozen r
  assert.throws(()=>exportV6Revision(root,'public-v6-history','test-one',make('test-one','changed')));
  const index=read(root+'/sharded/index.json')as ShardIndex;
  assert.deepEqual(new V6ArtifactStore(root,index).field('test-two',['records','ucl']),[{text:'constant'}]);
+});
+
+test("a delta export inherits matching parent blobs and rejects a corrupt inherited blob", () => {
+ const root = mkdtempSync(resolve(tmpdir(), "uapt-shard-delta-"));
+ const parent = resolve(root, "parent");
+ const overlay = resolve(root, "overlay");
+ const family = "public-v6-history";
+ const history = (revision: string, added: boolean) => Buffer.from(JSON.stringify({
+  schemaVersion: "uapt-bounded-public-history-v1",
+  basisRevision: revision,
+  records: { ucl: ["unchanged"], ...(added ? { cornell: ["new"] } : {}) },
+ }));
+ try {
+  exportV6Revision(parent, family, "parent", history("parent", false));
+  const [inherited] = readdirSync(resolve(parent, "sharded/objects"));
+  const parentBlob = resolve(parent, "sharded/objects", inherited);
+  const before = readFileSync(parentBlob);
+  exportV6Revision(overlay, family, "candidate", history("candidate", true), parent);
+  const overlayBlobs = readdirSync(resolve(overlay, "sharded/objects"));
+  assert.equal(overlayBlobs.length, 1);
+  assert.ok(!overlayBlobs.includes(inherited));
+  assert.deepEqual(readFileSync(parentBlob), before);
+  writeFileSync(parentBlob, "{}");
+  assert.throws(() => exportV6Revision(overlay, family, "candidate", history("candidate", true), parent),
+   /Refusing to rewrite immutable V6 artifact/);
+ } finally {
+  rmSync(root, { recursive: true, force: true });
+ }
 });
 
 test("the repository gate rejects new aggregate revisions instead of letting quadratic copies return",()=>{

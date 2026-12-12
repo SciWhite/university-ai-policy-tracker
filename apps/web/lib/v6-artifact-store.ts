@@ -42,11 +42,11 @@ function safeFile(root: string, relative: string): string {
   return file;
 }
 
-export function readVerifiedArtifact<T>(root: string, relative: string, sha256: string, maxFileBytes: number, expectedBytes?: number): T {
+export function readVerifiedArtifact<T>(root: string, relative: string, sha256: string, maxFileBytes: number, expectedBytes?: number, { fresh = false }: { fresh?: boolean } = {}): T {
   if (!validHash(sha256)) throw new Error("Invalid V6 artifact hash");
   const file = safeFile(root, relative);
   const key = file + ":" + sha256;
-  const hit = cache.get(key);
+  const hit = fresh ? undefined : cache.get(key);
   if (hit !== undefined) return hit as T;
   const size = statSync(file).size;
   if (size > maxFileBytes || (expectedBytes !== undefined && size !== expectedBytes)) throw new Error("V6 artifact size mismatch or limit exceeded");
@@ -54,7 +54,7 @@ export function readVerifiedArtifact<T>(root: string, relative: string, sha256: 
   if (raw.length !== size || hash(raw) !== sha256) throw new Error("V6 artifact changed");
   reads.files++; reads.bytes += raw.length; reads.largestFile = Math.max(reads.largestFile, raw.length);
   const value: T = JSON.parse(raw.toString());
-  cache.set(key, value, raw.length);
+  if (!fresh) cache.set(key, value, raw.length);
   return value;
 }
 

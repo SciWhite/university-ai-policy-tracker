@@ -108,9 +108,14 @@ export class MergedTree {
   private constructor(root: string) { this.root = root; }
   static create(source: string, scratch: string, overlay?: string): MergedTree {
     const tree = new MergedTree(newDir(scratch));
-    for (const rel of collectContentFiles(source).files) tree.place(rel, path.join(source, rel));
-    if (overlay) tree.apply(overlay);
-    return tree;
+    try {
+      for (const rel of collectContentFiles(source).files) tree.place(rel, path.join(source, rel));
+      if (overlay) tree.apply(overlay);
+      return tree;
+    } catch (error) {
+      tree.remove();
+      throw error;
+    }
   }
   place(rel: string, from: string) {
     const target = path.join(this.root, rel);
@@ -132,16 +137,15 @@ function walk(root: string, rel = ""): string[] {
 /* ------------------------------------------------------------------- write */
 
 /** V6 records, pages and history of the new revision next to the source shards; pointers select it inside the overlay only. */
-function writeV6Overlay(dataRoot: string, data: string, records: Json, pages: Json, history: Json) {
+function writeV6Overlay(dataRoot: string, data: string, records: Json, pages: Json, history: Json, tree?: MergedTree) {
   const revision: string = records.revision;
   const families: [string, Json][] = [["public-v6-records", records], ["public-v6-pages", pages], ["public-v6-history", history]];
   for (const [family, value] of families) {
     const root = path.join(data, family); mkdirSync(path.join(root, "sharded"), { recursive: true });
-    writeFileSync(path.join(root, "sharded/index.json"), readFileSync(path.join(dataRoot, family, "sharded/index.json")));
-    const manifest = exportV6Revision(root, family, revision, raw(value));
-    // Readback through the shard store with the source objects behind the overlay's.
-    const reader = new V6ArtifactStore(root, readJson(path.join(root, "sharded/index.json")));
-    if (!isDeepStrictEqual(reader.view(revision), value)) fail(`Shard readback differs: ${family}`);
+    const parent = path.join(dataRoot, family);
+    writeFileSync(path.join(root, "sharded/index.json"), readFileSync(path.join(parent, "sharded/index.json")));
+    const inherited = tree ? path.join(tree.root, "data", family) : undefined;
+    const manifest = exportV6Revision(root, family, revision, raw(value), inherited);
     const registry = readJson(path.join(dataRoot, family, "revisions.json"));
     registry[revision] = { path: `revisions/${revision}.json`, sha256: manifest.sourceSha256 };
     writeFileSync(path.join(root, "revisions.json"), JSON.stringify(registry, null, 2) + "\n");
@@ -149,6 +153,13 @@ function writeV6Overlay(dataRoot: string, data: string, records: Json, pages: Js
       : family === "public-v6-pages" ? { path: `revisions/${revision}.json`, sha256: manifest.sourceSha256, releaseId: revision, slugs: pages.slugs }
       : { path: `revisions/${revision}.json`, sha256: manifest.sourceSha256, basisRevision: revision };
     writeFileSync(path.join(root, "current.json"), JSON.stringify(pointer) + "\n");
+  }
+  if (tree) tree.apply(path.dirname(data));
+  const readback = tree ? path.join(tree.root, "data") : data;
+  for (const [family, value] of families) {
+    const root = path.join(readback, family);
+    const reader = new V6ArtifactStore(root, readJson(path.join(root, "sharded/index.json")));
+    if (!isDeepStrictEqual(reader.view(revision), value)) fail(`Shard readback differs: ${family}`);
   }
 }
 
@@ -246,10 +257,35 @@ function writeReviewPacket(out: string, sel: Json, candidate: Json, decisions: C
       lines.push("Evidence:", ...n.evidence.map((e: Json) => `- ${e.sourceUrl} (${e.sourceSnapshotHash.slice(0, 12)}…, retrieved ${e.retrievedAt}): “${e.evidenceSnippet.replace(/\n/g, " ⏎ ").slice(0, 400)}”`), "");
     }
     const ps = candidate.presentation[slug] ?? {};
+    for (const source of decisions.schools[slug].removeTrackerSourceAttributions ?? []) {
+      lines.push("### Tracker reference detached from official sources", "", `- \`${source.id}\` ${source.sourceUrl}`, "", `Snapshot \`${source.snapshotHash}\``, "");
+    }
+    for (const move of decisions.schools[slug].relocateSources ?? []) {
+      const capture = decisions.captures[move.capture];
+      lines.push("### Official source available at a new URL", "",
+        `- \`${move.sourceId}\` ${move.sourceUrl}`,
+        `- Verified copy ${capture.sourceUrl}`,
+        `- Snapshot \`${capture.snapshotHash}\``,
+        `- Capture checked ${capture.retrievedAt}`, "");
+    }
+    for (const source of decisions.schools[slug].retireSupersededSources ?? []) {
+      lines.push("### Superseded official source", "", `- \`${source.id}\` ${source.sourceUrl}`, `- Original snapshot \`${source.snapshotHash}\``,
+        ...source.replacementCaptures.map(key => `- Successor ${decisions.captures[key].sourceUrl} (\`${decisions.captures[key].snapshotHash}\`)`), "");
+    }
     for (const [key, s] of Object.entries(ps.topicSummaries ?? {}) as [string, Json][]) lines.push(`### Topic summary: ${key}`, "", "EN:", q(s.en), "", "ZH:", q(s.zh), "");
     for (const [key, s] of Object.entries(ps.topicScopes ?? {}) as [string, Json][]) lines.push(`### Topic scope: ${key}`, "", "EN:", q(s.en), "", "ZH:", q(s.zh), "");
     if (ps.entitySummary) lines.push("### Entity summary", "", "EN:", q(ps.entitySummary.en), "", "ZH:", q(ps.entitySummary.zh), "");
     for (const [k, ids] of Object.entries(ps.addTopicClaims ?? {}) as [string, string[]][]) lines.push(`### Shown in topic ${k}: ${ids.map(i => "`" + i + "`").join(", ")}`, "");
+    for (const { side, before, action } of ps.studentGuideActions ?? []) {
+      lines.push(`### Student guide action (${side})`, "", "**Previous wording**", "", q(before), "",
+        "**Updated wording**", "", q(action.en), "", q(action.zh), "", `Evidence claims ${action.claimIds.join(", ")}`, "");
+    }
+    for (const [topic, ids] of Object.entries(ps.removePresentationGroups ?? {}) as [string, string[]][]) {
+      lines.push(`### Superseded presentation groups in ${topic}`, "", ids.join(", "), "");
+    }
+    for (const [topic, ids] of Object.entries(ps.removeTopicClaims ?? {}) as [string, string[]][]) {
+      lines.push(`### Claim references detached from ${topic}`, "", ids.join(", "), "");
+    }
     for (const [id, s] of Object.entries(ps.claimScopes ?? {})) lines.push(`### Claim scope: \`${id}\``, "", s === null ? "(removed)" : q(String(s)), "");
     for (const [gap, next] of Object.entries(ps.gaps ?? {})) lines.push("### Gap", "", "Before:", q(gap), "", "After:", next === null ? "(removed)" : q(String(next)), "");
   }
@@ -307,9 +343,9 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
   addReceipts(pages, records, slugs, review.reviewer.trim(), new Date(review.reviewedAt).toISOString());
   const coverage = acceptV6Release(pages, records);
   const overlay = path.join(out, "overlay"), data = path.join(overlay, "data");
-  writeV6Overlay(dataRoot, data, records, pages, history);
-  const tree = MergedTree.create(source.root, path.join(out, ".tree"), overlay);
+  const tree = MergedTree.create(source.root, path.join(out, ".tree"));
   try {
+    writeV6Overlay(dataRoot, data, records, pages, history, tree);
     // Changes v2: frozen projection input of the source + one scoped event source per changed school.
     const historyDir = path.join(dataRoot, "public-change-history"), current = readJson(path.join(historyDir, "current.json"));
     const oldStore = new ChangeEventStore(historyDir, current), input = structuredClone(oldStore.input()) as ChangeProjectionInput;
@@ -336,10 +372,16 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
     const histories = buildEventHistories(input);
     for (const slug of slugs) if (!histories[slug].events.some(e => e.revision === revision)) fail(`No change event produced for ${slug}`);
     const ch = path.join(data, "public-change-history"); mkdirSync(path.join(ch, "objects"), { recursive: true });
-    const put = (value: unknown) => { const bytes = raw(value), hash = sha(bytes), file = `objects/${hash}.json`; if (!existsSync(path.join(ch, file))) writeFileSync(path.join(ch, file), bytes); return { file, sha256: hash, bytes: bytes.length }; };
-    const copyRef = (ref: Json) => { const bytes = readFileSync(path.join(historyDir, ref.file)); if (sha(bytes) !== ref.sha256) fail("Frozen history object changed"); if (!existsSync(path.join(ch, ref.file))) writeFileSync(path.join(ch, ref.file), bytes); return ref; };
-    const m = oldStore.manifest;
-    const entries = Object.fromEntries(Object.entries(m.entries).map(([k, r]) => [k, copyRef(r)])), releases = Object.fromEntries(Object.entries(m.releases).map(([k, r]) => [k, copyRef(r)]));
+    const mergedHistory = path.join(tree.root, "data", "public-change-history");
+    const put = (value: unknown) => {
+      const bytes = raw(value), hash = sha(bytes), file = `objects/${hash}.json`;
+      const target = path.join(ch, file);
+      if (!existsSync(target) && !existsSync(path.join(mergedHistory, file))) {
+        writeFileSync(target, bytes, { flag: "wx" });
+      }
+      return { file, sha256: hash, bytes: bytes.length };
+    };
+    const { entries, releases } = oldStore.manifest;
     const eventHistories = Object.fromEntries(Object.entries(histories).map(([slug, h]) => [slug, put(h)]));
     const eventIndex = put(Object.values(histories).flatMap(h => h.events.map(e => ({ ...eventPreview(e), slug: h.slug }))).sort((a, b) => (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0) || a.id.localeCompare(b.id)));
     const manifest = { schemaVersion: "uapt-public-change-history-v2", revision, basisSha256: input.basisSha256, rulesVersion: input.rulesVersion, projectionInput: put(input), entries, releases, eventHistories, eventIndex };
@@ -352,15 +394,10 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
     const ov = path.join(data, "public-v6-change-overviews"); mkdirSync(path.join(ov, "sharded"), { recursive: true }); mkdirSync(path.join(ov, "revisions"), { recursive: true });
     writeFileSync(path.join(ov, "sharded/index.json"), readFileSync(path.join(dataRoot, "public-v6-change-overviews/sharded/index.json")));
     const ovBytes = raw(overviews);
-    exportV6Revision(ov, "public-v6-change-overviews", revision, ovBytes);
+    exportV6Revision(ov, "public-v6-change-overviews", revision, ovBytes, path.join(tree.root, "data", "public-v6-change-overviews"));
     writeFileSync(path.join(ov, `revisions/${revision}.json`), ovBytes);
     writeFileSync(path.join(ov, "current.json"), JSON.stringify({ revision, path: `revisions/${revision}.json`, sha256: sha(ovBytes) }) + "\n");
-    // Validate the new package as the packer does, then retain every prior projection revision.
-    const scratch = path.join(out, ".validate-history"); mkdirSync(path.join(scratch, "objects"), { recursive: true });
-    for (const rel of walk(ch)) { mkdirSync(path.dirname(path.join(scratch, rel)), { recursive: true }); writeFileSync(path.join(scratch, rel), readFileSync(path.join(ch, rel))); }
-    validateChangePackage(scratch, { path: mFile, sha256: mSha }, overviews);
-    rmSync(scratch, { recursive: true });
-    const retained = retainChangeRevisions(dataRoot, data);
+    const retained = retainChangeRevisions(dataRoot, data, { inheritObjects: true });
     writeFileSync(path.join(ch, "current.json"), JSON.stringify({ path: mFile, sha256: mSha }) + "\n");
     // Source-hash provenance: explicit raw-capture bindings for the new snapshots.
     const provenance = readJson(path.join(dataRoot, "source-hash-provenance.json")) as SourceHashRegistry;
@@ -370,6 +407,7 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
 
     // Production gates on the complete candidate tree, then the MCP catalog it serves.
     tree.apply(overlay);
+    validateChangePackage(mergedHistory, { path: mFile, sha256: mSha }, overviews);
     const gates = await productionGates(tree, records, pages, slugs, previousOf(report), true);
     if (gates.length) fail(`Production gates failed on the finalized tree:\n- ${gates.join("\n- ")}`);
     const mcp = await exportMcpCatalog({ root: tree.root, output: path.join(out, "mcp/catalog.json") });
@@ -424,7 +462,7 @@ function parentPolicyFile(contentRoot: string, contentId: string): string | unde
 const USAGE = `usage:
   content:correct prepare  --decisions <file> --out <NEW dir> [--source <dir> | --content-root <root> [--source-release <id>]]
   content:correct finalize --candidate <prepare dir> --review <review.json> --out <NEW dir> [--locale-index-policy <file>]
-  content:correct translations plan     --candidate <finalize dir> --out <plan.json> [--package <dir> --pointer <file>]
+  content:correct translations plan     --candidate <finalize dir> --out <plan.json> [--package <dir> --pointer <file>] [--targets <{slug:[locale]}.json>]
   content:correct translations plan     --content-root <root> --content-id <id> --targets <{slug:[locale]}.json> --revision <id> --out <plan.json>
                                         (display delta: schools outside the corpus, or display text changed on an unchanged record)
   content:correct translations template --plan <plan.json> --translations <dir> --translator <id> --out <review.json>
@@ -444,8 +482,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(JSON.stringify(await finalizeCorrection({ candidate: need("--candidate"), reviewFile: need("--review"), out: need("--out"), localeIndexPolicy: arg("--locale-index-policy") }), null, 2));
     } else if (command === "translations") {
       const delta = await import("./reading-delta");
-      if (sub === "plan" && arg("--targets")) console.log(JSON.stringify(await delta.planDisplayDeltas({ contentRoot: need("--content-root"), contentId: need("--content-id"), targets: need("--targets"), revision: need("--revision"), out: need("--out") }), null, 2));
-      else if (sub === "plan") console.log(JSON.stringify(await delta.planRecordDeltas({ finalized: need("--candidate"), out: need("--out"), packageDir: arg("--package"), pointer: arg("--pointer") }), null, 2));
+      if (sub === "plan" && arg("--candidate")) console.log(JSON.stringify(await delta.planRecordDeltas({ finalized: need("--candidate"), out: need("--out"), packageDir: arg("--package"), pointer: arg("--pointer"), targets: arg("--targets") }), null, 2));
+      else if (sub === "plan") console.log(JSON.stringify(await delta.planDisplayDeltas({ contentRoot: need("--content-root"), contentId: need("--content-id"), targets: need("--targets"), revision: need("--revision"), out: need("--out") }), null, 2));
       else if (sub === "template") console.log(JSON.stringify(delta.reviewTemplate({ plan: need("--plan"), translations: need("--translations"), translator: need("--translator"), out: need("--out") }), null, 2));
       else if (sub === "build") console.log(JSON.stringify(await delta.buildRecordDeltaPackage({ plan: need("--plan"), translations: need("--translations"), review: need("--review"), out: need("--out") }), null, 2));
       else { console.error(USAGE); process.exitCode = 2; }

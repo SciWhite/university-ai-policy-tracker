@@ -161,6 +161,8 @@ export function lintCorrection(input: LintInput): LintFinding[] {
     // zh must carry the facts of en for every bilingual text the correction supplies.
     const pairs: [string, Json][] = [
       ...(presentation.entitySummary ? [["entitySummary", presentation.entitySummary]] as [string, Json][] : []),
+      ...(presentation.studentGuideScope ? [["studentGuideScope", presentation.studentGuideScope]] as [string, Json][] : []),
+      ...(presentation.studentGuideActions ?? []).map((row: Json, index: number) => [`studentGuideActions/${index}`, row.action] as [string, Json]),
       ...Object.entries(presentation.topicSummaries ?? {}).map(([key, value]) => [`topicSummaries/${key}`, value] as [string, Json]),
       ...Object.entries(presentation.topicScopes ?? {}).map(([key, value]) => [`topicScopes/${key}`, value] as [string, Json]),
       ...Object.entries(presentation.statusOverrides ?? {}).map(([key, value]) => [`statusOverrides/${key}`, value] as [string, Json])

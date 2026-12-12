@@ -731,6 +731,13 @@ Independent review, candidate acceptance and synchronization gates still apply.
   `replacePresentationEvidence`, `presentationTitles`, `gaps`, `addGaps`,
   `dispositionReasons`, `convertToView: "compactProjection"` and
   `heroTitleZh` (see `scripts/content-release/correction-apply.ts`).
+- `presentation.reextractedEvidence: [{capture, from, to}]` (2026-11-26) repairs page evidence that a fixed text
+  extractor reads differently from the **same** raw snapshot (unchanged URL and raw hash). The capture must record
+  `textSha256` of the re-extracted text and its provenance (`packageId` of the original receipt). `to` may differ from
+  `from` only where a Cloudflare email-protection placeholder became the address it encoded; every page string equal
+  to `from` in an evidence entry of that URL + hash changes (all locales: topics, student-action rows, tool cards), and
+  a decision that matches nothing is refused. Claims and records stay as they are. First used for ASU, Berkeley and
+  Caltech (`v6-email-placeholder-20261126`).
 
 ### 12.2 Steps
 
@@ -757,6 +764,11 @@ pnpm content:correct translations build --plan plan.json --translations tr/ --re
 still written. `finalize` refuses a candidate that did not pass, a review that
 does not bind the exact candidate hashes, a review by the decisions' author,
 and a selected parent that changed since `prepare`.
+
+The finalized overlay inherits verified history objects and unchanged shards
+from that parent. Keep the parent available and build the candidate in the same
+content store so existing object hashes are reused. The build reports newly
+stored objects and bytes.
 
 **Production gates** (prepare on scratch receipts, finalize on the real ones),
 run with the production loaders on a scratch tree = source release + overlay:

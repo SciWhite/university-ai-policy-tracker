@@ -5,7 +5,8 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { validateReadingTranslationBundle, getReadingTranslations, readingTranslation, readingMetadata, readingSummaryView, readingSummaryBasis, readingDisplayView, type ReadingTranslationBundle } from "../apps/web/lib/reading-translations";
-import type { PublicEntitySummary } from "@uapt/shared";
+import { groupReviewedClaimsByClaimType } from "../apps/web/lib/university-claims-organization";
+import type { PolicyClaim, PublicEntitySummary } from "@uapt/shared";
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 // Synthetic fixtures verify transport/invariants only, never translation quality.
 function bundle(slug = "ucl"): ReadingTranslationBundle {
@@ -246,4 +247,77 @@ test("V6 display translation includes topic titles while preserving evidence tit
   assert.equal(view.topics[0].claims[0].title, "Official policy page");
   assert.equal(view.topics[0].claims[0].evidence[0].quote, "Original quotation");
   assert.equal(view.topics[0].claims[0].evidence[0].title, "Official policy page");
+});
+test("V6 topic scope uses the accepted Traditional Chinese reading translation", () => {
+  const meaningEn = "Applies to assessments in this course.";
+  const meaningZh = "适用于本课程的考核。";
+  const acceptedScope = "適用於本課程的評核。";
+  const school = displayPair(meaningEn, acceptedScope);
+  school.locale = "zh-Hant";
+  const shared = bundle("_shared");
+  shared.locale = "zh-Hant";
+  const input = {
+    studentActions: {
+      topics: {
+        coursework: { meaningEn, meaningZh },
+        exams: { meaningEn: "Applies to this exam.", meaningZh: "适用于本次考试。" },
+      },
+    },
+  };
+
+  const view = readingDisplayView(input, { state: "ready", revision: "synthetic", shared, school }, "zh-Hant");
+  assert.equal(view.studentActions.topics.coursework.meaningZh, acceptedScope);
+  assert.equal(view.studentActions.topics.exams.meaningZh, input.studentActions.topics.exams.meaningZh);
+  assert.equal(input.studentActions.topics.coursework.meaningZh, meaningZh);
+});
+test("readingDisplayView preserves structural topic key and claimType even when accepted translations collide with them", () => {
+  const value = bundle("university-of-bristol");
+  value.locale = "zh";
+  const pairs: Array<[string, string]> = [
+    ["coursework", "课程作业"],
+    ["research", "研究"],
+    ["Coursework", "课程作业"],
+    ["Research claim summary.", "研究主张摘要。"]
+  ];
+  value.requiredSourceHashes = pairs.map(([source]) => sha(source));
+  value.strings = Object.fromEntries(pairs.map(([source, translation]) => [sha(source), { source, sourceSha256: sha(source), translation }]));
+  const input = {
+    topics: [{
+      key: "coursework",
+      title: "Coursework",
+      status: "restricted",
+      summary: "coursework",
+      summaryLanguage: "en"
+    }],
+    claims: [{
+      id: "claim-bristol-research-001",
+      claimType: "research",
+      claimText: "Research claim summary.",
+      reviewState: "agent_reviewed",
+      lastCheckedAt: "2026-10-28",
+      evidence: [{
+        id: "ev-bristol-research-001",
+        evidenceSnippet: "Original research quotation.",
+        sourceUrl: "https://example.edu/research",
+        sourceSnapshotHash: "f".repeat(64)
+      }]
+    }] as unknown as PolicyClaim[]
+  };
+  const before = JSON.stringify(input);
+  const view = readingDisplayView(input, { state: "ready", revision: "synthetic", shared: bundle("_shared"), school: value }, "zh");
+  assert.equal(JSON.stringify(input), before);
+  assert.equal(view.topics[0].key, "coursework");
+  assert.equal(view.topics[0].status, "restricted");
+  assert.equal(view.topics[0].title, "课程作业");
+  assert.equal(view.topics[0].summary, "课程作业");
+  assert.equal(view.topics[0].summaryLanguage, "zh");
+  assert.equal(view.claims[0].id, "claim-bristol-research-001");
+  assert.equal(view.claims[0].claimType, "research");
+  assert.equal(view.claims[0].claimText, "研究主张摘要。");
+  assert.equal(view.claims[0].reviewState, "agent_reviewed");
+  assert.equal(view.claims[0].lastCheckedAt, "2026-10-28");
+  assert.deepEqual(view.claims[0].evidence, input.claims[0].evidence);
+  const groups = groupReviewedClaimsByClaimType(view.claims);
+  assert.deepEqual(groups.map(group => group.key), ["research"]);
+  assert.deepEqual(groups[0].claims.map(claim => claim.id), ["claim-bristol-research-001"]);
 });

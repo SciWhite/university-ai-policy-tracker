@@ -6,7 +6,7 @@
  * needs, under an independent review receipt that the loader machine-checks
  * (`checkReadingTranslationDelta` in apps/web/lib/reading-translations.ts).
  *
- *   plan     --candidate <finalize dir> --out <plan.json> [--package <dir> --pointer <file>]
+ *   plan     --candidate <finalize dir> --out <plan.json> [--package <dir> --pointer <file>] [--targets <file>]
  *            Uses the production display inventory on the candidate tree; lists
  *            per locale the strings to translate, reusable accepted pairs and
  *            new field uses of unchanged strings.
@@ -92,7 +92,7 @@ async function requiredStrings(slug: string) {
   return { basis, strings, claimIds: summary.claims.map(claim => claim.id!).filter(Boolean), sourceScopeComplete: inventory.sourceScopeComplete };
 }
 
-export async function planRecordDeltas(options: { finalized: string; out: string; packageDir?: string; pointer?: string }) {
+export async function planRecordDeltas(options: { finalized: string; out: string; packageDir?: string; pointer?: string; targets?: string }) {
   const finalized = path.resolve(options.finalized);
   const report = readJson(path.join(finalized, "finalize-report.json"));
   const source = report.source as { root: string; contentRoot?: string; contentId?: string };
@@ -106,6 +106,14 @@ export async function planRecordDeltas(options: { finalized: string; out: string
   } else return fail("Pass --package <reading package dir> (no content release source)");
   const pkg = openPackage(ref);
   const slugs = Object.keys(readJson(path.join(finalized, "claim-decisions.json")).schools);
+  const targets = options.targets ? readJson(options.targets) as Record<string, ReadingLocale[]> : undefined;
+  if (targets) {
+    for (const [slug, locales] of Object.entries(targets)) {
+      if (!slugs.includes(slug) || !Array.isArray(locales) || !locales.length || locales.some(locale => locale === "en" || !pkg.selection.shared[locale])) {
+        fail(`${slug}: bad correction target locales ${JSON.stringify(locales)}`);
+      }
+    }
+  }
   const tree = MergedTree.create(source.root, path.join(finalized, `.plan-tree-${process.pid}`), path.join(finalized, "overlay"));
   try {
     tree.select();
@@ -128,7 +136,8 @@ export async function planRecordDeltas(options: { finalized: string; out: string
     for (const slug of slugs) {
       // Corpus locales and locales served only through record deltas (empty basis or added later).
       const deltaLocales = (pkg.selection.supplemental?.recordDeltas ?? []).flatMap(delta => Object.keys(delta?.schools?.[slug]?.locales ?? {}));
-      const locales = [...new Set([...Object.keys(pkg.selection.schools[slug] ?? {}), ...deltaLocales])].filter(locale => locale !== "en") as ReadingLocale[];
+      const locales = [...new Set(targets ? targets[slug] ?? [] : [...Object.keys(pkg.selection.schools[slug] ?? {}), ...deltaLocales])]
+        .filter(locale => locale !== "en") as ReadingLocale[];
       if (!locales.length) continue;
       const need = await requiredStrings(slug);
       const school: Json = { record: need.basis, parent: undefined, protectedClaimIds: need.claimIds, sourceScopeComplete: need.sourceScopeComplete,
@@ -212,7 +221,10 @@ export async function planDisplayDeltas(options: { contentRoot: string; contentI
         } else if (pool(locale).has(key)) row.reused[key] = pool(locale).get(key);
         else { row.missing.push(key); ((plan.requests[locale] ??= {}) as Record<string, string>)[key] = need.strings.get(key)!.source; }
       }
-      if (row.missing.length || Object.keys(row.reused).length || Object.keys(row.fieldUseAdditions).length) school.locales[locale] = row;
+      // A changed record needs a delta even with no new strings: it moves the locale's basis onto the record (a correction
+      // whose display text kept every accepted string, e.g. re-extracted evidence), else the page falls back to English.
+      const basisMoves = start.recordSha256 !== need.basis.recordSha256 || start.originalEvidenceSha256 !== need.basis.originalEvidenceSha256;
+      if (basisMoves || row.missing.length || Object.keys(row.reused).length || Object.keys(row.fieldUseAdditions).length) school.locales[locale] = row;
     }
     if (Object.keys(school.locales).length) plan.schools[slug] = school;
   }

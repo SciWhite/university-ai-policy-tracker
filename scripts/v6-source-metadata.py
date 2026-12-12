@@ -32,6 +32,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.parse
 from html.parser import HTMLParser
 
@@ -40,12 +41,21 @@ PROMPTS = HERE / "v6-source-metadata"
 UA = "Mozilla/5.0 (compatible; UAPT-source-metadata/1.0; +https://eduaipolicy.org)"
 CHALLENGE = re.compile(r"just a moment|cf-chl|cf_chl|attention required|incapsula|request unsuccessful|captcha|are you a robot|"
                        r"verify you are human|enable javascript and cookies to continue|bot protection|ddos protection", re.I)
+SERVICE_DESK_BOOTSTRAP = re.compile(r'^Jira Service Management\s*\{\s*"xsrfToken"\s*:', re.I)
 MAX_TEXT = 120_000
 DATE_KINDS = ["effective", "approved", "adopted", "issued_or_published", "revised", "reviewed", "last_updated_page", "next_review"]
 DISPLAY_ORDER = ["effective", "approved", "adopted", "issued_or_published", "revised", "reviewed", "last_updated_page"]
 LATER = ("revised", "reviewed", "last_updated_page")
 ACADEMIC = re.compile(r"\b(19|20)\d\d\s*[/–-]\s*\d\d\b|\b(fall|spring|summer|winter|autumn|semester|term|trimester|AY)\b", re.I)
 BOILERPLATE_ISSUER = re.compile(r"^(authori[sz]ed by:?\s*)?(the\s+)?(executive\s+)?director,?\s*(of\s+)?(marketing|web|communications)\s*$", re.I)
+JAPANESE_ERA_DATES = {
+    "平成": (datetime.date(1989, 1, 8), datetime.date(2019, 4, 30)),
+    "令和": (datetime.date(2019, 5, 1), None),
+}
+JAPANESE_DATE = re.compile(r"(平成|令和)\s*(元|[0-9]{1,2})\s*年\s*([0-9]{1,2})\s*月\s*([0-9]{1,2})\s*日")
+TAIWAN_MEETING_DATE = re.compile(r"(?m)^\s*([1-9][0-9]{1,2})\.([0-9]{1,2})\.([0-9]{1,2})[ \t]+"
+                                 r"([1-9][0-9]{1,2})\s*學年度第\s*[0-9]+\s*次[^\r\n]*通過")
+TAIWAN_PUBLICATION_DATE = re.compile(r"(?m)^\s*([1-9][0-9]{1,2})\.([0-9]{1,2})\.([0-9]{1,2})\s*發布")
 
 
 def norm(text: str | None) -> str:
@@ -174,7 +184,12 @@ def cmd_fetch(a) -> None:
                 detail = f"HTTP {status}" if status else f"network error: {r.stderr.strip()[:160]}"
             else:
                 text, kind = text_of(raw)
-                if CHALLENGE.search(text[:4000]) and len(text) < 3000:
+                final_path = urllib.parse.urlsplit(final).path.rstrip("/").lower()
+                if kind == "html" and SERVICE_DESK_BOOTSTRAP.match(text):
+                    detail = "service desk bootstrap page without the document body"
+                elif kind == "html" and final_path.endswith("/404") and re.match(r"^404\b", text):
+                    detail = "error page returned with HTTP 200"
+                elif CHALLENGE.search(text[:4000]) and len(text) < 3000:
                     detail = "bot challenge page; not bypassed"
                 elif len(text) < 200:
                     detail = "empty page or script-only shell (needs a rendered capture)"
@@ -232,6 +247,38 @@ def cmd_batch(a) -> None:
 
 
 # ---------------------------------------------------------------- quote gate
+def date_supported_by_quote(value: str, quote: str, kind: str) -> bool:
+    if value[:4] in quote:
+        return True
+    normalized = unicodedata.normalize("NFKC", quote)
+    for era, year, month, day in JAPANESE_DATE.findall(normalized):
+        start, end = JAPANESE_ERA_DATES[era]
+        era_year = 1 if year == "元" else int(year)
+        if not era_year:
+            continue
+        try:
+            stated = datetime.date(start.year + era_year - 1, int(month), int(day))
+        except ValueError:
+            continue
+        if start <= stated and (end is None or stated <= end) and stated.isoformat().startswith(value):
+            return True
+    if kind == "issued_or_published":
+        roc_dates = TAIWAN_PUBLICATION_DATE.findall(normalized)
+    elif kind in ("adopted", "approved", "revised"):
+        roc_dates = [(year, month, day) for year, month, day, academic_year in TAIWAN_MEETING_DATE.findall(normalized)
+                     if int(academic_year) in (int(year) - 1, int(year))]
+    else:
+        roc_dates = []
+    for year, month, day in roc_dates:
+        try:
+            stated = datetime.date(1911 + int(year), int(month), int(day))
+        except ValueError:
+            continue
+        if stated.isoformat().startswith(value):
+            return True
+    return False
+
+
 def gate(rec: dict | None, text: str, stats: collections.Counter) -> dict | None:
     """Keep only values whose quote is a verbatim substring of the text; dates must also carry their year in the quote."""
     if not rec:
@@ -253,7 +300,7 @@ def gate(rec: dict | None, text: str, stats: collections.Counter) -> dict | None
         value = d.get("value", "")
         shape = re.fullmatch(r"\d{4}(-\d\d){0,2}", value) and d.get("kind") in DATE_KINDS and \
             len(value.split("-")) == {"year": 1, "month": 2, "day": 3}.get(d.get("precision"), 0)
-        if shape and ok(d.get("quote")) and value[:4] in (d.get("quote") or ""):
+        if shape and ok(d.get("quote")) and date_supported_by_quote(value, d["quote"], d["kind"]):
             out["dates"].append({k: d[k] for k in ("kind", "value", "precision", "quote")})
         else:
             stats["dropped_date"] += 1

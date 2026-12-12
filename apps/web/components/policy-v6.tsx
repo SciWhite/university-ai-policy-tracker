@@ -595,10 +595,15 @@ export function PolicyV6Actions() {
   );
 }
 
-export function PolicyV6Intro() {
+export function PolicyV6Intro({
+  hasSubmissionGuide,
+}: {
+  hasSubmissionGuide?: boolean;
+} = {}) {
   const lab = useLab();
   if (!lab) return null;
   const { ui, data } = lab;
+  const showSubmissionGuide = hasSubmissionGuide ?? Boolean(data.studentActionsPilot);
   const displayLanguage = data.readingLocale ?? data.locale;
   const displayText = (value: string) => lab.sharedUiText[value] ?? value;
   const current = data.schools.find((s) => s.slug === data.currentSlug);
@@ -644,7 +649,7 @@ export function PolicyV6Intro() {
       </div>
       <div className={v6Classes.introFoot}>
         <a lang={displayLanguage} href={UNIVERSITY_POLICY_PLUGIN_URL} target="_blank" rel="noopener noreferrer">{displayText(pluginPromotionCopy(data.locale).cta)} ↗</a>
-        <a className="v6-compact-check-entry" lang={displayLanguage} href="#v6-submission-guide"><strong>{ui.checklist}</strong><span>{displayText("Advice and precautions")}</span><span aria-hidden="true">↓</span></a>
+        {showSubmissionGuide ? <a className="v6-compact-check-entry" lang={displayLanguage} href="#v6-submission-guide"><strong>{ui.checklist}</strong><span>{displayText("Advice and precautions")}</span><span aria-hidden="true">↓</span></a> : null}
         <a
           href="#record-changes"
         >

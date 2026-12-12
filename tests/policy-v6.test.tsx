@@ -266,7 +266,8 @@ test("V6 restores scoped artwork only against the accepted current basis", async
 
 test("V6 status color distinguishes prohibition, conditions and permission", () => {
   assert.equal(policyV6StatusTone("blocked"), "prohibited");
-  assert.equal(policyV6StatusTone("allowed"), "allowed");
+  for (const status of ["allowed", "recommended"])
+    assert.equal(policyV6StatusTone(status), "allowed");
   for (const status of [
     "restricted",
     "conditionally_allowed",
@@ -274,5 +275,11 @@ test("V6 status color distinguishes prohibition, conditions and permission", () 
     "unclear",
   ])
     assert.equal(policyV6StatusTone(status), "caution");
-  assert.equal(policyV6StatusTone("not_found"), "neutral");
+  for (const status of [
+    "not_found",
+    "not_mentioned",
+    "insufficient_public_evidence",
+    "unavailable",
+  ])
+    assert.equal(policyV6StatusTone(status), "neutral");
 });

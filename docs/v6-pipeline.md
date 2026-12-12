@@ -189,6 +189,26 @@ pnpm v6:openclaw-enroll --workspace <ws> status     # local receipt only
   (`~/Documents/OpenClaw/docs/UAPT_DEDICATED_MONITOR_20261025.md`, `AGENTS.md`). The enrollment never
   approves a policy, a package or a publication (`publicationApproved` stays false).
 
+### 2.5 Post-release local workspace cleanup (since 2026-12-11)
+
+Full-site validation copies (`prepared-*` ~490 MB each, `finalized-local/overlay` ~3.5–4.3 GB,
+`runtime/releases` ~4.5–5.6 GB, `rejected-*` ~5+ GB) — not raw `captures/` — caused ~330 GB of local
+SSD accumulation by 2026-12-11 (`docs/release-storage-policy.md`).
+
+- Build corrections against the verified parent in the shared local
+  content store. The finalized overlay carries new objects and updated registries.
+  The gates read inherited and new objects together.
+- **Between retry rounds:** once failure logs and receipts are saved, remove superseded `prepared-*` /
+  `rejected-*` / old `release-candidate*` full-site copies before building the next candidate.
+- **After S8 `remote complete` + public readback (and S8b if applicable):** keep lightweight receipts,
+  logs, `batch.json`, `RESULT.md`, reviews, manifests and `captures/`. Check retained
+  manifest references and active writers, then remove the exact regenerable
+  candidate paths on the allowlist. If needed, add write permission to those
+  specific directories and keep shared hard-linked files read-only.
+- **After branch merge:** remove the batch `git worktree` and periodically run `pnpm store prune`.
+- **Never delete:** `.local/policy-inventory/`, `.local/secrets/`, `.local/university-marks`
+  provenance folders, `bundles-current.json`, `RESTORE.command` dirs, or any active batch directory.
+
 ## 3. Gates
 
 Each gate writes `gates/<name>.json` with `status`, per-school counts, failures,
@@ -247,3 +267,4 @@ while the 33 reading locales come from the translation pipeline
 - Wait on host jobs with `pgrep -f` (`content-release.py remote` waits on the exact PID).
 - Drive S1 stage by stage, or launch a capture with `nohup`/`&` and poll it (`v6:run`, §2.1).
 - Copy `openclaw-enrollment/` scripts into the workspace or edit their constants (`v6:openclaw-enroll`, §2.4).
+- Leave multi-GB full-site `runtime/releases`, `finalized-local/overlay`, `prepared-*` / `rejected-*` trees or merged `git worktree`s behind on the operator SSD after release (`§2.5`).

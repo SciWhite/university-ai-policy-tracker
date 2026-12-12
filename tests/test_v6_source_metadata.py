@@ -1,4 +1,5 @@
 """Offline tests for scripts/v6-source-metadata.py: quote gate, merge, finalize, publish (no network, no model)."""
+from argparse import Namespace
 import importlib.util
 import json
 import pathlib
@@ -6,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "v6-source-metadata.py"
@@ -60,6 +62,25 @@ class Pipeline(unittest.TestCase):
                                    {"kind": "effective", "value": "2025-01", "precision": "day", "quote": "Effective from 1 January 2025"}]), TEXT, stats)
         self.assertIsNone(out["issuer"])  # quote not in the text
         self.assertEqual(out["dates"], [])  # year not in quote; precision does not match value
+
+    def test_fetch_rejects_soft_404_before_extraction(self):
+        capture = self.run / "fetch"
+        capture.mkdir()
+        target = {"url": "https://example.edu/policy.doc", "slug": "example-university"}
+        (capture / "targets.json").write_text(json.dumps({"targets": [target]}))
+
+        def fetch(command, **kwargs):
+            body = pathlib.Path(command[command.index("-o") + 1])
+            body.write_bytes(b"<title>404</title><h1>Page not found.</h1><p>" + b"Navigation " * 30 + b"</p>")
+            return subprocess.CompletedProcess(command, 0, "200 https://example.edu/404", "")
+
+        with patch.object(v6sm.subprocess, "run", side_effect=fetch):
+            v6sm.cmd_fetch(Namespace(run=str(capture), monitor_export=None, delay=0))
+
+        result = json.loads((capture / "docs.json").read_text())
+        self.assertEqual(result["docs"], [])
+        self.assertEqual(result["failed"][0]["detail"], "error page returned with HTTP 200")
+        self.assertEqual(list((capture / "objects").iterdir()), [])
 
     def test_merge_finalize_publish(self):
         for side in ("A", "B"):

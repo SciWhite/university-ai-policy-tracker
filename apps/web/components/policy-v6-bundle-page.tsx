@@ -3,7 +3,7 @@ import { bindPolicyV6ReadingEvidence } from "@/lib/policy-v6-reading-evidence";
 import { policyV6ClientData } from "@/lib/policy-v6-client-data";
 import {currentReferenceClaims} from "@/lib/policy-v6-claim-disposition";
 import {PolicyV6PublicClaimDisposition} from "./policy-v6-public-claim-disposition";
-import {PolicyV6PublicClaimGuide} from "./policy-v6-public-claim-guide";
+import {PolicyV6PublicClaimGuide,hasPolicyV6PublicClaimGuide} from "./policy-v6-public-claim-guide";
 import {PolicyV6PublicToolContext} from "./policy-v6-public-tool-context";
 import {PolicyV6BundlePageLegacy} from "./policy-v6-bundle-page-legacy";
 import {PolicyV6PrivateContext} from "./policy-v6-private-context";
@@ -47,15 +47,17 @@ export function PolicyV6BundlePage({ university, data, view, locale, relatedUniv
   const scopedTools = view.tools.filter((tool) => scopedNames.has(tool.rawToolName));
   const unscopedTools = view.tools.filter((tool) => !scopedNames.has(tool.rawToolName));
   const onlyScopedTools = scopedTools.length > 0 && unscopedTools.length === 0;
+  const usePublicClaimGuide = !view.studentActions && Boolean(view.publicReferenceGuide || view.localReferenceGuide);
+  const hasSubmissionGuide = usePublicClaimGuide ? hasPolicyV6PublicClaimGuide(view) : Boolean(data.studentActionsPilot);
   const scopeNote = locale === "zh" ? "以下工具限特定对象、账户、模式或用途；不代表全体学生获得使用许可，也不代表考核许可。请核对每项获取条件。" : "These tools have audience, account, mode or purpose limits; access is not established for all students and does not grant assessment permission. Check each access condition.";
   return <main className="page-shell page-shell--wide policy-reference" data-policy-layout="v6" data-ui-experience="compact-evidence" data-v6-basis={view.school.fingerprint}>
     <PolicyV6Provider data={policyV6ClientData(data)} sharedUiText={sharedUiText}><PolicyReferenceLayout changes enabled uiLab studentActions={Boolean(data.studentActionsPilot)} locale={locale} tools sharedUiText={sharedUiText}>
       <EntityHeader leading={<UniversityHomepageMark slug={university.slug} name={university.name} locale={locale} />} title={<span data-i18n="preserve">{getPolicyV6UniversityTitle(university.slug, university.name)}</span>}
         eyebrow={<PolicyV6HeaderLocation region={university.region} country={university.country} checkedAt={view.school.checkedAt} locale={locale} sharedUiText={sharedUiText} />}
         actions={<div id="v6-header-actions"><PolicyV6Actions /></div>} />
-      <PolicyV6Intro />
+      <PolicyV6Intro hasSubmissionGuide={hasSubmissionGuide} />
       <PolicyV6RecordTopics data={data} sharedUiText={sharedUiText} />
-      {!view.studentActions && (view.publicReferenceGuide || view.localReferenceGuide) ? <PolicyV6PublicClaimGuide view={view} locale={locale} sharedUiText={sharedUiText} /> : <PolicyV6BeforeTools />}
+      {usePublicClaimGuide ? <PolicyV6PublicClaimGuide view={view} locale={locale} sharedUiText={sharedUiText} /> : <PolicyV6BeforeTools />}
       {view.toolDisplayMode === "historical_discovery" ? <PolicyV6PublicToolContext view={view} locale={locale} /> : <UniversityAiTools displayCopy={locale === "zh" ? view.toolDisplayCopy?.zh : undefined} draftPreview={!view.publication} records={onlyScopedTools ? scopedTools : unscopedTools} locale={locale} uiLab sharedUiText={sharedUiText} scopeNote={onlyScopedTools ? scopeNote : undefined} scopedTools={!onlyScopedTools && scopedTools.length ? <>
         <p>{locale === "zh" ? "以下工具限特定对象、模式或用途；不代表全体学生获得使用许可。" : "These tools have audience, mode or purpose limits; access is not established for all students."}</p>
         <UniversityAiTools displayCopy={locale === "zh" ? view.toolDisplayCopy?.zh : undefined} draftPreview={!view.publication} records={scopedTools} locale={locale} uiLab sharedUiText={sharedUiText} standalone sectionId="university-ai-tools-scoped" />
@@ -80,7 +82,7 @@ export function PolicyV6BundlePage({ university, data, view, locale, relatedUniv
         <ul>{view.auditCoverage?.excludedClaims?.map((claim) => <li key={claim.id} data-i18n="preserve">{claim.id} — {claim.auditStatus}</li>)}</ul>
         <a href={`/api/public/v1/universities/${university.slug}.json`}>{locale === "zh" ? "当前已审核 JSON" : "Current reviewed JSON"}</a>
       </details></section>
-      {!view.studentActions && (view.publicReferenceGuide || view.localReferenceGuide) ? <PolicyV6PublicClaimGuide view={view} locale={locale} sharedUiText={sharedUiText} faq /> : <PolicyV6Faq />}
+      {usePublicClaimGuide ? <PolicyV6PublicClaimGuide view={view} locale={locale} sharedUiText={sharedUiText} faq /> : <PolicyV6Faq />}
     </PolicyReferenceLayout></PolicyV6Provider>
   </main>;
 }

@@ -56,7 +56,8 @@ files["runtime_content"] = receipt("runtime_content", ["contentHashMatched", "da
 files["pages"] = receipt("pages", ["affectedLocalesReadBack", "unchangedControlsReadBack"],
     scopeLimitations=RELEASE.get("pagesScope") or ["Every school in scope was read in en and zh; fr, es and de were read for four schools each; other reading locales carry the same component and were not read individually."])
 files["sitemap"] = receipt("sitemap", ["affectedUrlsValidated", "indexabilityValidated"],
-    note="No URL is added or removed; the sitemap is read back with status 200.")
+    # A release that adds or removes indexed language pages (index-locales) states that in batch.json release.sitemapNote.
+    note=RELEASE.get("sitemapNote") or "No URL is added or removed; the sitemap is read back with status 200.")
 surfaces = {k: {"status": "updated", "evidence": [ref(v)]} for k, v in files.items()}
 nr = lambda r: {"status": "not_required_with_reason", "reason": r}
 surfaces.update({k: nr(v) for k, v in {
