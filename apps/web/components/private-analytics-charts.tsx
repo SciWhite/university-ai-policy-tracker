@@ -93,12 +93,22 @@ export function DashboardLineChart({
             />
           ))}
           {visibleSeries.map((item) => (
-            <path
-              className={item.dashed ? "is-dashed" : undefined}
-              d={buildLinePath(item.values, 610, 168, 18, 28, max)}
-              key={item.key}
-              style={{ stroke: item.color }}
-            />
+            item.values.length === 1 ? (
+              <circle
+                cx={18}
+                cy={28 + 168 - (max ? item.values[0] / max * 168 : 0)}
+                key={item.key}
+                r={3}
+                style={{ fill: item.color }}
+              />
+            ) : (
+              <path
+                className={item.dashed ? "is-dashed" : undefined}
+                d={buildLinePath(item.values, 610, 168, 18, 28, max)}
+                key={item.key}
+                style={{ stroke: item.color }}
+              />
+            )
           ))}
           {activeIndex !== null ? (
             <line

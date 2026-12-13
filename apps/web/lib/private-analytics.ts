@@ -662,14 +662,15 @@ function getTopMapKey(counts: Map<string, number>): string | undefined {
   })[0]?.[0];
 }
 
-function formatAnalyticsDate(date: Date): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    day: "2-digit",
-    month: "2-digit",
-    timeZone: ANALYTICS_TIME_ZONE,
-    year: "numeric"
-  });
-  const parts = formatter.formatToParts(date);
+const analyticsDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: ANALYTICS_TIME_ZONE,
+  year: "numeric"
+});
+
+export function formatAnalyticsDate(date: Date): string {
+  const parts = analyticsDateFormatter.formatToParts(date);
   const year = parts.find((part) => part.type === "year")?.value ?? "0000";
   const month = parts.find((part) => part.type === "month")?.value ?? "00";
   const day = parts.find((part) => part.type === "day")?.value ?? "00";

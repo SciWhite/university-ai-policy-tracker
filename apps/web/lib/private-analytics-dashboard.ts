@@ -23,6 +23,7 @@ import {
 } from "@/lib/google-search-console";
 import {
   buildPrivateAnalyticsSummary,
+  formatAnalyticsDate as formatTorontoDate,
   getAnalyticsRowDeviceType,
   getAnalyticsRowLocale,
   getAnalyticsRowSourceCategory,
@@ -144,6 +145,7 @@ function loadDashboardOnce(key: string, query: AnalyticsDashboardQuery): Promise
   const load = loadAnalyticsDashboard(query)
     .then(value => {
       dashboardCache.delete(key);
+      if (value.meta.measurement.error) return value;
       dashboardCache.set(key, { at: Date.now(), value });
       while (dashboardCache.size > DASHBOARD_CACHE_ENTRIES) dashboardCache.delete(dashboardCache.keys().next().value!);
       return value;
@@ -156,9 +158,10 @@ function loadDashboardOnce(key: string, query: AnalyticsDashboardQuery): Promise
 async function loadAnalyticsDashboard(
   query: AnalyticsDashboardQuery
 ): Promise<AnalyticsDashboardResponse> {
-  const analyticsStoreAvailable = hasAnalyticsStore();
   const loadFrom = query.compare ? query.previousFrom : query.from;
+  // Keep the session lookback for QA attribution, but never page through later days.
   const since = dateAtUtcNoon(shiftDate(loadFrom, -1));
+  const until = new Date(Math.min(Date.now(), torontoMidnight(shiftDate(query.to, 1)).getTime()));
   const currentRollupPromise = getMirroredAnalyticsRollup({
     ...query.filters,
     from: query.from,
@@ -209,15 +212,10 @@ async function loadAnalyticsDashboard(
     previousRollupPromise
   ]);
   const rollupReady = Boolean(currentRollup && (!query.compare || previousRollup));
-  const botDiagnosticFrom = loadFrom > ANALYTICS_COLLECTOR_BASELINE
-    ? loadFrom
-    : ANALYTICS_COLLECTOR_BASELINE;
-  const botDiagnosticRowsPromise = rollupReady && query.to >= ANALYTICS_COLLECTOR_BASELINE
-    ? loadRows(dateAtUtcNoon(shiftDate(botDiagnosticFrom, -1)), { excludeBots: false })
-    : Promise.resolve({rows: [], complete: true, limit: null} as AnalyticsEventWindow);
-  const [primaryRows, botDiagnosticRows, [currentGsc, previousGsc], [currentBing, previousBing], bingAi, clarity, seoGeo] = await Promise.all([
-    loadRows(since, { excludeBots: rollupReady }),
-    botDiagnosticRowsPromise,
+  // One window for both visitor measurement and bot diagnostics. The default
+  // comparison covers 60 days and can exceed the generic 20,000-row limit.
+  const [primaryRows, [currentGsc, previousGsc], [currentBing, previousBing], bingAi, clarity, seoGeo] = await Promise.all([
+    loadRows(since, { until, maxRows: 80000 }),
     gscPromise,
     bingPromise,
     bingAiPromise,
@@ -226,9 +224,7 @@ async function loadAnalyticsDashboard(
   ]);
   // Suspected automation is judged on the whole loaded window, before date and dashboard filters can hide
   // part of a session or the newest-Chrome reference.
-  const allRows = markSuspectedAutomation(inheritSessionTrafficKinds(rollupReady
-    ? primaryRows.rows.concat(botDiagnosticRows.rows.filter(isBotAnalyticsRow))
-    : primaryRows.rows));
+  const allRows = markSuspectedAutomation(inheritSessionTrafficKinds(primaryRows.rows));
 
   const currentRangeRows = filterRowsByDate(allRows, query.from, query.to);
   const previousRangeRows = query.compare
@@ -267,11 +263,12 @@ async function loadAnalyticsDashboard(
   const bingPageMovers = buildBingMovers(currentBing.pageRows, previousBing.pageRows);
   const opportunities = buildQueryOpportunities(currentGsc);
   const comparison = buildComparisonEligibility(query, currentGsc, currentBing);
-  if (!primaryRows.complete || !botDiagnosticRows.complete) {
+  if (!primaryRows.complete) {
     const reason = {en: "Onsite event query is incomplete; comparison is unavailable.", zh: "站内事件查询未完整返回，暂不比较增减。"};
     comparison.onsite = {eligible: false, reason};
     comparison.sources = {eligible: false, reason};
   }
+  const analyticsStoreAvailable = !primaryRows.error;
   const insights = buildAnalyticsInsights({
     analyticsStoreAvailable,
     current,
@@ -324,7 +321,7 @@ async function loadAnalyticsDashboard(
       },
       measurement: {
         version: ANALYTICS_MEASUREMENT_VERSION,
-        complete: primaryRows.complete && botDiagnosticRows.complete,
+        complete: primaryRows.complete,
         rowLimit: primaryRows.limit,
         fetchedRows: primaryRows.rows.length,
         error: primaryRows.error,
@@ -368,8 +365,8 @@ export function buildAnalyticsInsights(input: {
       100,
       "站内数据不可用",
       "Onsite analytics unavailable",
-      "请检查 Supabase 或 DATABASE_URL 配置。",
-      "Check the Supabase or DATABASE_URL configuration."
+      "站内事件未能加载，请缩短日期范围或稍后重试。",
+      "Onsite events could not be loaded. Try a shorter date range or try again later."
     ));
   }
   if (!currentGsc.available) {
@@ -901,7 +898,7 @@ function makeInsight(
 
 async function loadRows(
   since: Date,
-  options: { excludeBots?: boolean }
+  options: { until: Date; maxRows: number }
 ): Promise<AnalyticsEventWindow> {
   if (!hasAnalyticsStore()) return {rows: [], complete: false, error: "not_configured", limit: null};
   try {
@@ -966,15 +963,10 @@ function getBucketLabel(date: string, grain: AnalyticsPeriod): string {
   return `Wk ${value.toISOString().slice(5, 10)}`;
 }
 
-function formatTorontoDate(date: Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    day: "2-digit",
-    month: "2-digit",
-    timeZone: ANALYTICS_TIME_ZONE,
-    year: "numeric"
-  }).formatToParts(date);
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "00";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+function torontoMidnight(day: string): Date {
+  // Toronto midnight is 04:00 UTC in daylight time and 05:00 UTC otherwise.
+  const easternDaylight = new Date(day + "T04:00:00Z");
+  return formatTorontoDate(easternDaylight) === day ? easternDaylight : new Date(day + "T05:00:00Z");
 }
 
 function shiftDate(value: string, days: number): string {

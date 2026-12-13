@@ -119,6 +119,48 @@ test("dashboard totals, conversion events and source shares use the same exclusi
   assert.equal(countryFiltered.onsite.current.quality.excludedTestEvents,2);
   globalThis.fetch=async()=>new Response("failed fixture",{status:503});
   const failed=await getAnalyticsDashboard(parseAnalyticsDashboardQuery(new URLSearchParams({from:"2026-10-19",to:"2026-10-25"})));
+  assert.equal(failed.meta.dataStatus.onsite,"unavailable");
+  assert.ok(failed.insights.some(item=>item.id==="onsite-unavailable"));
   assert.equal(failed.meta.measurement.complete,false);assert.equal(failed.meta.measurement.error,"event_window_unavailable");assert.equal(failed.meta.comparison.onsite.eligible,false);
  } finally {globalThis.fetch=original;for(const k of ["SUPABASE_URL","SUPABASE_ANON_KEY","SUPABASE_ANALYTICS_SECRET"]){if(saved[k]===undefined)delete process.env[k];else process.env[k]=saved[k];}}
+});
+
+test("dashboard pagination crosses 20k rows without deep offsets, preserving tied microseconds", async () => {
+  const { getAnalyticsDashboard, parseAnalyticsDashboardQuery } = await import("../apps/web/lib/private-analytics-dashboard");
+  const original = globalThis.fetch;
+  const saved = { ...process.env };
+  Object.assign(process.env, { SUPABASE_URL: "https://example.invalid", SUPABASE_ANON_KEY: "fixture", SUPABASE_ANALYTICS_SECRET: "fixture" });
+  const events = Array.from({ length: 21005 }, (_, i) => ({
+    id: String(i), event_name: "page_view", pathname: "/", source: "client",
+    created_at: "2026-11-01T01:30:00." + String(Math.floor(i / 7)).padStart(6, "0") + "Z"
+  }));
+  const seen = new Set<string>();
+  try {
+    globalThis.fetch = async (url, init) => {
+      if (String(url).endsWith("uapt_private_analytics_rollup")) return Response.json(null);
+      if (!String(url).endsWith("uapt_list_analytics_events_window")) return new Response(null, { status: 503 });
+      const { p_since, p_until, p_offset, p_limit } = JSON.parse(String(init?.body));
+      assert.equal(p_until, "2026-11-02T05:00:00.000Z");
+      assert.ok(p_offset <= 1007);
+      const page = events.filter(e => e.created_at >= p_since).slice(p_offset, p_offset + p_limit);
+      for (const row of page) {
+        assert.ok(!seen.has(row.id));
+        seen.add(row.id);
+      }
+      return Response.json(page);
+    };
+    const dashboard = await getAnalyticsDashboard(parseAnalyticsDashboardQuery(
+      new URLSearchParams({ from: "2026-10-31", to: "2026-11-01", compare: "none" })
+    ));
+    assert.equal(dashboard.meta.measurement.complete, true);
+    assert.equal(dashboard.meta.measurement.fetchedRows, events.length);
+    assert.equal(seen.size, events.length);
+    assert.equal(dashboard.onsite.current.summary.trend[0].pageViews, events.length);
+  } finally {
+    globalThis.fetch = original;
+    for (const key of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_ANALYTICS_SECRET"]) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
 });

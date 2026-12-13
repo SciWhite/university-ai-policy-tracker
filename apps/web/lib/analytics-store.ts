@@ -78,7 +78,13 @@ export interface AnalyticsEventWindow {
 export async function listMirroredAnalyticsEvents(since: Date, options: { excludeBots?: boolean; until?: Date } = {}): Promise<AnalyticsEventRow[]> {
   return (await listMirroredAnalyticsEventWindow(since, options)).rows;
 }
-export async function listMirroredAnalyticsEventWindow(since: Date, options: { excludeBots?: boolean; until?: Date } = {}): Promise<AnalyticsEventWindow> {
+interface WindowOptions {
+  excludeBots?: boolean;
+  until?: Date;
+  maxRows?: number;
+}
+
+export async function listMirroredAnalyticsEventWindow(since: Date, options: WindowOptions = {}): Promise<AnalyticsEventWindow> {
   if (hasSupabaseAnalyticsStore()) return listSupabaseAnalyticsEvents(since, options);
   if (!process.env.DATABASE_URL) return {rows: [], complete: false, error: "not_configured", limit: null};
   const rows = await listAnalyticsEvents(since);
@@ -188,36 +194,45 @@ async function callSupabaseRpc<T = unknown>(
 }
 
 const SUPABASE_ANALYTICS_PAGE_SIZE = 1000;
-const SUPABASE_ANALYTICS_PAGE_BATCH = 4;
-const SUPABASE_ANALYTICS_MAX_ROWS = 20000;
+const SUPABASE_ANALYTICS_PAGE_BATCH = 2;
+const SUPABASE_ANALYTICS_DEFAULT_ROWS = 20000;
 
 async function listSupabaseAnalyticsEvents(
   since: Date,
-  options: { excludeBots?: boolean; until?: Date }
+  options: WindowOptions
 ): Promise<AnalyticsEventWindow> {
+  const limit = options.maxRows ?? SUPABASE_ANALYTICS_DEFAULT_ROWS;
+  if (!Number.isSafeInteger(limit) || limit <= 0 || limit > 80000) throw new RangeError("Invalid analytics window limit");
   const rows: SupabaseAnalyticsEventRow[] = [];
   const windowOptions = {...options, until: options.until ?? new Date()};
   let complete = false;
 
-  for (
-    let offset = 0;
-    offset < SUPABASE_ANALYTICS_MAX_ROWS;
-    offset += SUPABASE_ANALYTICS_PAGE_SIZE * SUPABASE_ANALYTICS_PAGE_BATCH
-  ) {
-    const offsets = Array.from(
-      { length: SUPABASE_ANALYTICS_PAGE_BATCH },
-      (_, index) => offset + index * SUPABASE_ANALYTICS_PAGE_SIZE
-    ).filter((pageOffset) => pageOffset < SUPABASE_ANALYTICS_MAX_ROWS);
+  // The RPC orders by (created_at, id), with an inclusive lower bound.
+  // Advance that bound after each batch so PostgreSQL need not scan and discard
+  // every earlier event again. Preserve microseconds and skip only timestamp ties.
+  let cursor = since.toISOString();
+  let tied = 0;
+  while (rows.length < limit) {
     const pages = await Promise.all(
-      offsets.map((pageOffset) =>
-        listSupabaseAnalyticsEventsPage(since, pageOffset, windowOptions)
+      Array.from({length: SUPABASE_ANALYTICS_PAGE_BATCH}, (_, index) =>
+        listSupabaseAnalyticsEventsPage(cursor, tied + index * SUPABASE_ANALYTICS_PAGE_SIZE, windowOptions)
       )
     );
     for (const page of pages) rows.push(...page);
-    if (pages.some((page) => page.length < SUPABASE_ANALYTICS_PAGE_SIZE)) {complete = true; break;}
+    if (rows.length >= limit) {
+      rows.length = limit;
+      break;
+    }
+    if (pages.some(page => page.length < SUPABASE_ANALYTICS_PAGE_SIZE)) {
+      complete = true;
+      break;
+    }
+    cursor = rows[rows.length - 1].created_at;
+    tied = 1;
+    while (tied < rows.length && rows[rows.length - 1 - tied].created_at === cursor) tied++;
   }
 
-  return {complete, limit: SUPABASE_ANALYTICS_MAX_ROWS, rows: rows
+  return {complete, limit, rows: rows
     .map(mapSupabaseAnalyticsRow)
     .sort((left, right) => {
       const dateOrder =
@@ -228,7 +243,7 @@ async function listSupabaseAnalyticsEvents(
 }
 
 async function listSupabaseAnalyticsEventsPage(
-  since: Date,
+  since: string,
   offset: number,
   options: { excludeBots?: boolean; until: Date }
 ): Promise<SupabaseAnalyticsEventRow[]> {
@@ -239,7 +254,7 @@ async function listSupabaseAnalyticsEventsPage(
       p_limit: SUPABASE_ANALYTICS_PAGE_SIZE,
       p_offset: offset,
       p_secret: process.env.SUPABASE_ANALYTICS_SECRET,
-      p_since: since.toISOString(),
+      p_since: since,
       p_until: options.until.toISOString()
     }
   );

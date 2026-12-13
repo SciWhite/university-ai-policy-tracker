@@ -108,6 +108,8 @@ const copy = {
     noInsights: "No material opportunity or anomaly crossed the balanced threshold.",
     onsite: "Onsite",
     onsiteTrend: "Onsite growth trend",
+    trendIncomplete: "The event limit was reached. Select a shorter date range to see the trend.",
+    trendUnavailable: "Onsite events could not be loaded. Try a shorter date range or try again later.",
     opportunities: "Query opportunity matrix",
     pages: "Pages",
     pageViews: "Page views",
@@ -237,6 +239,8 @@ const copy = {
     noInsights: "没有机会或异常超过平衡模式阈值。",
     onsite: "站内",
     onsiteTrend: "站内增长趋势",
+    trendIncomplete: "事件数量已达上限，请缩短日期范围后查看趋势。",
+    trendUnavailable: "站内事件未能加载，请缩短日期范围或稍后重试。",
     opportunities: "查询机会矩阵",
     pages: "页面",
     pageViews: "浏览量",
@@ -603,16 +607,22 @@ export function PrivateAnalyticsDashboard({
 
       <section className="analytics-growth-grid">
         <DashboardPanel index="02" meta={t.onsite} title={t.onsiteTrend}>
-          <DashboardLineChart
-            emptyLabel={t.noData}
-            labels={current.summary.trend.map((row) => row.label)}
-            series={[
-              { color: "var(--analytics-onsite)", key: "visitors", label: t.visitors, values: current.summary.trend.map((row) => row.visitors) },
-              { color: "var(--analytics-search)", key: "sessions", label: t.sessions, values: current.summary.trend.map((row) => row.sessions) },
-              { color: "var(--analytics-ai)", key: "views", label: t.pageViews, values: current.summary.trend.map((row) => row.pageViews) },
-              ...(data.meta.comparison.onsite.eligible ? [{ color: "var(--color-text-muted)", dashed: true, key: "previous", label: t.previous, values: previous.summary.trend.map((row) => row.visitors) }] : [])
-            ]}
-          />
+          {data.meta.measurement?.complete === false ? (
+            <p className="analytics-empty" role="status">
+              {data.meta.measurement.error ? t.trendUnavailable : t.trendIncomplete}
+            </p>
+          ) : (
+            <DashboardLineChart
+              emptyLabel={t.noData}
+              labels={current.summary.trend.map((row) => row.label)}
+              series={[
+                { color: "var(--analytics-onsite)", key: "visitors", label: t.visitors, values: current.summary.trend.map((row) => row.visitors) },
+                { color: "var(--analytics-search)", key: "sessions", label: t.sessions, values: current.summary.trend.map((row) => row.sessions) },
+                { color: "var(--analytics-ai)", key: "views", label: t.pageViews, values: current.summary.trend.map((row) => row.pageViews) },
+                ...(data.meta.comparison.onsite.eligible ? [{ color: "var(--color-text-muted)", dashed: true, key: "previous", label: t.previous, values: previous.summary.trend.map((row) => row.visitors) }] : [])
+              ]}
+            />
+          )}
         </DashboardPanel>
         <DashboardPanel
           action={<MetricTabs metric={gscMetric} onChange={setGscMetric} />}
