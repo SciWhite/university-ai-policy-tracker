@@ -8,6 +8,7 @@ import { uiLocaleRedirectTarget } from "@/lib/content-locales";
 import { getSiteBaseUrl } from "@/lib/site-url";
 
 const PRIVATE_ANALYTICS_USERNAME = "uapt";
+const MIN_PASSWORD_LENGTH = 32;
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 // Unauthenticated callers choose the key (forwarded IP + username), so the
@@ -51,13 +52,16 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const token =
-    process.env.INTERNAL_ANALYTICS_PASSWORD?.trim() ??
-    process.env.INGESTION_TOKEN?.trim() ??
-    "";
+  const token = privateAnalyticsPassword();
 
-  if (!token && process.env.NODE_ENV !== "production") {
-    return NextResponse.next();
+  if (!token) {
+    // Without a configured password (or with one under 32 characters) the dashboard stays
+    // open only in local development; in production it fails closed.
+    if (process.env.NODE_ENV !== "production") return NextResponse.next();
+    return new NextResponse("Not Found", {
+      headers: { "Cache-Control": "no-store" },
+      status: 404
+    });
   }
 
   const auth = request.headers.get("authorization");
@@ -72,7 +76,7 @@ export function proxy(request: NextRequest) {
   if (
     !credentials ||
     credentials.username !== PRIVATE_ANALYTICS_USERNAME ||
-    credentials.password !== token
+    !constantTimeEqual(credentials.password, token)
   ) {
     recordFailedAttempt(failureKey);
     return unauthorizedResponse();
@@ -136,11 +140,32 @@ function lockedResponse(lockedUntil: number) {
   });
 }
 
+// The dashboard has its own password, never INGESTION_TOKEN. One shorter than
+// MIN_PASSWORD_LENGTH counts as unset (the same floor as the content refresh token),
+// so production fails closed instead of accepting a weak or empty password.
+function privateAnalyticsPassword(): string {
+  const password = process.env.INTERNAL_ANALYTICS_PASSWORD?.trim() ?? "";
+  return password.length >= MIN_PASSWORD_LENGTH ? password : "";
+}
+
+// Compares every character so the response time does not reveal how much of the
+// password matched. (No node:crypto here: the proxy may run outside the Node runtime.)
+function constantTimeEqual(supplied: string, expected: string): boolean {
+  const a = new TextEncoder().encode(supplied);
+  const b = new TextEncoder().encode(expected);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+
+// nginx sets X-Real-IP from $remote_addr (after set_real_ip_from), so callers cannot choose
+// it. The first X-Forwarded-For entry is whatever the client sent and is never trusted; the
+// last entry, appended by the nearest proxy, is the fallback when X-Real-IP is absent.
 function getFailureKey(request: NextRequest, username: string | undefined) {
   const forwardedFor = request.headers.get("x-forwarded-for");
   const clientIp =
-    forwardedFor?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
+    request.headers.get("x-real-ip")?.trim() ||
+    forwardedFor?.split(",").at(-1)?.trim() ||
     "unknown";
 
   return `${clientIp}:${username || "unknown"}`;
