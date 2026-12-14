@@ -48,6 +48,55 @@ test("private analytics failure tracking stays bounded under many client keys", 
   }
 });
 
+test("private analytics never accepts an empty password in production", () => {
+  const keys = ["NODE_ENV", "INTERNAL_ANALYTICS_PASSWORD", "INGESTION_TOKEN"] as const;
+  const before = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const basic = (password: string) => ({ authorization: `Basic ${btoa(`uapt:${password}`)}`, "x-real-ip": "203.0.113.9" });
+  const status = (path: string, headers?: Record<string, string>) => proxy(new NextRequest(`http://localhost${path}`, { headers }))?.status;
+  try {
+    process.env.NODE_ENV = "production";
+    // Neither variable set, or both blank: the dashboard and its API fail closed.
+    for (const [password, ingestion] of [[undefined, undefined], ["", undefined], ["   ", ""], ["", "  "]] as const) {
+      password === undefined ? delete process.env.INTERNAL_ANALYTICS_PASSWORD : process.env.INTERNAL_ANALYTICS_PASSWORD = password;
+      ingestion === undefined ? delete process.env.INGESTION_TOKEN : process.env.INGESTION_TOKEN = ingestion;
+      assert.equal(status("/internal/analytics", basic("")), 404);
+      assert.equal(status("/api/internal/analytics/dashboard", basic("")), 404);
+    }
+    // A blank INTERNAL_ANALYTICS_PASSWORD falls through to INGESTION_TOKEN rather than to "".
+    process.env.INTERNAL_ANALYTICS_PASSWORD = " ";
+    process.env.INGESTION_TOKEN = "test-only-ingestion";
+    assert.equal(status("/internal/analytics", basic("")), 401);
+    assert.equal(proxy(new NextRequest("http://localhost/internal/analytics", { headers: basic("test-only-ingestion") }))?.headers.get("x-middleware-next"), "1");
+    process.env.INTERNAL_ANALYTICS_PASSWORD = "test-only-secret";
+    assert.equal(status("/internal/analytics", basic("test-only-secret-x")), 401);
+    assert.equal(proxy(new NextRequest("http://localhost/internal/analytics", { headers: basic("test-only-secret") }))?.headers.get("x-middleware-next"), "1");
+  } finally {
+    for (const key of keys) before[key] === undefined ? delete process.env[key] : process.env[key] = before[key];
+  }
+});
+
+test("private analytics lockout ignores a client-chosen X-Forwarded-For", () => {
+  const keys = ["NODE_ENV", "INTERNAL_ANALYTICS_PASSWORD", "INGESTION_TOKEN"] as const;
+  const before = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  // nginx sets X-Real-IP to the real address and appends it to X-Forwarded-For.
+  const attempt = (spoofed: string) => proxy(new NextRequest("http://localhost/internal/analytics", {
+    headers: { "x-forwarded-for": `${spoofed}, 192.0.2.44`, "x-real-ip": "192.0.2.44" }
+  }))?.status;
+  try {
+    process.env.NODE_ENV = "production";
+    process.env.INTERNAL_ANALYTICS_PASSWORD = "test-only-secret";
+    delete process.env.INGESTION_TOKEN;
+    for (let i = 0; i < 5; i++) assert.equal(attempt(`198.18.0.${i}`), 401);
+    // Rotating the forged first entry does not reset the real address's count.
+    assert.equal(attempt("198.18.0.99"), 429);
+    // Forging another address does not lock that address out.
+    const operator = proxy(new NextRequest("http://localhost/internal/analytics", { headers: { "x-real-ip": "198.18.0.1" } }))?.status;
+    assert.equal(operator, 401);
+  } finally {
+    for (const key of keys) before[key] === undefined ? delete process.env[key] : process.env[key] = before[key];
+  }
+});
+
 test("navigation carries the exact reading locale and Hant uses English legacy UI fallback", () => {
   for (const locale of READING_LOCALES) {
     const selected = getReadingLocaleFromPathname(`/${locale}/universities/ucl`);
