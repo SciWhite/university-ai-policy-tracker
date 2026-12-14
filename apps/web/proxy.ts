@@ -8,6 +8,7 @@ import { uiLocaleRedirectTarget } from "@/lib/content-locales";
 import { getSiteBaseUrl } from "@/lib/site-url";
 
 const PRIVATE_ANALYTICS_USERNAME = "uapt";
+const MIN_PASSWORD_LENGTH = 32;
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 // Unauthenticated callers choose the key (forwarded IP + username), so the
@@ -54,8 +55,8 @@ export function proxy(request: NextRequest) {
   const token = privateAnalyticsPassword();
 
   if (!token) {
-    // Without a configured password the dashboard stays open only in local development;
-    // in production it fails closed, so an empty password can never be accepted.
+    // Without a configured password (or with one under 32 characters) the dashboard stays
+    // open only in local development; in production it fails closed.
     if (process.env.NODE_ENV !== "production") return NextResponse.next();
     return new NextResponse("Not Found", {
       headers: { "Cache-Control": "no-store" },
@@ -139,14 +140,12 @@ function lockedResponse(lockedUntil: number) {
   });
 }
 
-// The first non-empty value wins: an empty or whitespace-only INTERNAL_ANALYTICS_PASSWORD
-// falls through to INGESTION_TOKEN instead of becoming an empty password.
+// The dashboard has its own password, never INGESTION_TOKEN. One shorter than
+// MIN_PASSWORD_LENGTH counts as unset (the same floor as the content refresh token),
+// so production fails closed instead of accepting a weak or empty password.
 function privateAnalyticsPassword(): string {
-  for (const value of [process.env.INTERNAL_ANALYTICS_PASSWORD, process.env.INGESTION_TOKEN]) {
-    const trimmed = value?.trim();
-    if (trimmed) return trimmed;
-  }
-  return "";
+  const password = process.env.INTERNAL_ANALYTICS_PASSWORD?.trim() ?? "";
+  return password.length >= MIN_PASSWORD_LENGTH ? password : "";
 }
 
 // Compares every character so the response time does not reveal how much of the
