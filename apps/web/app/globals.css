@@ -1823,6 +1823,26 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+/* Hashes, IDs and locators: kept for citation and audit, folded away from ordinary reading. */
+.technical-details {
+  margin: 8px 0 0;
+}
+
+.technical-details > summary {
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--text-xs);
+}
+
+.technical-details[open] > summary {
+  margin-bottom: 6px;
+}
+
+.display-dates [data-date-missing="true"] dd,
+[data-date-missing="true"] {
+  color: var(--color-text-muted);
+}
+
 .tool-record-fields {
   display: grid;
   gap: 10px;

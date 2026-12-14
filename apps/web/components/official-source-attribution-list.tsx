@@ -3,6 +3,7 @@ import type { PublicEntitySummary } from "@uapt/shared";
 import type { SupportedLocale } from "@/lib/i18n";
 import { translatePolicyReferenceUi } from "@/lib/policy-reference-ui";
 import { formatSnapshotHash } from "@/lib/snapshot-hash";
+import { technicalDetailsLabel } from "@/lib/evidence-support";
 import { getSourceDomain } from "@/lib/analytics-events";
 
 export function OfficialSourceAttributionList({
@@ -47,13 +48,18 @@ export function OfficialSourceAttributionList({
                 </a>
               </dd>
             </div>
-            <div>
-              <dt>{t("Snapshot hash")}</dt>
-              <dd className="hash-value" title={source.snapshotHash}>
-                {formatSnapshotHash(source.snapshotHash)}
-              </dd>
-            </div>
           </dl>
+          <details className="technical-details" data-technical-details>
+            <summary>{technicalDetailsLabel(locale)}</summary>
+            <dl>
+              <div>
+                <dt>{t("Snapshot hash")}</dt>
+                <dd className="hash-value" title={source.snapshotHash}>
+                  {formatSnapshotHash(source.snapshotHash)}
+                </dd>
+              </div>
+            </dl>
+          </details>
         </article>
       ))}
     </div>

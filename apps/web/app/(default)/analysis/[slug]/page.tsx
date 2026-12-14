@@ -143,8 +143,8 @@ export default async function AnalysisRoutePage({ params }: AnalysisRouteProps) 
         <h1>{summary.spec.title}</h1>
         <p className="lead">
           {summary.spec.description} Each row is derived from the public
-          claim/evidence contract and keeps review state, confidence, evidence
-          count, source count, and public JSON visible.
+          claim/evidence contract and keeps review state, evidence count,
+          source count, and public JSON visible.
         </p>
         <div className="tag-row hero-meta">
           <MetaLabel label="Profiles">{summary.rows.length}</MetaLabel>
@@ -210,7 +210,6 @@ export default async function AnalysisRoutePage({ params }: AnalysisRouteProps) 
                 <th>Review</th>
                 <th>Evidence</th>
                 <th>Sources</th>
-                <th>Confidence</th>
                 <th>Links</th>
               </tr>
             </thead>
@@ -252,7 +251,6 @@ export default async function AnalysisRoutePage({ params }: AnalysisRouteProps) 
                   </td>
                   <td>{dimension.evidenceCount}</td>
                   <td>{dimension.sourceCount}</td>
-                  <td>{Math.round(dimension.confidence * 100)}%</td>
                   <td>
                     <div className="analysis-link-stack">
                       <Link

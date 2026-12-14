@@ -63,7 +63,7 @@ test("reading groups preserve quotations, distinct versions, separate dates, and
   }
   assert.equal((html.match(/class="policy-v6-readerSource"/g) ?? []).length, 2);
   assert(html.includes("Source retrieved: 2026-09-14"));
-  assert(html.includes("Claim checked: 2026-10-12"));
+  assert(html.includes("Last checked: 2026-10-12"));
   assert(html.includes("data-evidence-gap=\"true\""));
   assert.equal(JSON.stringify(topic), before);
 });

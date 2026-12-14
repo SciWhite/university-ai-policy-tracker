@@ -1,3 +1,5 @@
+import { displayDateLabel, formatDisplayDate } from "@/lib/display-dates";
+import { technicalDetailsLabel } from "@/lib/evidence-support";
 import React from "react";
 import {SchoolChangeHistoryPage} from "@/components/change-history-pages";
 import {changeHistoryMetadata} from "@/lib/change-history-view";
@@ -465,9 +467,6 @@ async function ReleaseOrEntityHistoryPage({
                   </div>
                   <div className="tag-row">
                     <StateLabel locale={locale} reviewState={claim.reviewState} />
-                    <MetaLabel label="Confidence">
-                      {Math.round(claim.confidence * 100)}%
-                    </MetaLabel>
                     <MetaLabel label="Evidence">{claim.evidenceCount}</MetaLabel>
                     {claim.sourceLanguages.length ? (
                       <MetaLabel label="Languages">
@@ -505,11 +504,16 @@ async function ReleaseOrEntityHistoryPage({
                         <a href={source.sourceUrl}>{source.sourceUrl}</a>
                       </dd>
                     </div>
-                    <div>
-                      <dt>Snapshot hash</dt>
-                      <dd className="hash-value">{source.snapshotHash}</dd>
-                    </div>
                   </dl>
+                  <details className="technical-details" data-technical-details>
+                    <summary>{technicalDetailsLabel(locale)}</summary>
+                    <dl className="source-attribution-row__meta">
+                      <div>
+                        <dt>Snapshot hash</dt>
+                        <dd className="hash-value">{source.snapshotHash}</dd>
+                      </div>
+                    </dl>
+                  </details>
                 </article>
               ))}
             </div>
@@ -738,6 +742,10 @@ function formatSourceFreshness(source: {
     return changesUi("Source Last-Modified {0}", locale, formatTimestamp(source.sourceLastModified, locale));
   }
 
-  const checkedAt = source.trackerCheckedAt ?? source.retrievedAt;
-  return checkedAt ? changesUi("Tracker checked at {0}", locale, formatTimestamp(checkedAt, locale)) : "";
+  // A retrieval date is not a check date: show each under its own label, never one for the other.
+  if (source.trackerCheckedAt) {
+    return changesUi("Tracker checked at {0}", locale, formatTimestamp(source.trackerCheckedAt, locale));
+  }
+  const fetched = formatDisplayDate(source.retrievedAt);
+  return fetched ? `${displayDateLabel("fetched", locale)} ${fetched}` : "";
 }

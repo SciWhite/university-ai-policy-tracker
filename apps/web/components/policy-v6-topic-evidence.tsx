@@ -4,9 +4,10 @@ import { PolicyBidiText } from "@/components/policy-bidi-text";
 import React from "react";
 import type { LabTopic } from "@/lib/policy-v6";
 import type { SupportedLocale } from "@/lib/i18n";
-import { policyV6RecordCopy } from "@/lib/policy-v6-record-copy";
 import { policyV6Copy } from "@/lib/policy-v6-copy";
 import { policyV6EvidenceLabel } from "@/lib/policy-v6-evidence-labels";
+import { checkDateMissingLabel, displayDateLabel, formatDisplayDate } from "@/lib/display-dates";
+import { technicalDetailsLabel } from "@/lib/evidence-support";
 
 type Claim = LabTopic["claims"][number];
 type Binding = { claim: Claim; evidence: Claim["evidence"][number]; index: number };
@@ -44,7 +45,6 @@ export function formatAcceptedReadingCount(template: string | undefined, count: 
 /** Display grouping changes no source data, claim identity, wording, date or locator. */
 export function PolicyV6TopicEvidence({ topic, locale, sharedUiText = {} }: { topic: LabTopic; locale: SupportedLocale; sharedUiText?: Readonly<Record<string, string>> }) {
   const translateAccepted = (value: string) => sharedUiText[value] ?? value;
-  const baseCopy = policyV6RecordCopy(locale), copy = Object.fromEntries(Object.entries(baseCopy).map(([key, value]) => [key, translateAccepted(value)])) as typeof baseCopy;
   const baseReader = policyV6ReaderCopy(locale), reader = { ...baseReader,
     scope: translateAccepted(baseReader.scope), version: translateAccepted(baseReader.version),
     unknownVersion: translateAccepted(baseReader.unknownVersion), claimLocation: translateAccepted(baseReader.claimLocation),
@@ -52,6 +52,12 @@ export function PolicyV6TopicEvidence({ topic, locale, sharedUiText = {} }: { to
     sources: (n: number) => formatAcceptedReadingCount(sharedUiText["{0} sources · Jump to a source"], n, translateAccepted(baseReader.sources(n))),
     bindings: (n: number) => formatAcceptedReadingCount(sharedUiText["Referenced by {0} claim records"], n, translateAccepted(baseReader.bindings(n)))
   };
+  // Dates follow lib/display-dates.ts: labelled by kind, YYYY-MM-DD, and a missing check
+  // date says so instead of borrowing the retrieval date.
+  const retrievedLabel = displayDateLabel("fetched", locale, sharedUiText);
+  const checkedLabel = displayDateLabel("checked", locale, sharedUiText);
+  const retrievedDay = (value?: string) => formatDisplayDate(value) ?? policyV6EvidenceLabel("date_unrecorded", locale);
+  const checkedDay = (value?: string) => formatDisplayDate(value) ?? checkDateMissingLabel(locale, sharedUiText);
   const groups = groupPolicyV6ReadingEvidence(topic);
   if (!topic.claims.length) return <p data-evidence-gap="true">{topic.evidenceGap ?? translateAccepted(policyV6Copy(locale).gap)}</p>;
   return <div className="policy-v6-readerSources student-snapshot-card__evidence">
@@ -81,16 +87,16 @@ export function PolicyV6TopicEvidence({ topic, locale, sharedUiText = {} }: { to
             </blockquote>;
           })()}
           <div className="policy-v6-readerDates" data-quote-dates>
-            <span>{copy.retrieved}: {[...new Set(bindings.map(b => b.evidence.retrievedAt?.slice(0, 10) ?? policyV6EvidenceLabel("date_unrecorded", locale)))].join(", ")}</span>
-            {bindings.some(b => b.claim.basisObjectType !== "source") ? <span>{copy.claimChecked}: {[...new Set(bindings.filter(b => b.claim.basisObjectType !== "source").map(b => b.claim.checkedAt?.slice(0, 10) ?? policyV6EvidenceLabel("date_unrecorded", locale)))].join(", ")}</span> : null}
+            <span data-date-kind="fetched">{retrievedLabel}: {[...new Set(bindings.map(b => retrievedDay(b.evidence.retrievedAt)))].join(", ")}</span>
+            {bindings.some(b => b.claim.basisObjectType !== "source") ? <span data-date-kind="checked">{checkedLabel}: {[...new Set(bindings.filter(b => b.claim.basisObjectType !== "source").map(b => checkedDay(b.claim.checkedAt)))].join(", ")}</span> : null}
           </div>
           <BindingsContainer className={shared ? "policy-v6-readerBindings" : undefined}>
             {shared ? <summary className="policy-v6-readerBindingsLabel">{reader.bindings(bindings.length)}</summary> : null}
             {bindings.map(({ claim, evidence: boundEvidence, index }) => <div className="policy-v6-readerBinding" key={`${claim.id}:${index}`} data-reader-claim-id={claim.id}>
               {shared ? <DeferredText className="policy-v6-readerBindingTitle" text={claim.text} /> : null}
               {shared ? <div className="policy-v6-readerDates">
-                <span>{copy.retrieved}: {boundEvidence.retrievedAt?.slice(0, 10) ?? policyV6EvidenceLabel("date_unrecorded", locale)}</span>
-                {claim.basisObjectType !== "source" ? <span>{copy.claimChecked}: {claim.checkedAt?.slice(0, 10) ?? policyV6EvidenceLabel("date_unrecorded", locale)}</span> : null}
+                <span data-date-kind="fetched">{retrievedLabel}: {retrievedDay(boundEvidence.retrievedAt)}</span>
+                {claim.basisObjectType !== "source" ? <span data-date-kind="checked">{checkedLabel}: {checkedDay(claim.checkedAt)}</span> : null}
               </div> : null}
               <details className="policy-v6-readerRecord">
                 <summary>{reader.claimLocation}</summary>
@@ -109,7 +115,11 @@ export function PolicyV6TopicEvidence({ topic, locale, sharedUiText = {} }: { to
     {topic.claims.filter(claim => !claim.evidence.length).map(claim => <article className="student-evidence" key={claim.id}>
       <p data-i18n="preserve" lang="en">{claim.text}</p>
       <p data-evidence-gap="true">{topic.evidenceGap ?? translateAccepted(policyV6Copy(locale).gap)}</p>
-      <small>{claim.id} · {copy.claimChecked}: {claim.checkedAt?.slice(0, 10) ?? policyV6EvidenceLabel("date_unrecorded", locale)}</small>
+      <small data-date-kind="checked">{checkedLabel}: {checkedDay(claim.checkedAt)}</small>
+      <details className="technical-details" data-technical-details>
+        <summary>{technicalDetailsLabel(locale, sharedUiText)}</summary>
+        <p className="hash-value">{claim.id}</p>
+      </details>
     </article>)}
   </div>;
 }
