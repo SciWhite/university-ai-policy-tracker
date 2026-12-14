@@ -16,6 +16,7 @@ import type {
 import { StateLabel } from "@/components/state-label";
 import { getSourceDomain } from "@/lib/analytics-events";
 import { formatSnapshotHash } from "@/lib/snapshot-hash";
+import { technicalDetailsLabel } from "@/lib/evidence-support";
 import type { SupportedLocale } from "@/lib/i18n";
 import { PolicySceneCard } from "@/components/policy-scene-story";
 import { PolicyQuickGuide } from "@/components/policy-quick-guide";
@@ -598,9 +599,12 @@ function SnapshotDimensionCard({
                     >
                       {source.title}
                     </a>
-                    <span className="hash-value" title={source.sourceSnapshotHash}>
-                      {formatSnapshotHash(source.sourceSnapshotHash)}
-                    </span>
+                    <details className="technical-details" data-technical-details>
+                      <summary>{technicalDetailsLabel(locale)}</summary>
+                      <span className="hash-value" title={source.sourceSnapshotHash}>
+                        {formatSnapshotHash(source.sourceSnapshotHash)}
+                      </span>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -693,9 +697,12 @@ function SnapshotDimensionCard({
                     >
                       {source.title}
                     </a>
-                    <span className="hash-value" title={source.sourceSnapshotHash}>
-                      {formatSnapshotHash(source.sourceSnapshotHash)}
-                    </span>
+                    <details className="technical-details" data-technical-details>
+                      <summary>{technicalDetailsLabel(locale)}</summary>
+                      <span className="hash-value" title={source.sourceSnapshotHash}>
+                        {formatSnapshotHash(source.sourceSnapshotHash)}
+                      </span>
+                    </details>
                   </li>
                 ))}
               </ul>

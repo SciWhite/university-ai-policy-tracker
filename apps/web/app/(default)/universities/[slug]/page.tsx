@@ -77,6 +77,8 @@ import { selectRelatedUniversities } from "@/lib/related-universities";
 import { getStagedPublicSummaries } from "@/lib/staged-public-data";
 import { getAbsoluteSiteUrl } from "@/lib/site-url";
 import { formatSnapshotHash } from "@/lib/snapshot-hash";
+import { displayDateEntries } from "@/lib/display-dates";
+import { countEvidenceSupport, evidenceSupportLabel, formatEvidenceSupport, technicalDetailsLabel } from "@/lib/evidence-support";
 import { getSiteOgImageUrl } from "@/components/site-opengraph";
 import {
   groupReviewedClaimsByClaimType,
@@ -548,12 +550,17 @@ export default async function UniversityPage({
                 {formatRanking(university.rankings)}
               </MetaLabel>
             )}
-            <MetaLabel label={referenceUi("Updated")}>
-              {formatDate(
-                uiLab ? publicSummary.lastCheckedAt ?? publicSummary.lastChangedAt : publicSummary.lastChangedAt ?? publicSummary.lastCheckedAt,
-                locale
-              )}
-            </MetaLabel>
+            {displayDateEntries(
+              { checkedAt: publicSummary.lastCheckedAt, changedAt: publicSummary.lastChangedAt },
+              locale,
+              { kinds: ["checked", "changed"], sharedUiText: readingUiText }
+            ).map((entry) => (
+              <MetaLabel key={entry.kind} label={entry.label}>
+                <span data-date-kind={entry.kind} {...(entry.missing ? { "data-date-missing": "true" } : {})}>
+                  {entry.dateTime ? <time dateTime={entry.dateTime}>{entry.text}</time> : entry.text}
+                </span>
+              </MetaLabel>
+            ))}
           </>
         }
         title={<span data-i18n="preserve">{uiLab ? getPolicyV6UniversityTitle(slug, displayName) : displayName}</span>}
@@ -675,10 +682,8 @@ export default async function UniversityPage({
               <MetaLabel label={referenceUi("Review")}>
                 {uiLab && v6School?.v6ReviewState === "agent_reviewed" ? <span className="policy-v6-review" data-v6-review-state="agent_reviewed">{policyV6AgentReviewLabel(locale)}</span> : referencePreview ? <PolicyReferenceReview state={publicSummary.reviewState} locale={locale} sharedUiText={readingUiText} /> : locale === "en" ? formatReviewState(publicSummary.reviewState) : getReviewStateLabel(publicSummary.reviewState, locale)}
               </MetaLabel>
-              <MetaLabel label={referenceUi("Confidence")}>
-                {publicSummary.confidence === undefined
-                  ? referenceUi("Not listed")
-                  : `${Math.round(publicSummary.confidence * 100)}%`}
+              <MetaLabel label={evidenceSupportLabel(locale, readingUiText)}>
+                {formatEvidenceSupport(countEvidenceSupport(reviewedClaims.flatMap((claim) => claim.evidence)), locale)}
               </MetaLabel>
               <MetaLabel label={referenceUi("Snapshot status")}>
                 {referenceUi(loadedSnapshot?.validation.effectiveStatus ?? "Not published")}
@@ -782,13 +787,18 @@ function OfficialSourceAttributionList({
                 </a>
               </dd>
             </div>
-            <div>
-              <dt>{t("Snapshot hash")}</dt>
-              <dd className="hash-value" title={source.snapshotHash}>
-                {formatSnapshotHash(source.snapshotHash)}
-              </dd>
-            </div>
           </dl>
+          <details className="technical-details" data-technical-details>
+            <summary>{technicalDetailsLabel(locale)}</summary>
+            <dl>
+              <div>
+                <dt>{t("Snapshot hash")}</dt>
+                <dd className="hash-value" title={source.snapshotHash}>
+                  {formatSnapshotHash(source.snapshotHash)}
+                </dd>
+              </div>
+            </dl>
+          </details>
         </article>
       ))}
     </div>

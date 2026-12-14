@@ -3,6 +3,8 @@ import React from "react";
 import { PolicyV6TopicEvidence } from "./policy-v6-topic-evidence";
 import type { PolicyV6Data, LabTopic } from "@/lib/policy-v6";
 import { policyV6RecordCopy } from "@/lib/policy-v6-record-copy";
+import { checkDateMissingLabel, displayDateLabel, formatDisplayDate } from "@/lib/display-dates";
+import { technicalDetailsLabel } from "@/lib/evidence-support";
 import { policyV6Copy } from "@/lib/policy-v6-copy";
 import { policyV6StatusTone } from "@/lib/policy-v6-status";
 import { PolicyV6TopicControls } from "./policy-v6";
@@ -66,10 +68,14 @@ export function PolicyV6RecordTopics({
                     <h4 data-i18n="preserve" lang="en">
                       {claim.text}
                     </h4>
-                    <small>
-                      {claim.id} · {claim.basisObjectType === "source" ? copy.retrieved : copy.claimChecked}:{" "}
-                      {claim.basisObjectType === "source" ? [...new Set(claim.evidence.map(e=>e.retrievedAt?.slice(0,10)).filter(Boolean))].join(", ") || policyV6EvidenceLabel("date_unrecorded",data.locale) : claim.checkedAt?.slice(0, 10) ?? policyV6EvidenceLabel("date_unrecorded",data.locale)}
+                    <small data-date-kind={claim.basisObjectType === "source" ? "fetched" : "checked"}>
+                      {claim.basisObjectType === "source" ? displayDateLabel("fetched", data.locale, sharedUiText) : displayDateLabel("checked", data.locale, sharedUiText)}:{" "}
+                      {claim.basisObjectType === "source" ? [...new Set(claim.evidence.map(e=>formatDisplayDate(e.retrievedAt)).filter(Boolean))].join(", ") || policyV6EvidenceLabel("date_unrecorded",data.locale) : formatDisplayDate(claim.checkedAt) ?? checkDateMissingLabel(data.locale, sharedUiText)}
                     </small>
+                    <details className="technical-details" data-technical-details>
+                      <summary>{technicalDetailsLabel(data.locale, sharedUiText)}</summary>
+                      <p className="hash-value">{claim.id}</p>
+                    </details>
                     {claim.evidence.map((e, i) => (
                       <blockquote
                         className="student-evidence__quote"
@@ -91,7 +97,7 @@ export function PolicyV6RecordTopics({
                           ) : null}
                           {e.retrievedAt ? (
                             <small>
-                              {copy.retrieved}: {e.retrievedAt.slice(0, 10)}
+                              {displayDateLabel("fetched", data.locale, sharedUiText)}: {formatDisplayDate(e.retrievedAt) ?? policyV6EvidenceLabel("date_unrecorded",data.locale)}
                             </small>
                           ) : null}
                         </footer>

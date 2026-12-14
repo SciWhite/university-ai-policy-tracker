@@ -15,9 +15,10 @@ import { MetaLabel } from "@/components/meta-label";
 import { StateLabel } from "@/components/state-label";
 import { getSourceDomain } from "@/lib/analytics-events";
 import { formatSnapshotHash } from "@/lib/snapshot-hash";
+import { DisplayDates } from "@/components/display-dates";
+import { countEvidenceSupport, evidenceSupportLabel, formatEvidenceSupport, technicalDetailsLabel } from "@/lib/evidence-support";
 import { translateSurfaceText } from "@/lib/surface-localization";
 import { translatePolicyReferenceUi } from "@/lib/policy-reference-ui";
-import { policyV6DensityCopy } from "@/lib/policy-v6-density-copy";
 import { policyV6AgentReviewLabel } from "@/lib/policy-v6-review";
 
 import { PolicyBidiText } from "@/components/policy-bidi-text";
@@ -27,7 +28,8 @@ interface ClaimEvidenceCardProps {
   entitySlug?: string;
   id?: string;
   locale?: SupportedLocale;
-  showConfidence?: boolean;
+  /** Show how much quoted evidence backs the claim (replaces the old confidence percentage). */
+  showEvidenceSupport?: boolean;
   compact?: boolean;
   scopeNote?: string;
   sharedUiText?: Readonly<Record<string, string>>;
@@ -47,7 +49,7 @@ export function ClaimEvidenceCard({
   entitySlug,
   id,
   locale = DEFAULT_LOCALE,
-  showConfidence = true,
+  showEvidenceSupport = true,
   compact = false,
   scopeNote,
   sharedUiText = {},
@@ -76,20 +78,13 @@ export function ClaimEvidenceCard({
           ) : (
             <StateLabel locale={locale} reviewState={claim.reviewState} />
           )}
-          {!showConfidence ? null : [
-              "massachusetts-institute-of-technology",
-              "imperial-college-london",
-            ].includes(claim.entitySlug ?? "") ? (
-            <span lang={locale === "zh" ? "zh" : "en"} data-i18n="preserve">
-              {locale === "zh"
-                ? "审核信号不代表准确率"
-                : "Review signal is not an accuracy score"}
-            </span>
-          ) : (
-            <MetaLabel label={translateSurfaceText("Confidence", locale)}>
-              {Math.round(claim.confidence * 100)}%
+          {showEvidenceSupport ? (
+            <MetaLabel label={evidenceSupportLabel(locale, sharedUiText)}>
+              <span data-evidence-support={`${claim.evidence.length}`}>
+                {formatEvidenceSupport(countEvidenceSupport(claim.evidence), locale)}
+              </span>
             </MetaLabel>
-          )}
+          ) : null}
         </div>
       </header>
 
@@ -107,36 +102,12 @@ export function ClaimEvidenceCard({
         </p>
       ) : null}
 
-      {compact ? (
-        claim.lastCheckedAt || claim.lastChangedAt ? (
-          <p className="policy-v6-claimDate">
-            {claim.lastCheckedAt
-              ? ui("Last checked", policyV6DensityCopy(locale).checked)
-              : ui("Last changed", translateSurfaceText("Last changed", locale))}{" "}
-            <time dateTime={claim.lastCheckedAt ?? claim.lastChangedAt}>
-              {formatDate(
-                (claim.lastCheckedAt ?? claim.lastChangedAt)!,
-                locale,
-              )}
-            </time>
-          </p>
-        ) : null
-      ) : claim.lastCheckedAt || claim.lastChangedAt ? (
-        <dl className="claim-metadata-grid">
-          {claim.lastCheckedAt ? (
-            <div>
-              <dt>{ui("Last checked", translateSurfaceText("Last checked", locale))}</dt>
-              <dd>{formatDate(claim.lastCheckedAt, locale)}</dd>
-            </div>
-          ) : null}
-          {claim.lastChangedAt ? (
-            <div>
-              <dt>{translateSurfaceText("Last changed", locale)}</dt>
-              <dd>{formatDate(claim.lastChangedAt, locale)}</dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
+      <DisplayDates
+        dates={{ checkedAt: claim.lastCheckedAt, changedAt: claim.lastChangedAt }}
+        kinds={["checked", "changed"]}
+        locale={locale}
+        sharedUiText={sharedUiText}
+      />
 
       <div className="evidence-stack">
         {claim.evidence.map((evidence, index) => (
@@ -204,39 +175,39 @@ function EvidenceBlock({
         </div>
       ) : null}
 
-      {compact ? (
-        evidence.snippetLocation ? (
-          <p className="policy-v6-evidenceLocator">
-            <strong>{ui("Evidence locator", translateSurfaceText("Evidence locator", locale))}:</strong>{" "}
-            <span data-i18n="preserve">{evidence.snippetLocation}</span>
-          </p>
-        ) : null
-      ) : (
+      {!compact ? (
         <dl className="claim-metadata-grid">
           <div>
             <dt>{getUiString("sourceLanguage", locale)}</dt>
             <dd>{formatSourceLanguage(evidence.sourceLanguage, locale)}</dd>
           </div>
+        </dl>
+      ) : null}
+
+      <DisplayDates
+        dates={{ fetchedAt: evidence.retrievedAt }}
+        kinds={["fetched"]}
+        locale={locale}
+        sharedUiText={sharedUiText}
+      />
+
+      <details className="technical-details" data-technical-details>
+        <summary>{technicalDetailsLabel(locale, sharedUiText)}</summary>
+        <dl className="claim-metadata-grid">
           <div>
             <dt>{getUiString("snapshotHash", locale)}</dt>
             <dd className="hash-value" title={evidence.sourceSnapshotHash}>
               {formatSnapshotHash(evidence.sourceSnapshotHash)}
             </dd>
           </div>
-          {evidence.retrievedAt ? (
-            <div>
-              <dt>{translateSurfaceText("Retrieved", locale)}</dt>
-              <dd>{formatDate(evidence.retrievedAt, locale)}</dd>
-            </div>
-          ) : null}
           {evidence.snippetLocation ? (
             <div>
-            <dt>{ui("Evidence locator", translateSurfaceText("Evidence locator", locale))}</dt>
-              <dd>{evidence.snippetLocation}</dd>
+              <dt>{ui("Evidence locator", translateSurfaceText("Evidence locator", locale))}</dt>
+              <dd data-i18n="preserve">{evidence.snippetLocation}</dd>
             </div>
           ) : null}
         </dl>
-      )}
+      </details>
     </section>
   );
 }
@@ -258,11 +229,4 @@ function formatSourceLanguage(
   if (!isSupportedLocale(normalized)) return value;
 
   return `${getLocaleLabel(normalized)} (${value})`;
-}
-
-function formatDate(value: string, locale: SupportedLocale): string {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  }).format(new Date(value));
 }
