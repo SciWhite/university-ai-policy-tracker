@@ -26,7 +26,7 @@ export function PolicyV6ClaimGroups({
   claimScopes?: Record<string, string>;
   groupIdPrefix?: string;
   readingLayout?: boolean;
-  /** Full claim cards (type, value, evidence support, both dates), as on the record page the base tier replaces. */
+  /** Full claim cards (type, value, both dates), as on the record page the base tier replaces. Compact cards keep their own evidence count. */
   detailed?: boolean;
   sharedUiText?: Readonly<Record<string, string>>;
 }) {
@@ -86,7 +86,6 @@ export function PolicyV6ClaimGroups({
                 entitySlug={entitySlug}
                 locale={locale}
                 id={claim.id ? `claim-${claim.id}` : undefined}
-                showEvidenceSupport={detailed}
                 compact={!detailed}
                 scopeNote={claim.id && claimScopes?.[claim.id] ? policyV6ScopeLabel(claimScopes[claim.id],locale) : undefined}
                 sharedUiText={sharedUiText}
