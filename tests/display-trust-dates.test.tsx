@@ -9,6 +9,11 @@ import { ClaimEvidenceCard } from "../apps/web/components/claim-evidence-card";
 import { PolicyV6HeaderLocation } from "../apps/web/components/policy-v6-header-location";
 import { PolicyV6TopicEvidence } from "../apps/web/components/policy-v6-topic-evidence";
 import type { LabTopic } from "../apps/web/lib/policy-v6";
+import { PolicyV6ClaimGroups } from "../apps/web/components/policy-v6-claim-groups";
+import { PolicyV6SourceMetadata } from "../apps/web/components/policy-v6-source-metadata";
+import { PolicyV6Sources } from "../apps/web/components/policy-v6-sources";
+import { formatSourceDate } from "../apps/web/lib/policy-v6-source-metadata-copy";
+import type { PublicEntitySummary, V6SourceDocument } from "@uapt/shared";
 
 const HASH = "a".repeat(64);
 
@@ -167,4 +172,73 @@ test("the reading view shows a missing check date without borrowing the retrieva
   const gap = en.split("Unresolved claim.")[1];
   assert(gap.includes("<summary>Technical details</summary>"));
   assert(!gap.split("<details")[0].includes("claim-gap"), "The claim ID sits inside technical details");
+});
+
+test("each compact claim card in a claim group shows its own evidence count", () => {
+  const second = claim({ id: "claim-2", claimText: "Tools need approval.", evidence: claim().evidence.slice(2) });
+  const groups = [{ key: "academic_integrity", title: "Academic integrity", claims: [claim(), second] }];
+  for (const [locale, first, other] of [
+    ["en", "3 excerpts from 2 sources", "1 excerpt from 1 source"],
+    ["zh", "3 条证据，来自 2 个来源", "1 条证据，来自 1 个来源"],
+  ] as const) {
+    const html = renderToStaticMarkup(<PolicyV6ClaimGroups groups={groups} entitySlug="imperial-college-london" locale={locale} />);
+    assert(html.includes("claim-evidence-card--compact"), "The group renders compact cards");
+    assert.equal(html.match(/data-evidence-support=/g)?.length, 2, "Every compact card carries its count");
+    assert(html.includes(first));
+    assert(html.includes(other));
+    assert(html.includes('class="policy-v6-review"'), "The Reviewed label stays");
+    assert(!html.includes("87%"));
+  }
+  const detailed = renderToStaticMarkup(<PolicyV6ClaimGroups groups={groups} entitySlug="imperial-college-london" locale="en" detailed />);
+  assert.equal(detailed.match(/data-evidence-support=/g)?.length, 2);
+});
+
+test("official source dates use the site date format at their stated precision", () => {
+  assert.equal(formatSourceDate("2024-12-10", "day"), "2024-12-10");
+  assert.equal(formatSourceDate("2025-3-3", "day"), "2025-03-03");
+  assert.equal(formatSourceDate("2025-03", "month"), "2025-03");
+  assert.equal(formatSourceDate("2025-03-03", "month"), "2025-03", "A month-precision date never shows a day");
+  assert.equal(formatSourceDate("2025", "year"), "2025");
+  assert.equal(formatSourceDate("2025-03", "day"), "2025-03", "No day is invented");
+  assert.equal(formatSourceDate("undated", "day"), "undated");
+
+  const document = {
+    url: "https://example.edu/policy",
+    docType: "policy",
+    stage: "issued",
+    issuer: null,
+    approvedBy: null,
+    dates: [
+      { kind: "approved", value: "2024-12-10", precision: "day", quote: "Approved by: Academic Board, 10 December 2024" },
+      { kind: "effective", value: "2025-09", precision: "month", quote: "From September 2025" },
+    ],
+    displayDate: { kind: "approved", value: "2024-12-10", precision: "day" },
+    latestUpdate: { kind: "last_updated_page", value: "2025-03-03", precision: "day" },
+    version: null,
+    scope: null,
+    lastVerifiedOn: "2026-12-01",
+    capture: { sha256: HASH, hashKind: "raw_captured_bytes" },
+  } as unknown as V6SourceDocument;
+  for (const locale of ["en", "zh", "fr"] as const) {
+    const html = renderToStaticMarkup(<PolicyV6SourceMetadata document={document} locale={locale} />);
+    assert(html.includes('<time dateTime="2024-12-10">2024-12-10</time>'), `${locale}: day as YYYY-MM-DD`);
+    assert(html.includes('<time dateTime="2025-03-03">2025-03-03</time>'));
+    assert(html.includes('<time dateTime="2025-09">2025-09</time>'), `${locale}: month as YYYY-MM`);
+    assert(!/Dec|December|déc|12月|年/.test(html.replace(/<blockquote[^]*?<\/blockquote>/g, "")), `${locale}: no localized date outside the quotes`);
+  }
+});
+
+test("captured source versions show their retrieval day, not a raw timestamp", () => {
+  const sources = [{
+    sourceUrl: "https://example.edu/policy",
+    citationTitle: "Policy page",
+    snapshotHash: HASH,
+    sourceType: "official_policy_page",
+    official: true,
+    sourceRights: "Official source text remains with the university.",
+    retrievedAt: "2026-09-14T08:00:00.000Z",
+  }] as unknown as PublicEntitySummary["officialSources"];
+  const html = renderToStaticMarkup(<PolicyV6Sources sources={sources} slug="example-university" locale="zh" />);
+  assert(html.includes('Policy page · <time dateTime="2026-09-14">2026-09-14</time>'));
+  assert(!html.includes("2026-09-14T08:00"));
 });

@@ -8,7 +8,7 @@ export function PolicyV6SourceMetadata({ document, locale }: { document: V6Sourc
   const t = policyV6SourceMetadataCopy(locale);
   const shown = document.displayDate;
   const later = document.latestUpdate;
-  const time = (d: { value: string; precision: "day" | "month" | "year" }) => <time dateTime={d.value}>{formatSourceDate(d.value, d.precision, locale)}</time>;
+  const time = (d: { value: string; precision: "day" | "month" | "year" }) => <time dateTime={d.value}>{formatSourceDate(d.value, d.precision)}</time>;
   return (
     <div className="policy-v6-sourceMeta" data-source-meta-doc-type={document.docType} data-source-meta-date-kind={shown.kind} data-i18n="preserve">
       <p className="policy-v6-sourceMeta__line">

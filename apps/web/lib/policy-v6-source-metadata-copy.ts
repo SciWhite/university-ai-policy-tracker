@@ -75,13 +75,17 @@ export function policyV6SourceMetadataCopy(locale: SupportedLocale): Copy {
   return COPY[locale] ?? en;
 }
 
-const INTL: Record<SupportedLocale, string> = { en: "en-GB", zh: "zh-CN", es: "es-ES", fr: "fr-FR", ms: "ms-MY", nl: "nl-NL", pl: "pl-PL" };
-
-/** Formats a stated date at its own precision; never invents a day or month. */
-export function formatSourceDate(value: string, precision: "day" | "month" | "year", locale: SupportedLocale): string {
-  const [y, m, d] = value.split("-").map(Number);
-  if (precision === "year" || !m) return String(y);
-  const date = new Date(Date.UTC(y, m - 1, precision === "day" && d ? d : 1));
-  const options: Intl.DateTimeFormatOptions = precision === "day" ? { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" } : { year: "numeric", month: "long", timeZone: "UTC" };
-  try { return new Intl.DateTimeFormat(INTL[locale] ?? "en-GB", options).format(date); } catch { return value; }
+/**
+ * Formats a stated date at its own precision, in the one date format the site uses
+ * (lib/display-dates.ts): YYYY-MM-DD for a day, YYYY-MM for a month, YYYY for a year.
+ * Never invents a day or month; an unreadable value is shown as stated.
+ */
+export function formatSourceDate(value: string, precision: "day" | "month" | "year"): string {
+  const match = /^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?/.exec(value.trim());
+  if (!match) return value;
+  const [, year, month, day] = match;
+  if (precision === "year" || !month) return year;
+  const mm = month.padStart(2, "0");
+  if (precision === "month" || !day) return `${year}-${mm}`;
+  return `${year}-${mm}-${day.padStart(2, "0")}`;
 }

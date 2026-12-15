@@ -7,6 +7,7 @@ import { PolicyV6SourceMetadata } from "./policy-v6-source-metadata";
 import type { SupportedLocale } from "@/lib/i18n";
 import { policyV6Copy } from "@/lib/policy-v6-copy";
 import { policyV6DensityCopy } from "@/lib/policy-v6-density-copy";
+import { formatDisplayDate } from "@/lib/display-dates";
 import { PolicyV6SourceGrid } from "./policy-v6";
 
 export function PolicyV6Sources({
@@ -74,7 +75,7 @@ export function PolicyV6Sources({
             ) : null}
             <details className="policy-v6-muted">
               <summary>{translateAccepted("Hash and captured version") === "Hash and captured version" ? locale === "zh" ? "哈希与捕获版本" : "Hash and captured version" : translateAccepted("Hash and captured version")}</summary>
-              {versions.map((version, i) => {const binding=sourceHashBinding(version);return <div key={`${version.snapshotHash}:${i}`}><p data-i18n="preserve">{version.citationTitle} · {version.retrievedAt}</p><p>{binding.hashKind === 'extracted_text_utf8'
+              {versions.map((version, i) => {const binding=sourceHashBinding(version);return <div key={`${version.snapshotHash}:${i}`}><p data-i18n="preserve">{version.citationTitle} · {(() => { const day = formatDisplayDate(version.retrievedAt); return day ? <time dateTime={day}>{day}</time> : version.retrievedAt; })()}</p><p>{binding.hashKind === 'extracted_text_utf8'
                 ? locale === 'zh' ? 'SHA-256：所保留提取文本的 UTF-8 字节，不是 HTML/PDF 原始文件。' : 'SHA-256 of retained extracted UTF-8 text; not the original HTML/PDF file.'
                 : binding.hashKind === 'raw_captured_bytes'
                   ? locale === 'zh' ? 'SHA-256：所保留捕获文件的字节。' : 'SHA-256 of the retained capture file bytes.'
