@@ -1,0 +1,831 @@
+{
+ "massachusetts-institute-of-technology": [
+  {
+   "id": "mit-fact-01",
+   "group": "appeal",
+   "statement": "A decision after a hearing, panel meeting, or sanctioning panel to suspend (including a suspension held in abeyance), expel, revoke a degree, suspend or revoke recognition of a student group, or terminate approval of a student organization residence may be appealed by the respondent to the Chancellor; in all other cases, the COD decision is final unless otherwise specifically noted.",
+   "scope": {
+    "level": "university",
+    "unit": "Committee on Discipline",
+    "audience": "students and student organizations",
+    "qualifiers": [
+     "respondent appeal of specific severe sanctions",
+     "Only enumerated severe sanctions; special Section XIII rules include complainant/Title IX and other sexual-misconduct-related routes; not universal denial of appeal."
+    ]
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "possible",
+   "conditions": [
+    "Sanction imposed is suspension (including held in abeyance), expulsion, degree revocation, suspension or revocation of student group recognition, or termination of student organization residence approval",
+    "Appeal must be submitted in writing to OSCCS staff within five business days of the date the appealing party received the decision letter"
+   ],
+   "exceptions": [
+    "Section XIII provides special appeal rules in cases involving sexual misconduct, sexual harassment, intimate partner violence, stalking, and Title IX Sexual Harassment (including circumstances where the complainant may appeal)",
+    "Decisions resolving complaints by recommendations to MIT Senior Leadership, or Senior Leadership decisions thereon, cannot be appealed"
+   ],
+   "evidence": [
+    {
+     "sourceId": "source-92ae8d4ff916b8c8",
+     "quote": "A decision after a hearing, panel meeting, or sanctioning panel to suspend (including a suspension held in abeyance) or expel a student, revoke a degree, suspend (including a suspension held in abeyance) or revoke recognition of a student group, or terminate approval of a student organization residence may be appealed by the respondent to the Chancellor. In all other cases, the COD decision is final, unless otherwise specifically noted (see Section XIII for special rules regarding appeals in cases involving sexual misconduct, sexual harassment, intimate partner violence, stalking, and Title IX Sexual Harassment).\nAll appeals must be submitted in writing to the OSCCS staff by the appealing party (usually the respondent; see Section XIII for situations when the complainant may appeal) within five business days of the date the appealing party received the letter advising them of the decision of the COD.",
+     "lineStart": 35,
+     "lineEnd": 36,
+     "sourceSnapshotHash": "bd82e9a5cc2d97e9c1b90f310a987a49f6aeed8e67284d7fceaf99f70796d6f7",
+     "sourceUrl": "https://cod.mit.edu/rules/section12/",
+     "retrievedAt": "2026-10-02T14:23:37.222090+00:00"
+    }
+   ],
+   "localSummary": {
+    "zh": "MIT COD 规则仅对列举的严重决定提供向 Chancellor 申诉的路径，例如停学（含暂缓执行）、开除和撤销学位；并非每项 COD 决定都可申诉。适用该路径时，须在收到决定信后 5 个工作日内向 OSCCS 书面提交；另有特殊规则。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "10c854ead7d0ba59c899d3b33e477deac040ba2fa398fcc905e736401698ee48",
+   "deadlines": [
+    {
+     "actor": "学生",
+     "procedure": "COD appeal to Chancellor via OSCCS",
+     "value": 5,
+     "unit": "工作日",
+     "trigger": "申诉方收到 COD 决定信之日",
+     "dayDefinition": "来源用 business days；所存引文未定义排除日",
+     "exceptions": "仅限列举的可申诉决定；Section XIII 特殊规定须另查",
+     "normativity": "must",
+     "direction": "within",
+     "calculationAllowed": false,
+     "evidenceSourceIds": [
+      "source-92ae8d4ff916b8c8"
+     ],
+     "evidenceRefs": [
+      {
+       "sourceId": "source-92ae8d4ff916b8c8",
+       "snapshotHash": "bd82e9a5cc2d97e9c1b90f310a987a49f6aeed8e67284d7fceaf99f70796d6f7",
+       "lineStart": 35,
+       "lineEnd": 36
+      }
+     ]
+    }
+   ],
+   "sourceNature": "formal_procedure",
+   "emphasis": {
+    "en": [
+     "may be appealed by the respondent to the Chancellor",
+     "in all other cases, the COD decision is final"
+    ],
+    "zh": [
+     "仅对列举的严重决定",
+     "并非每项 COD 决定都可申诉"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/massachusetts-institute-of-technology/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "retain_candidate",
+    "at": "2026-10-03T21:45:44.575129+00:00",
+    "authority": "reviewed_inventory_plus_explicit_overlay_merge",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "mit-fact-02",
+   "group": "appeal",
+   "statement": "For COD appeals that are available under the captured Rules, four ordinary grounds are specified: substantive relevant information unavailable at decision; substantial procedural departure significantly affecting fairness; a material finding substantially against the evidence; or a sanction at significant variance with the appropriate range. Appeal availability is limited to the listed serious decisions, with other decisions final unless specifically noted; special sexual-misconduct/TitleIX rules include additional or modified grounds.",
+   "scope": {
+    "level": "unknown",
+    "unit": "MIT Committee on Discipline",
+    "audience": "students and student organizations",
+    "qualifiers": [
+     "Captured COD appeal grounds; scope and appeal availability limited by RulesXII and special provisions, not a right to appeal every COD decision."
+    ]
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "mandatory",
+   "conditions": [
+    "Appeal must be available under RulesXII; serious listed decisions and special provisions, not all cases"
+   ],
+   "exceptions": [],
+   "evidence": [
+    {
+     "sourceId": "source-92ae8d4ff916b8c8",
+     "sourceUrl": "https://cod.mit.edu/rules/section12/",
+     "sourceSnapshotHash": "bd82e9a5cc2d97e9c1b90f310a987a49f6aeed8e67284d7fceaf99f70796d6f7",
+     "retrievedAt": "2026-10-02T14:23:37.222090+00:00",
+     "quote": "A. Appeals may only be made on one or more of the following grounds:\nthere exists substantive and relevant information that was not available at the time of the decision\na. In cases involving complaints of Title IX Sexual Harassment, this includes new evidence that was not reasonably available at the time the determination regarding responsibility or dismissal was made that could affect the outcome of the matter.\nthere was a substantial departure from the COD rules and procedures that significantly affected the fairness of the process;",
+     "lineStart": 38,
+     "lineEnd": 41
+    },
+    {
+     "sourceId": "source-92ae8d4ff916b8c8",
+     "sourceUrl": "https://cod.mit.edu/rules/section12/",
+     "sourceSnapshotHash": "bd82e9a5cc2d97e9c1b90f310a987a49f6aeed8e67284d7fceaf99f70796d6f7",
+     "retrievedAt": "2026-10-02T14:23:37.222090+00:00",
+     "quote": "a material finding that formed a basis for the COD’s decision was substantially against the weight of the evidence that was before the COD when it made the decision; and/or\nthe sanction is at significant variance with the range of sanctions appropriate in the situation.",
+     "lineStart": 43,
+     "lineEnd": 44
+    },
+    {
+     "sourceId": "source-92ae8d4ff916b8c8",
+     "quote": "XII. Appeals\nA decision after a hearing, panel meeting, or sanctioning panel to suspend (including a suspension held in abeyance) or expel a student, revoke a degree, suspend (including a suspension held in abeyance) or revoke recognition of a student group, or terminate approval of a student organization residence may be appealed by the respondent to the Chancellor. In all other cases, the COD decision is final, unless otherwise specifically noted (see Section XIII for special rules regarding appeals in cases involving sexual misconduct, sexual harassment, intimate partner violence, stalking, and Title IX Sexual Harassment).\nAll appeals must be submitted in writing to the OSCCS staff by the appealing party (usually the respondent; see Section XIII for situations when the complainant may appeal) within five business days of the date the appealing party received the letter advising them of the decision of the COD.\nIn the event IDHR dismisses a complaint of Title IX Sexual Harassment following an initial assessment, the dismissal may be appealed by either party in accordance with the processes established by IDHR.",
+     "sourceSnapshotHash": "bd82e9a5cc2d97e9c1b90f310a987a49f6aeed8e67284d7fceaf99f70796d6f7",
+     "sourceUrl": "https://cod.mit.edu/rules/section12/",
+     "retrievedAt": "2026-10-02T14:23:37.222090+00:00",
+     "lineStart": 34,
+     "lineEnd": 37
+    },
+    {
+     "sourceId": "source-92ae8d4ff916b8c8",
+     "quote": "In cases involving complaints of Title IX Sexual Harassment, a party may also appeal on the additional ground that the Title IX Coordinator, the investigator(s), or the decision-maker(s) had a conflict of interest or bias for or against complainants or respondents generally or the individual complainant or respondent that affected the outcome of the matter.\nB .The Chancellor makes a decision based upon the written appeal(s) providing the ground(s) on which the party is relying for appeal, and as much of the record of the COD hearing or sanctioning panel of the case as the Chancellor determines it is appropriate to consider.\nC. The Chancellor will consult with the Chair on all appeals. The Chancellor may also confer with other participants in the hearing or sanctioning panel and, in sexual misconduct cases, with the Title IX Coordinator and/or the investigator(s).\nD. Before modifying or overruling a decision of the COD, the Chancellor will meet with available members of the COD who decided the case and will make a final decision after consulting with them.\nE. The final decision will be communicated in writing to the same people who received written notice of the COD decision (including simultaneously to both the complainant and the respondent in all cases involving complaints of sexual misconduct, sexual harassment, intimate partner violence, stalking, and Title IX Sexual Harassment), and to any other officials of MIT who need to be aware of it in order to permit them to fulfill their professional responsibilities. When it is reasonable, a member of the OSCCS staff shall meet with the parties regarding any appeal decision.\nF. This appellate decision by the Chancellor is final.",
+     "sourceSnapshotHash": "bd82e9a5cc2d97e9c1b90f310a987a49f6aeed8e67284d7fceaf99f70796d6f7",
+     "sourceUrl": "https://cod.mit.edu/rules/section12/",
+     "retrievedAt": "2026-10-02T14:23:37.222090+00:00",
+     "lineStart": 45,
+     "lineEnd": 50
+    },
+    {
+     "sourceId": "source-92ae8d4ff916b8c8",
+     "quote": "H. No appeal is available for the decision of (i) the COD to resolve a complaint, either in whole or in part, by making recommendations to MIT Senior Leadership, or (ii) MIT Senior Leadership to accept, reject, or modify a recommendation of the COD under Section XI.L.",
+     "sourceSnapshotHash": "bd82e9a5cc2d97e9c1b90f310a987a49f6aeed8e67284d7fceaf99f70796d6f7",
+     "sourceUrl": "https://cod.mit.edu/rules/section12/",
+     "retrievedAt": "2026-10-02T14:23:37.222090+00:00",
+     "lineStart": 52,
+     "lineEnd": 52
+    }
+   ],
+   "localSummary": {
+    "zh": "适用 COD 申诉路径时，一般理由包括原决定时无法取得的重要信息、严重影响公平的程序偏离、关键认定与证据明显不符，或处分明显偏离适当范围。只有符合申诉资格的决定适用；特殊案件另有规定。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "3c29ee3bfde525ea81875bf10ff3f5712bf7e39e5c5efed68dcc92775f40516f",
+   "deadlines": [],
+   "sourceNature": "formal_procedure",
+   "emphasis": {
+    "en": [
+     "four ordinary grounds",
+     "limited to the listed serious decisions"
+    ],
+    "zh": [
+     "只有符合申诉资格的决定适用",
+     "特殊案件另有规定"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/massachusetts-institute-of-technology/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "edit",
+    "authority": "parent_frozen_source_review",
+    "at": "2026-10-03T23:00:06.407691+00:00",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "mit-fact-05",
+   "group": "outcomes",
+   "statement": "Failure to complete or comply with COD sanctions may result in an enrollment hold, revision of the sanction, or further disciplinary action, as determined by the Chair.",
+   "scope": {
+    "level": "university",
+    "unit": "Committee on Discipline",
+    "audience": "respondents with assigned sanctions",
+    "qualifiers": []
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "possible",
+   "conditions": [
+    "Respondent fails to complete or comply with assigned COD sanctions"
+   ],
+   "exceptions": [],
+   "evidence": [
+    {
+     "sourceId": "source-c46e6658784aa074",
+     "quote": "Respondents are required to complete and/or comply with COD sanctions. Failure to complete or comply with sanctions may result in an enrollment hold, revision of the sanction, or further disciplinary action, as determined by the Chair. The Chair may consult with other COD members as needed if revising any sanction or taking further disciplinary action.",
+     "lineStart": 35,
+     "lineEnd": 35,
+     "sourceSnapshotHash": "ce7555f9f9ba459d1cc9d90130a777b8ddefa389f99d4ffd7c1c50c780d1334b",
+     "sourceUrl": "https://cod.mit.edu/rules/section11/",
+     "retrievedAt": "2026-10-02T14:23:39.201625+00:00"
+    }
+   ],
+   "localSummary": {
+    "zh": "已获 COD 处分的当事人须完成或遵守处分；未履行可能导致注册限制、调整处分或进一步纪律行动。不是一旦使用 AI 就发生这些后果。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "f8f5b51b161daf2d6564c3e321945d0fc94182424cc96923da8cb4b0d67c4275",
+   "deadlines": [],
+   "sourceNature": "formal_procedure",
+   "emphasis": {
+    "en": [
+     "Failure to complete or comply with COD sanctions",
+     "may result"
+    ],
+    "zh": [
+     "未履行可能导致",
+     "不是一旦使用 AI 就发生这些后果"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/massachusetts-institute-of-technology/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "retain_candidate",
+    "at": "2026-10-03T21:45:44.575129+00:00",
+    "authority": "reviewed_inventory_plus_explicit_overlay_merge",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "mit-fact-07",
+   "group": "outcomes",
+   "statement": "Suspension removes a student from the Institute for a defined period of time, is noted on their transcript and internal grade report (but not end-of-term grade summaries), and at the end of the suspension period the student must apply for readmission through OSCCS demonstrating all requirements have been satisfied.",
+   "scope": {
+    "level": "university",
+    "unit": "Committee on Discipline",
+    "audience": "students placed on suspension",
+    "qualifiers": []
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "mandatory",
+   "conditions": [
+    "Student has been placed on disciplinary suspension"
+   ],
+   "exceptions": [],
+   "evidence": [
+    {
+     "sourceId": "source-c46e6658784aa074",
+     "quote": "D. Suspension\nRemoval of a student from the Institute for a defined period of time. A student on suspension may not be on campus or participate in any aspect of Institute life, including but not limited to classes, extra-curricular organizations, research, campus events, on- campus and affiliated living, and employment.\nSuspension is noted on a respondent’s transcript and internal grade report, but not on the end-of-term grade summaries.",
+     "lineStart": 50,
+     "lineEnd": 52,
+     "sourceSnapshotHash": "ce7555f9f9ba459d1cc9d90130a777b8ddefa389f99d4ffd7c1c50c780d1334b",
+     "sourceUrl": "https://cod.mit.edu/rules/section11/",
+     "retrievedAt": "2026-10-02T14:23:39.201625+00:00"
+    },
+    {
+     "sourceId": "source-c46e6658784aa074",
+     "quote": "At the end of a suspension period, a suspended student must apply for readmission through the OSCCS, demonstrating all requirements of the suspension have been satisfied. The Chair will decide whether or not to grant the readmission request and may confer with other COD members regarding this decision. If this petition is approved, the OSCCS will notify the Registrar that the respondent is eligible to return.",
+     "lineStart": 57,
+     "lineEnd": 57,
+     "sourceSnapshotHash": "ce7555f9f9ba459d1cc9d90130a777b8ddefa389f99d4ffd7c1c50c780d1334b",
+     "sourceUrl": "https://cod.mit.edu/rules/section11/",
+     "retrievedAt": "2026-10-02T14:23:39.201625+00:00"
+    }
+   ],
+   "localSummary": {
+    "zh": "被处停学者在指定期间离开 MIT，并有成绩单及内部成绩记录注明。停学期满须向 OSCCS 申请重新入学并证明条件已满足，不是自动恢复学籍。这是一般纪律处分规则。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "f04e277506e608397514dfd917915c5a2737b79bb8129cb263fbcd131c3a22dd",
+   "deadlines": [],
+   "sourceNature": "formal_procedure",
+   "emphasis": {
+    "en": [
+     "must apply for readmission through OSCCS",
+     "all requirements have been satisfied"
+    ],
+    "zh": [
+     "申请重新入学并证明条件已满足",
+     "不是自动恢复学籍"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/massachusetts-institute-of-technology/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "retain_candidate",
+    "at": "2026-10-03T21:45:44.575129+00:00",
+    "authority": "reviewed_inventory_plus_explicit_overlay_merge",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "mit-fact-11",
+   "group": "support",
+   "statement": "MIT students who are victims of misconduct or responding to an allegation of policy violation are encouraged by the COD to seek personal support through resources including Mental Health and Counseling, Alcohol and Other Drug Services, Violence Prevention and Response, and Chaplains.",
+   "scope": {
+    "level": "university",
+    "unit": "Committee on Discipline",
+    "audience": "victims and respondents in disciplinary processes",
+    "qualifiers": []
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "recommended",
+   "conditions": [
+    "Individual is a victim of misconduct or responding to an allegation of violating MIT policy"
+   ],
+   "exceptions": [],
+   "evidence": [
+    {
+     "sourceId": "source-e46c4ed5d0c57eef",
+     "quote": "Personal Support\nThe COD recognizes that it can often be difficult to find yourself the victim of misconduct or responding to an allegation that you violated MIT policy. The COD encourages you to seek and receive personal support during this process. Resources at MIT for this include:\nMental Health and Counseling\nAlcohol and Other Drug Services\nViolence Prevention and Response\nChaplains",
+     "lineStart": 29,
+     "lineEnd": 34,
+     "sourceSnapshotHash": "a34a1ac70712230afc3d93e6bd5c02f2864d4fb2198f5cd1400bfceba711280e",
+     "sourceUrl": "https://cod.mit.edu/resources/",
+     "retrievedAt": "2026-10-02T14:23:41.080641+00:00"
+    }
+   ],
+   "localSummary": {
+    "zh": "COD 鼓励受害者及被指控违反校规者在程序期间寻求个人支持，列举心理咨询、酒精及药物支持、暴力预防与应对、宗教支持。引文没有承诺免费法律代理或统一保密条件。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "3bf99377a390aa58ee3239d4e18f3feb1110addaea43fa4a5a64e2939902dbb0",
+   "deadlines": [],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "encouraged",
+     "personal support"
+    ],
+    "zh": [
+     "个人支持",
+     "没有承诺免费法律代理或统一保密条件"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/massachusetts-institute-of-technology/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "retain_candidate",
+    "at": "2026-10-03T21:45:44.575129+00:00",
+    "authority": "reviewed_inventory_plus_explicit_overlay_merge",
+    "publicationApproved": false
+   }
+  }
+ ],
+ "harvard-university": [
+  {
+   "id": "harvard-fact-01",
+   "group": "detection",
+   "statement": "The Derek Bok Center's advisory guidance for instructors about their courses states that AI checkers are not reliable to date, often over-identify AI use, and do not produce reliable evidence at this time.",
+   "scope": {
+    "level": "unknown",
+    "unit": null,
+    "audience": "instructors",
+    "qualifiers": [
+     "Official Bok Center teaching advice about AI-related integrity in courses; no specific course policy or institution-wide binding jurisdiction established."
+    ]
+   },
+   "appliesToAI": "explicit_ai",
+   "modality": "descriptive",
+   "conditions": [
+    "Teaching guidance issued to instructors addressing AI-related academic integrity issues"
+   ],
+   "exceptions": [],
+   "evidence": [
+    {
+     "sourceId": "firecrawl-fa3cddddd80ca446",
+     "quote": "- AI “checkers” are not, to date, reliable and often over-identify AI use. At this time they do not produce reliable evidence.",
+     "lineStart": 68,
+     "lineEnd": 68,
+     "sourceSnapshotHash": "ca7569e6e9a2231239cbfb7485a9f76201eea5bcf399bdbd9f465f53c04598e6",
+     "sourceUrl": "https://bokcenter.harvard.edu/guidance-faculty-addressing-ai-related-academic-integrity-issues",
+     "retrievedAt": "2026-10-02T14:20:04.598240+00:00"
+    }
+   ],
+   "localSummary": {
+    "zh": "Bok Center 给教师的指导称，AI 检测器当时不可靠，常过度标记，不能提供可靠证据。这是教学指导，不是全校正式规定的证据排除规则。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "37e7c14e7668b4eae86aff5b56bacdc89d991989677357a9e0f90405faaa1f1c",
+   "deadlines": [],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "advisory guidance for instructors",
+     "not reliable to date"
+    ],
+    "zh": [
+     "给教师的指导",
+     "不是全校正式规定的证据排除规则"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/harvard-university/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "retain_candidate",
+    "at": "2026-10-03T21:45:44.575129+00:00",
+    "authority": "reviewed_inventory_plus_explicit_overlay_merge",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "harvard-fact-04",
+   "group": "response",
+   "statement": "Instructors who suspect inappropriate generative AI use are recommended to meet promptly with the student to discuss their submitted work and assess understanding before referral to the Honor Council.",
+   "scope": {
+    "level": "unknown",
+    "unit": null,
+    "audience": "instructors",
+    "qualifiers": [
+     "Official Bok Center teaching advice about AI-related integrity in courses; no specific course policy or institution-wide binding jurisdiction established."
+    ]
+   },
+   "appliesToAI": "explicit_ai",
+   "modality": "recommended",
+   "conditions": [
+    "Instructor thinks a student may have inappropriately used generative AI"
+   ],
+   "exceptions": [],
+   "evidence": [
+    {
+     "sourceId": "firecrawl-fa3cddddd80ca446",
+     "quote": "We recommend that instructors who think a student may have inappropriately used generative AI begin by meeting with the student to discuss their submitted work. It is recommended that this meeting take place soon after the work is submitted. In this meeting we suggest that instructors:\n\n1. Share the concern they have about the assignment and ask the student whether they used generative AI or another aid to produce the work,\n2. discuss the reasons the work raised concerns and give the student an opportunity for explanation, and\n3. ask the student some questions about the content of the work and/or process of completing the work that give the instructor a sense of whether the student has a sufficient understanding of what they submitted to have plausibly authored it without aid of AI. Here are a few examples of the types of questions one might ask:",
+     "lineStart": 47,
+     "lineEnd": 51,
+     "sourceSnapshotHash": "ca7569e6e9a2231239cbfb7485a9f76201eea5bcf399bdbd9f465f53c04598e6",
+     "sourceUrl": "https://bokcenter.harvard.edu/guidance-faculty-addressing-ai-related-academic-integrity-issues",
+     "retrievedAt": "2026-10-02T14:20:04.598240+00:00"
+    }
+   ],
+   "localSummary": {
+    "zh": "Bok Center 建议教师先尽快与学生讨论作品，说明疑虑、听取解释，并询问内容或完成过程。这是建议，不是所有案件转交 Honor Council 前的强制条件。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "0a108f13f65690937e6bde221ed1a0f9f111ebc3d5cf2fb41014423cf103f1ce",
+   "deadlines": [],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "recommended to meet promptly",
+     "before referral to the Honor Council"
+    ],
+    "zh": [
+     "建议教师先尽快与学生讨论作品",
+     "不是所有案件转交 Honor Council 前的强制条件"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/harvard-university/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "retain_candidate",
+    "at": "2026-10-03T21:45:44.575129+00:00",
+    "authority": "reviewed_inventory_plus_explicit_overlay_merge",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "harvard-fact-06",
+   "group": "response",
+   "statement": "After case materials are sent to the student, the student has the opportunity to respond to the issues raised in the initial concern, and this statement must ordinarily be submitted to the Honor Council within three days from the time the materials are sent.",
+   "scope": {
+    "level": "unknown",
+    "unit": "Harvard College",
+    "audience": "Harvard College undergraduate students",
+    "qualifiers": [
+     "academic college/faculty division, not geographical campus",
+     "general webpage information; detailed procedures supplied to involved student prevail in case of discrepancy",
+     "College process information attributed to Honor Council; detailed applicable procedure supplied to involved students has priority; exact formal jurisdiction not inferred from title."
+    ]
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "normal",
+   "conditions": [
+    "Student is undergoing formal Honor Council adjudication and has been sent case materials"
+   ],
+   "exceptions": [
+    "Statement must 'ordinarily' be submitted within three days (presumptive rather than absolute deadline)",
+    "In the case of any discrepancy between detailed information the student receives and this webpage, the information provided to the student will take precedence"
+   ],
+   "evidence": [
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "After the case materials are sent to the student, the student will have the opportunity to respond to the issues raised in the initial concern and to provide context and information to broaden the Council’s understanding of the circumstances. This statement must ordinarily be submitted to the Council within three days from the time the materials are sent.",
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00",
+     "lineStart": 52,
+     "lineEnd": 52
+    },
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00",
+     "lineStart": 48,
+     "lineEnd": 48
+    }
+   ],
+   "localSummary": {
+    "zh": "Harvard College 的一般程序网页称，个人回应通常须在案件材料发送后 3 天内交 Honor Council。起算是材料发送而非收到；日的类型未说明。学生收到的详细程序如与网页冲突，以详细程序为准。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "60de732160170d74d53a6936686078f5cb2a31300894d88e9b046cca4b09c178",
+   "deadlines": [
+    {
+     "actor": "学生",
+     "procedure": "Honor Council: personal statement",
+     "value": 3,
+     "unit": "日（类型未明确）",
+     "trigger": "案件材料发送时",
+     "dayDefinition": "所存条文未区分工作日与日历日",
+     "exceptions": "通常时限；详细程序与网页不一致时，以学生收到的程序为准",
+     "normativity": "ordinarily",
+     "direction": "within",
+     "calculationAllowed": false,
+     "evidenceSourceIds": [
+      "source-26dcaa07d046f6fa"
+     ],
+     "evidenceRefs": [
+      {
+       "sourceId": "source-26dcaa07d046f6fa",
+       "snapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+       "lineStart": 52,
+       "lineEnd": 52
+      },
+      {
+       "sourceId": "source-26dcaa07d046f6fa",
+       "snapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+       "lineStart": 48,
+       "lineEnd": 48
+      }
+     ]
+    }
+   ],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "within three days",
+     "from the time the materials are sent"
+    ],
+    "zh": [
+     "材料发送而非收到",
+     "日的类型未说明"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/harvard-university/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "edit",
+    "authority": "parent_frozen_source_review",
+    "at": "2026-10-03T23:04:18.169455+00:00",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "harvard-fact-09",
+   "group": "outcomes",
+   "statement": "When deciding a case, Honor Council voting members conduct two separate votes: first on whether they are sufficiently persuaded that the student is responsible for breaking the Honor Code or Faculty rules, and second to determine the resolution or appropriate sanction.",
+   "scope": {
+    "level": "unknown",
+    "unit": "Harvard College",
+    "audience": "Harvard College undergraduate students",
+    "qualifiers": [
+     "academic college/faculty division, not geographical campus",
+     "general webpage information; detailed procedures supplied to involved student prevail in case of discrepancy",
+     "College process information attributed to Honor Council; detailed applicable procedure supplied to involved students has priority; exact formal jurisdiction not inferred from title."
+    ]
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "descriptive",
+   "conditions": [
+    "Honor Council team deliberating and voting on formal academic misconduct case"
+   ],
+   "exceptions": [
+    "The Council may bracket or postpone a decision on any case, either to allow further discussion by the voting members at a later time or pending receipt of further information or documentation",
+    "In the case of any discrepancy between detailed information the student receives and this webpage, the information provided to the student will take precedence"
+   ],
+   "evidence": [
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "When deciding a case, the Honor Council team will deliberate and vote on whether the student is responsible for a violation of the Honor Code or rules on academic dishonesty. Council voters will first vote on whether or not they are sufficiently persuaded that the student is responsible for breaking the Honor Code or rules of the Faculty. A second vote will then be taken to determine the resolution or appropriate sanction. The Council may bracket or postpone a decision on any case, either to allow further discussion by the voting members at a later time or pending receipt of further information or documentation.",
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00",
+     "lineStart": 54,
+     "lineEnd": 54
+    },
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00",
+     "lineStart": 48,
+     "lineEnd": 48
+    }
+   ],
+   "localSummary": {
+    "zh": "Harvard College Honor Council 分别表决是否认定违反规则，以及如何处理或处分；有时可暂缓决定以补充材料。不能把开始审核等同已认定违规。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "16efe072ea640dd14e884a925c5bc065f0c5f77794b352647d48e5e62373c8be",
+   "deadlines": [],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "two separate votes",
+     "whether they are sufficiently persuaded"
+    ],
+    "zh": [
+     "分别表决",
+     "不能把开始审核等同已认定违规"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/harvard-university/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "edit",
+    "authority": "parent_frozen_source_review",
+    "at": "2026-10-03T23:04:18.169455+00:00",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "harvard-fact-12",
+   "group": "appeal",
+   "statement": "Harvard College Honor Council decisions may be reviewed through reconsideration and appeal. The webpage provides general information; detailed Honor Council procedures supplied to an involved student take precedence if there is a discrepancy.",
+   "scope": {
+    "level": "faculty",
+    "unit": "Harvard College",
+    "audience": "Harvard College students",
+    "qualifiers": [
+     "academic school/division, not geographical campus",
+     "general webpage information; detailed procedures supplied to involved student prevail"
+    ]
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "possible",
+   "conditions": [
+    "Honor Council has issued a decision under formal adjudication"
+   ],
+   "exceptions": [
+    "In the case of any discrepancy between detailed information the student receives and the webpage, the information provided to the student takes precedence"
+   ],
+   "evidence": [
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+     "lineStart": 48,
+     "lineEnd": 48,
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00"
+    },
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "Reconsideration and Appeal\nDecisions by the Honor Council may be reviewed through two separate processes.",
+     "lineStart": 63,
+     "lineEnd": 64,
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00"
+    }
+   ],
+   "localSummary": {
+    "zh": "Harvard College 的 Honor Council 决定可通过 Reconsideration 和 Appeal 两条不同路径复查。现有引文未提供提交期限或完整条件；当事人收到的详细程序优先。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "8363c5d8e0089fe8ac44366b5b3c26731d585569e625b133cc08ad4ab4b4906b",
+   "deadlines": [],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "reconsideration and appeal",
+     "detailed Honor Council procedures"
+    ],
+    "zh": [
+     "两条不同路径",
+     "当事人收到的详细程序优先"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/harvard-university/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "retain_candidate",
+    "at": "2026-10-03T21:45:44.575129+00:00",
+    "authority": "reviewed_inventory_plus_explicit_overlay_merge",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "harvard-fact-13",
+   "group": "support",
+   "statement": "Undergraduate students undergoing an Honor Council review have the choice to work with a Student Academic Integrity Fellow (SAIF) to receive procedural explanations, explore options, receive draft personal statement feedback, and have accompaniment during interactions, though SAIFs do not deliberate or vote on cases.",
+   "scope": {
+    "level": "faculty",
+    "unit": "Harvard College",
+    "audience": "Harvard College undergraduate students",
+    "qualifiers": [
+     "academic college/faculty division, not geographical campus"
+    ]
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "permitted",
+   "conditions": [
+    "Student is undergoing an Honor Council review"
+   ],
+   "exceptions": [
+    "SAIFs do not deliberate or vote on cases",
+    "Working with a SAIF is an optional choice for the student"
+   ],
+   "evidence": [
+    {
+     "sourceId": "firecrawl-67b6583d58a5b3c8",
+     "quote": "A Student Academic Integrity Fellow (SAIF) is an undergraduate student trained in the procedures and policies of the Honor Council. SAIFs provide support to students going through an Honor Council review by explaining the Honor Council procedures, helping students understand their options during the Honor Council process, offering feedback on draft personal statements, connecting students to resources outside of the Honor Council, and remaining a point of contact for the student following the conclusion of the review. While SAIFs may accompany students to their interactions with the Honor Council, they do not deliberate or vote on cases. When a student is going through the Honor Council process, they have the choice of whether or not to work with a SAIF.",
+     "sourceSnapshotHash": "268d3555f1b68d8ed9861c495cb906ebacedb8603ba9673c90055618a8da9b6e",
+     "sourceUrl": "https://oaisc.fas.harvard.edu/honor-council/",
+     "retrievedAt": "2026-10-02T14:20:01.773270+00:00",
+     "lineStart": 39,
+     "lineEnd": 39
+    },
+    {
+     "sourceId": "firecrawl-67b6583d58a5b3c8",
+     "quote": "The Harvard College Honor Council is a body of students, faculty, and administrators working together to uphold the Honor Code and raise awareness about the importance of academic integrity within the Harvard College community. The Honor Council comprises voting members who respond to potential violations of the Honor Code and rules on academic integrity, Student Academic Integrity Fellows (SAIFs) who provide support to students throughout the Honor Council process, and the Academic Integrity Ambassadors, a group of members who engage in proactive outreach to the community with the goals of fostering a culture of academic integrity and promoting the value of honesty within the College community.",
+     "sourceSnapshotHash": "268d3555f1b68d8ed9861c495cb906ebacedb8603ba9673c90055618a8da9b6e",
+     "sourceUrl": "https://oaisc.fas.harvard.edu/honor-council/",
+     "retrievedAt": "2026-10-02T14:20:01.773270+00:00",
+     "lineStart": 25,
+     "lineEnd": 25
+    }
+   ],
+   "localSummary": {
+    "zh": "Harvard College 本科生可选择 Student Academic Integrity Fellow（SAIF），获得程序解释、个人陈述草稿反馈及陪同。SAIF 不参与案件讨论或投票；这是支持选择，不是判决机关。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "603a6c5ba74b9cbb00d7b1f24d544ef8e0fa3290220705284d79eacb581cd37e",
+   "deadlines": [],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "Undergraduate students",
+     "Student Academic Integrity Fellow (SAIF)",
+     "do not deliberate or vote"
+    ],
+    "zh": [
+     "Harvard College 本科生",
+     "SAIF 不参与案件讨论或投票"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/harvard-university/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "edit",
+    "authority": "parent_frozen_source_review",
+    "at": "2026-10-03T22:56:11.279878+00:00",
+    "publicationApproved": false
+   }
+  },
+  {
+   "id": "harvard-fact-14",
+   "group": "outcomes",
+   "statement": "Honor Council votes can result in outcomes that do not change a student's status at the College (scratch, take no action, admonish, referral for local sanctions, and exclusion from a course) or outcomes that do change a student's status so that they are no longer considered to be in good standing (including disciplinary probation and requirement to withdraw).",
+   "scope": {
+    "level": "unknown",
+    "unit": "Harvard College",
+    "audience": "Harvard College undergraduate students",
+    "qualifiers": [
+     "academic college/faculty division, not geographical campus",
+     "general webpage information; detailed procedures supplied to involved student prevail in case of discrepancy",
+     "College process information attributed to Honor Council; detailed applicable procedure supplied to involved students has priority; exact formal jurisdiction not inferred from title."
+    ]
+   },
+   "appliesToAI": "general_misconduct_framework",
+   "modality": "possible",
+   "conditions": [
+    "Honor Council formal adjudication outcome voting"
+   ],
+   "exceptions": [
+    "In the case of any discrepancy between detailed information the student receives and this webpage, the information provided to the student will take precedence"
+   ],
+   "evidence": [
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "Votes by the Honor Council can result in a range of possible outcomes. Some of these outcomes change a student’s status at the College, meaning that the student would not be “in good standing,” and others do not. Outcomes of “scratch,” “take no action,” and “admonish” do not change a student’s status. For cases of academic dishonesty, there are two additional sanctions that do not change a student’s status at the College: Referral for Local Sanctions and Exclusion from a Course. The other possible actions of the Council, including “disciplinary probation” and “requirement to withdraw,” do change a student’s status in the College, meaning that they are no longer considered to be in good standing.",
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00",
+     "lineStart": 56,
+     "lineEnd": 56
+    },
+    {
+     "sourceId": "source-26dcaa07d046f6fa",
+     "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+     "sourceSnapshotHash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+     "sourceUrl": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+     "retrievedAt": "2026-10-02T14:20:06.442414+00:00",
+     "lineStart": 48,
+     "lineEnd": 48
+    }
+   ],
+   "localSummary": {
+    "zh": "Harvard College 网页列出不同结果：部分不改变学生在 College 的身份；disciplinary probation 或 requirement to withdraw 等会改变其 good standing 状态。这是一般 Honor Council 结果清单，不是 AI 使用的固定处分。"
+   },
+   "translationStatus": "local_source_checked",
+   "translationSourceHash": "7d0c31292940407289248aeaf00cb2be91ea921d85dcd48ea66cb3e1a6eb86cf",
+   "deadlines": [],
+   "sourceNature": "official_guidance",
+   "emphasis": {
+    "en": [
+     "do not change",
+     "do change",
+     "good standing"
+    ],
+    "zh": [
+     "不是 AI 使用的固定处分",
+     "good standing"
+    ]
+   },
+   "candidateOrigin": "all-reviewed-reassessment-20261003/execution-20261003/next5/schools/harvard-university/research.json",
+   "candidateDecision": {
+    "group": "facts",
+    "decision": "edit",
+    "authority": "parent_frozen_source_review",
+    "at": "2026-10-03T23:04:18.169455+00:00",
+    "publicationApproved": false
+   }
+  }
+ ]
+}

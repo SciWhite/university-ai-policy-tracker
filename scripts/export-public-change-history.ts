@@ -78,7 +78,6 @@ export function ensureIsolatedCheckout(sourceRoot: string, targetRoot: string): 
     "apps/mcp",
     "apps/api",
     "apps/worker",
-    "apps/tulsa-zone",
     "packages/shared",
     "packages/db",
     "packages/crawler-core"

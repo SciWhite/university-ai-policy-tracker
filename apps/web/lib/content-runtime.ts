@@ -212,7 +212,7 @@ function readWorkspace(): ActiveContent {
 }
 
 function v6WorkspaceDataRoot(): string {
-  return path.resolve(/* turbopackIgnore: true */ process.cwd(), /\/apps\/(web|tulsa-zone)$/.test(process.cwd()) ? "../../data" : "data");
+  return path.resolve(/* turbopackIgnore: true */ process.cwd(), /\/apps\/web$/.test(process.cwd()) ? "../../data" : "data");
 }
 
 function stampFor(storeRoot: string | undefined): string {

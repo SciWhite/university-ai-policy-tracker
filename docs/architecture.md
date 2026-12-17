@@ -47,7 +47,6 @@ Cloudflare (DNS, WAF, HTML edge cache 7 days, purge after every switch)
 |---|---|
 | `apps/web` | Next.js App Router site and public APIs (`/api/public/v1/...`), V6 school pages, changes/history, reports, search, sitemaps |
 | `apps/mcp` | MCP server, reading the same runtime content |
-| `apps/tulsa-zone` | Frozen pre-R1 zone app. It is not deployed, but its files are still hash-pinned and tested; see [v4-v5-retirement-plan.md](v4-v5-retirement-plan.md) |
 | `apps/api`, `apps/worker` | NestJS API and BullMQ worker scaffolds; not part of production |
 | `packages/shared` | Schemas (claims, OpenClaw artifacts, taxonomy, entity aliases) |
 | `packages/db` | Prisma schema and client (analytics and local ingest) |
@@ -63,7 +62,7 @@ Cloudflare (DNS, WAF, HTML edge cache 7 days, purge after every switch)
 | `infra/` | nginx, systemd units, OpenClaw and Docker configuration |
 | `tests/` | Node and Python tests; `pnpm check` runs the validators, typecheck and lint |
 
-Searches skip `data/`, `staging/`, `apps/tulsa-zone/`, `apps/web/public/` and the
+Searches skip `data/`, `staging/`, `apps/web/public/` and the
 lockfile (see `.ignore`). Use `rg -uu` to search them on purpose.
 
 ## Data flow

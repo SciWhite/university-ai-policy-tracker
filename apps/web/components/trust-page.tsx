@@ -34,9 +34,9 @@ export async function TrustPage({ kind, locale = "en" }: { kind: TrustPageKind; 
   const uiText = locale === "en" ? {} : await getPublicReadingUiText(locale, trustSources);
   const text = localizeSurfaceCopy(getTrustContent(sourceLocale), locale, uiText);
   const clarity = localizeSurfaceCopy(clarityCopy[sourceLocale], locale, uiText);
-  return <ReadingUiTextProvider value={uiText}><main className="page-shell home-v4-shell page-shell--wide" data-trust-layout="v4">
-    <div className="home-v4" data-i18n="preserve">
-    <header className={styles.hero}><h1 className="home-v4__title">{text.labels[kindIndex[kind]]}</h1><p className="home-v4__subtitle">{translateSurfaceText(trustIntroductions[sourceLocale][kindIndex[kind]], locale, uiText)}</p></header>
+  return <ReadingUiTextProvider value={uiText}><main className="page-shell trust-page-shell page-shell--wide" data-trust-layout="shared">
+    <div className="trust-page" data-i18n="preserve">
+    <header className={styles.hero}><h1 className="trust-page__title">{text.labels[kindIndex[kind]]}</h1><p className="trust-page__subtitle">{translateSurfaceText(trustIntroductions[sourceLocale][kindIndex[kind]], locale, uiText)}</p></header>
     <div className={styles.body}>
     <nav aria-label={text.labels[5]} className={styles.navigation}><p>{text.labels[5]}</p>{(["contact","support","privacy","terms","mcp"] as const).map(k => <a key={k} href={withLocalePrefix(`/${k}`,locale)} aria-current={kind === k ? "page" : undefined}>{text.labels[kindIndex[k]]}</a>)}</nav>
     <div className={styles.content}>

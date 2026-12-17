@@ -38,7 +38,7 @@ function unregisteredServerCohort(): readonly string[] {
   const root = proc.env.UAPT_CONTENT_ROOT?.trim();
   const file = root
     ? path.join(root, "releases", (JSON.parse(fs.readFileSync(path.join(root, "current.json"), "utf8")) as { contentId: string }).contentId, "tree/data/public-v6-pages/current.json")
-    : path.resolve(proc.cwd(), /\/apps\/(web|tulsa-zone)$/.test(proc.cwd()) ? "../../data" : "data", "public-v6-pages/current.json");
+    : path.resolve(proc.cwd(), /\/apps\/web$/.test(proc.cwd()) ? "../../data" : "data", "public-v6-pages/current.json");
   return (JSON.parse(fs.readFileSync(file, "utf8")) as { slugs?: string[] }).slugs ?? [];
 }
 

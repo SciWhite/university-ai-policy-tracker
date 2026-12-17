@@ -12,13 +12,13 @@ async function main() {
       const response = await fetch(new URL(path,base),{signal:AbortSignal.timeout(60000)});
       assert.equal(response.status,200,path);
       const html = await response.text();
-      assert.ok(html.includes('data-trust-layout="v4"'),`${path}: V4 shared layout`);
-      assert.ok(html.includes(`<h1 class="home-v4__title">${text.labels[index]}</h1>`),`${path}: localized heading`);
+      assert.ok(html.includes('data-trust-layout="shared"'),`${path}: shared trust layout`);
+      assert.ok(html.includes(`<h1 class="trust-page__title">${text.labels[index]}</h1>`),`${path}: localized heading`);
       assert.ok(html.includes('aria-current="page"'),`${path}: navigation current state`);
       if (kind === "privacy") assert.ok(html.includes("<h2>"),`${path}: separate data practices`);
       checked++;
     }));
   }
-  console.log(JSON.stringify({origin:base,routes:checked,style:"V4 markup and localized HTTP content passed",browserVisualReview:"separate"}));
+  console.log(JSON.stringify({origin:base,routes:checked,style:"shared trust markup and localized HTTP content passed",browserVisualReview:"separate"}));
 }
 main().catch(error => {console.error(error instanceof Error ? error.message : "Trust page HTTP check failed");process.exitCode=1;});

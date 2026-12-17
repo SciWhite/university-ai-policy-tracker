@@ -73,40 +73,6 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  apps/tulsa-zone:
-    dependencies:
-      '@uapt/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@uapt/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-      next:
-        specifier: ^16.4.2
-        version: 16.4.2(@types/node@22.19.17)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
-      next-intl:
-        specifier: ^4.13.0
-        version: 4.13.0(@swc/helpers@0.5.23)(next@16.4.2(@types/node@22.19.17)(react-dom@19.2.9(react@19.2.9))(react@19.2.9))(react@19.2.9)(typescript@5.9.3)
-      react:
-        specifier: ~19.2.9
-        version: 19.2.9
-      react-dom:
-        specifier: ~19.2.9
-        version: 19.2.9(react@19.2.9)
-    devDependencies:
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.19.17
-      '@types/react':
-        specifier: ^19.2.0
-        version: 19.2.14
-      '@types/react-dom':
-        specifier: ^19.2.0
-        version: 19.2.3(@types/react@19.2.14)
-      typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
-
   apps/web:
     dependencies:
       '@uapt/db':

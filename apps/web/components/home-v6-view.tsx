@@ -5,7 +5,7 @@ import { SearchAutocomplete } from "./search-autocomplete";
 import { UniversityMark } from "./university-mark";
 import { DiscoveryIcon } from "./discovery-ui";
 import { organizationIdentity } from "@/lib/organization-identity";
-import { getHomeV4Copy } from "@/lib/home-v4-copy";
+import { getHomeCopy } from "@/lib/home-v6-copy";
 import { discoveryCopy } from "@/lib/discovery-copy";
 import { mockupCopy } from "@/lib/mockup-copy";
 import { localizeHref } from "@/lib/i18n";
@@ -31,9 +31,9 @@ export async function HomeV6View({
   universities,
   recentChanges = [],
 }: HomeV6Props) {
-  const sharedUiText = await getPublicReadingUiText(locale, presentationTextSources(getHomeV4Copy("en"), discoveryCopy("en"), mockupCopy("en"), universities.flatMap(record => [record.region, record.country])));
+  const sharedUiText = await getPublicReadingUiText(locale, presentationTextSources(getHomeCopy("en"), discoveryCopy("en"), mockupCopy("en"), universities.flatMap(record => [record.region, record.country])));
   const locationText = (source: string | undefined) => source ? sharedUiText[source] ?? source : source;
-  const copy = localizeSurfaceCopy(getHomeV4Copy(locale), locale, sharedUiText),
+  const copy = localizeSurfaceCopy(getHomeCopy(locale), locale, sharedUiText),
     ui = localizeSurfaceCopy(discoveryCopy(locale), locale, sharedUiText),
     design = localizeSurfaceCopy(mockupCopy(locale), locale, sharedUiText);
   const universitiesJsonPath = `/api/public/${PUBLIC_API_VERSION}/universities.json`;

@@ -7,7 +7,7 @@ import {getPublishedCompactMark,getLocalCompactMark} from '../apps/web/lib/local
 test('published compact export retains role restrictions and verified compressed bytes',async()=>{
  for(const [slug,m] of Object.entries(registry.entries)){
   assert.equal(m.role,'compact');assert.equal(m.publicationApproved,false);
-  const b=await readFile(`apps/tulsa-zone/public${registry.assetPrefix}/${m.file}`);
+  const b=await readFile(`apps/web/public${registry.assetPrefix}/${m.file}`);
   assert.equal(createHash('sha256').update(b).digest('hex'),m.file.slice(0,-5),slug);
   const view=getPublishedCompactMark(slug,'directory');assert.ok(view,slug);
   assert.ok(view.displayWidth<=m.width&&view.displayHeight<=m.height,slug);

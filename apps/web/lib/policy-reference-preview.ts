@@ -3,10 +3,10 @@ import { isPolicyV6Preview } from './policy-v6-gate';
 import type { PolicyScenePilot, PolicySceneStoryCard } from "@/lib/policy-scene-pilot";
 
 /**
- * V4 university pages selected for production; additions ship with the combined release.
- * On normal URLs in production and development, these universities receive the V4 layout by default.
+ * Universities whose reviewed record scene (quick guide and art) is published.
+ * Base-tier V6 pages still show that scene; full V6 pages use their own V6 scene.
  */
-export const publishedV4UniversitySlugs = [
+export const publishedReferencePageSlugs = [
   "stanford-university",
   "harvard-university",
   "national-university-of-singapore",
@@ -25,13 +25,11 @@ export const publishedV4UniversitySlugs = [
   "aalto-university", "cornell-university", "university-of-melbourne"
 ] as const;
 
-export type PublishedV4UniversitySlug = (typeof publishedV4UniversitySlugs)[number];
-
-export function isPublishedV4University(slug: string): boolean {
-  return publishedV4UniversitySlugs.some(candidate => candidate === slug);
+export function isPublishedReferencePageSlug(slug: string): boolean {
+  return publishedReferencePageSlugs.some(candidate => candidate === slug);
 }
 
-/** New V5 pages and selected V4 pages whose shared modules are included in this release. */
+/** Universities whose student guide and shared modules are included in this release. */
 export const publishedStudentGuideSlugs = [
   "peking-university",
   "california-institute-of-technology", "yonsei-university", "duke-university", "nanyang-technological-university", "ku-leuven", "northwestern-university", "universite-psl", "new-york-university", "city-university-of-hong-kong", "the-hong-kong-polytechnic-university",
@@ -49,19 +47,15 @@ export const publishedStudentGuideSlugs = [
 export const publishedUniversityAiToolsSlugs = [...publishedStudentGuideSlugs, "university-of-pennsylvania", "cornell-university"] as const;
 
 export function isPublishedPolicyReferencePage(slug: string): boolean {
-  return isPublishedV4University(slug) || publishedStudentGuideSlugs.some(candidate => candidate === slug);
+  return isPublishedReferencePageSlug(slug) || publishedStudentGuideSlugs.some(candidate => candidate === slug);
 }
 
 export function isPublishedUniversityAiToolsModule(slug: string): boolean {
   return (publishedV6Enabled() && isPublishedV6Slug(slug)) || publishedUniversityAiToolsSlugs.some(candidate => candidate === slug);
 }
 
-/** Local comparisons remain noindex; published cohorts also remain usable as development comparisons. */
-export const policyReferencePreviewSlugs = [...new Set([...publishedV4UniversitySlugs, ...publishedStudentGuideSlugs])];
-
-export function isPolicyReferencePreview(slug: string, layout: unknown, environment = process.env.NODE_ENV) {
-  return environment === "development" && policyReferencePreviewSlugs.some(candidate => candidate === slug) && layout === "reference-v4";
-}
+/** Every university with a published reference scene. */
+export const policyReferencePageSlugs = [...new Set([...publishedReferencePageSlugs, ...publishedStudentGuideSlugs])];
 
 /** Existing art stays beside its reviewed topic; original official evidence URLs remain intact. */
 export function preparePolicyReferenceScene(scene: PolicyScenePilot): PolicyScenePilot {
@@ -76,22 +70,10 @@ export function preparePolicyReferenceScene(scene: PolicyScenePilot): PolicyScen
   };
 }
 
-import { isHomeV4Preview } from "@/lib/home-v4-preview";
-import { getPathnameWithoutLocale } from "@/lib/i18n";
-
-function isHomeTarget(pathname: string): boolean {
-  const clean = getPathnameWithoutLocale(pathname);
-  return clean === "" || clean === "/";
-}
-
-/** Keep local V4 comparison when a reader clicks the switcher's initial Suspense fallback. */
+/** Keep a local V6 comparison when a reader clicks the switcher's initial Suspense fallback. */
 export function preservePolicyReferenceSearch(href: string, currentSearch: string, environment = process.env.NODE_ENV): string {
   const target = new URL(href, "https://preview.invalid");
   const layout = new URLSearchParams(currentSearch).get("layout");
-  if (isHomeTarget(target.pathname) && isHomeV4Preview(layout, environment)) {
-    target.searchParams.set("layout", "home-v4");
-    return `${target.pathname}${target.search}${target.hash}`;
-  }
   const slug = target.pathname.split("/").at(-1) ?? "";
   if (isPolicyV6Preview(slug, layout, environment)) {
     target.searchParams.set('layout', "v6");
@@ -101,7 +83,5 @@ export function preservePolicyReferenceSearch(href: string, currentSearch: strin
     }
     return `${target.pathname}${target.search}${target.hash}`;
   }
-  if (!isPolicyReferencePreview(slug, layout, environment)) return href;
-  target.searchParams.set("layout", "reference-v4");
-  return `${target.pathname}${target.search}${target.hash}`;
+  return href;
 }

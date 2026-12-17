@@ -175,6 +175,10 @@ test("published V5 API exposes only the V5 cohort from the selected V6 package",
   const body = await response.json();
   assert.equal(body.releaseId, selected.releaseId);
   assert.deepEqual(body.slugs, selected.v5Slugs ?? []);
+  assert.equal(response.headers.get("Deprecation"), "@1797465600");
+  assert.equal(response.headers.get("Sunset"), "Mon, 01 Feb 2027 00:00:00 GMT");
+  assert.equal(response.headers.get("Link"), '</api/public/v1/policy-pages/v6.json>; rel="successor-version"');
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store, no-transform");
 });
 
 test("published V6 widgets use their selected loaders and protect evidence from transforms", async () => {
