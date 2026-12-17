@@ -574,7 +574,7 @@
       "schoolFingerprint": "d8763300b4684c89754559a85f3779845372ae96ca7ab21bc2f8c0fd00ef047f",
       "universityRevisionId": "v6-audit-fix-20261014",
       "experience": "compact_evidence",
-      "presentationRevision": "v6-compact-20261015",
+      "presentationRevision": "v6-compact-harvard-procedures-20261217",
       "images": [],
       "scope": {
         "en": "Read each cited rule for its course, academic unit, activity and exceptions. Site advice does not create a university obligation.",
@@ -700,9 +700,19 @@
         }
       ],
       "procedures": {
-        "investigation": [],
-        "outcomes": [],
-        "appeal": []
+        "investigation": [
+          "harvard-fact-01",
+          "harvard-fact-04",
+          "harvard-fact-06",
+          "harvard-fact-13"
+        ],
+        "outcomes": [
+          "harvard-fact-09",
+          "harvard-fact-14"
+        ],
+        "appeal": [
+          "harvard-fact-12"
+        ]
       },
       "claims": {
         "clm-harvard-university-approved-tools-classification": {
@@ -891,6 +901,166 @@
               "language": "en",
               "hash": "b81dcba910b64775b84a69a80505799f774456147dfec1f3f78ee9153b0697f3",
               "location": "Derived source text lines 96-96; exact character range 4491:4674; original source representation retained"
+            }
+          ]
+        },
+        "harvard-fact-01": {
+          "id": "harvard-fact-01",
+          "text": "The Derek Bok Center's advisory guidance for instructors about their courses states that AI checkers are not reliable to date, often over-identify AI use, and do not produce reliable evidence at this time.",
+          "summaryZh": "Bok Center 给教师的指导称，AI 检测器迄今不可靠，常过度识别 AI 使用，目前不能提供可靠证据。这是给教师的教学指导，不是全校正式规定的证据排除规则。",
+          "claimType": "academic_integrity",
+          "basisObjectType": "published_supplement",
+          "scope": "Derek Bok Center for Teaching and Learning; advisory guidance for instructors about their courses; not a binding Harvard-wide rule and not addressed to students.",
+          "evidence": [
+            {
+              "quote": "- AI “checkers” are not, to date, reliable and often over-identify AI use. At this time they do not produce reliable evidence.",
+              "url": "https://bokcenter.harvard.edu/guidance-faculty-addressing-ai-related-academic-integrity-issues",
+              "language": "en",
+              "hash": "ca7569e6e9a2231239cbfb7485a9f76201eea5bcf399bdbd9f465f53c04598e6",
+              "location": "Published supplemental locator: lines 68–68"
+            }
+          ]
+        },
+        "harvard-fact-04": {
+          "id": "harvard-fact-04",
+          "text": "The Bok Center recommends that instructors who think a student may have inappropriately used generative AI begin by meeting with the student, soon after the work is submitted, to share their concern, ask whether generative AI or another aid was used, discuss why the work raised concerns and give the student an opportunity to explain, and ask about the content of the work or how it was completed, to judge whether the student understands the work well enough to have plausibly written it without AI.",
+          "summaryZh": "Bok Center 建议：教师怀疑学生不当使用生成式 AI 时，先在作业提交后尽快与学生面谈，说明疑虑，询问是否使用了生成式 AI 或其他辅助，讨论引起疑虑的原因并让学生解释，再询问作业内容或完成过程，以判断学生是否足够理解作业、可信地在没有 AI 帮助下完成。这是给教师的建议，不是学生须遵守的程序。",
+          "claimType": "academic_integrity",
+          "basisObjectType": "published_supplement",
+          "scope": "Derek Bok Center for Teaching and Learning; advisory guidance for instructors about their courses; not a binding Harvard-wide rule and not addressed to students.",
+          "evidence": [
+            {
+              "quote": "We recommend that instructors who think a student may have inappropriately used generative AI begin by meeting with the student to discuss their submitted work. It is recommended that this meeting take place soon after the work is submitted. In this meeting we suggest that instructors:\n\n1. Share the concern they have about the assignment and ask the student whether they used generative AI or another aid to produce the work,\n2. discuss the reasons the work raised concerns and give the student an opportunity for explanation, and\n3. ask the student some questions about the content of the work and/or process of completing the work that give the instructor a sense of whether the student has a sufficient understanding of what they submitted to have plausibly authored it without aid of AI. Here are a few examples of the types of questions one might ask:",
+              "url": "https://bokcenter.harvard.edu/guidance-faculty-addressing-ai-related-academic-integrity-issues",
+              "language": "en",
+              "hash": "ca7569e6e9a2231239cbfb7485a9f76201eea5bcf399bdbd9f465f53c04598e6",
+              "location": "Published supplemental locator: lines 47–51"
+            }
+          ]
+        },
+        "harvard-fact-06": {
+          "id": "harvard-fact-06",
+          "text": "After case materials are sent to the student, the student has the opportunity to respond to the issues raised in the initial concern, and this statement must ordinarily be submitted to the Honor Council within three days from the time the materials are sent.",
+          "summaryZh": "Harvard College 的一般程序网页称，案件材料发送给学生后，学生可就最初疑虑提出的问题作出回应；该陈述通常须在材料发送后 3 天内交 Honor Council。起算是材料发送而非收到；网页未说明是工作日还是日历日。学生收到的详细程序如与网页有出入，以详细程序为准。",
+          "claimType": "academic_integrity",
+          "basisObjectType": "published_supplement",
+          "scope": "Harvard College Honor Council; general webpage information, and detailed procedures given to an involved student prevail if they differ; not specific to AI use.",
+          "evidence": [
+            {
+              "quote": "After the case materials are sent to the student, the student will have the opportunity to respond to the issues raised in the initial concern and to provide context and information to broaden the Council’s understanding of the circumstances. This statement must ordinarily be submitted to the Council within three days from the time the materials are sent.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 52–52"
+            },
+            {
+              "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 48–48"
+            }
+          ],
+          "deadline": {
+            "en": "Harvard College Honor Council: the student's statement must ordinarily be submitted within three days from the time the case materials are sent. The page does not say whether these are business or calendar days. If the detailed procedures given to the student differ, they take precedence.",
+            "zh": "Harvard College Honor Council：学生的陈述通常须在案件材料发送后 3 天内提交。网页未说明是工作日还是日历日；学生收到的详细程序如有出入，以其为准。",
+            "quote": "This statement must ordinarily be submitted to the Council within three days from the time the materials are sent.",
+            "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/"
+          }
+        },
+        "harvard-fact-13": {
+          "id": "harvard-fact-13",
+          "text": "Students going through a Harvard College Honor Council review can choose whether to work with a Student Academic Integrity Fellow (SAIF), a trained undergraduate who explains the procedures, helps students understand their options, offers feedback on draft personal statements and may accompany students to their interactions with the Honor Council. SAIFs do not deliberate or vote on cases.",
+          "summaryZh": "经历 Harvard College Honor Council 审查的学生，可自行选择是否与 Student Academic Integrity Fellow（SAIF）合作。SAIF 是受过训练的本科生，可解释程序、帮助了解可选方案、对个人陈述草稿提供反馈，并可陪同学生与 Honor Council 接触。SAIF 不参与案件讨论或投票。",
+          "claimType": "academic_integrity",
+          "basisObjectType": "published_supplement",
+          "scope": "Harvard College; students going through an Honor Council review; optional support, not a decision-making body.",
+          "evidence": [
+            {
+              "quote": "A Student Academic Integrity Fellow (SAIF) is an undergraduate student trained in the procedures and policies of the Honor Council. SAIFs provide support to students going through an Honor Council review by explaining the Honor Council procedures, helping students understand their options during the Honor Council process, offering feedback on draft personal statements, connecting students to resources outside of the Honor Council, and remaining a point of contact for the student following the conclusion of the review. While SAIFs may accompany students to their interactions with the Honor Council, they do not deliberate or vote on cases. When a student is going through the Honor Council process, they have the choice of whether or not to work with a SAIF.",
+              "url": "https://oaisc.fas.harvard.edu/honor-council/",
+              "language": "en",
+              "hash": "268d3555f1b68d8ed9861c495cb906ebacedb8603ba9673c90055618a8da9b6e",
+              "location": "Published supplemental locator: lines 39–39"
+            },
+            {
+              "quote": "The Harvard College Honor Council is a body of students, faculty, and administrators working together to uphold the Honor Code and raise awareness about the importance of academic integrity within the Harvard College community. The Honor Council comprises voting members who respond to potential violations of the Honor Code and rules on academic integrity, Student Academic Integrity Fellows (SAIFs) who provide support to students throughout the Honor Council process, and the Academic Integrity Ambassadors, a group of members who engage in proactive outreach to the community with the goals of fostering a culture of academic integrity and promoting the value of honesty within the College community.",
+              "url": "https://oaisc.fas.harvard.edu/honor-council/",
+              "language": "en",
+              "hash": "268d3555f1b68d8ed9861c495cb906ebacedb8603ba9673c90055618a8da9b6e",
+              "location": "Published supplemental locator: lines 25–25"
+            }
+          ]
+        },
+        "harvard-fact-09": {
+          "id": "harvard-fact-09",
+          "text": "When deciding a case, Honor Council voting members conduct two separate votes: first on whether they are sufficiently persuaded that the student is responsible for breaking the Honor Code or Faculty rules, and second to determine the resolution or appropriate sanction. The Council may bracket or postpone a decision on any case, either to allow further discussion by the voting members later or pending further information or documentation.",
+          "summaryZh": "Harvard College Honor Council 先表决是否足以认定学生违反 Honor Code 或 Faculty 规则，再另行表决处理方式或处分。为让表决成员日后继续讨论，或为等待补充信息或文件，可暂缓决定。",
+          "claimType": "academic_integrity",
+          "basisObjectType": "published_supplement",
+          "scope": "Harvard College Honor Council; general webpage information, and detailed procedures given to an involved student prevail if they differ; not specific to AI use.",
+          "evidence": [
+            {
+              "quote": "When deciding a case, the Honor Council team will deliberate and vote on whether the student is responsible for a violation of the Honor Code or rules on academic dishonesty. Council voters will first vote on whether or not they are sufficiently persuaded that the student is responsible for breaking the Honor Code or rules of the Faculty. A second vote will then be taken to determine the resolution or appropriate sanction. The Council may bracket or postpone a decision on any case, either to allow further discussion by the voting members at a later time or pending receipt of further information or documentation.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 54–54"
+            },
+            {
+              "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 48–48"
+            }
+          ]
+        },
+        "harvard-fact-14": {
+          "id": "harvard-fact-14",
+          "text": "Honor Council votes can result in outcomes that do not change a student's status at the College (scratch, take no action and admonish, and, for cases of academic dishonesty, referral for local sanctions and exclusion from a course) or outcomes that do change a student's status so that they are no longer considered to be in good standing (including disciplinary probation and requirement to withdraw). This is the general list of Honor Council outcomes, not a set penalty for AI use.",
+          "summaryZh": "Harvard College 网页列出 Honor Council 的可能结果：scratch、take no action、admonish 不改变学生在 College 的身份；学术不诚实案件另有 Referral for Local Sanctions 和 Exclusion from a Course 两项，也不改变身份；disciplinary probation、requirement to withdraw 等则使学生不再处于 good standing。这是一般结果清单，不是 AI 使用的固定处分。",
+          "claimType": "academic_integrity",
+          "basisObjectType": "published_supplement",
+          "scope": "Harvard College Honor Council; general webpage information, and detailed procedures given to an involved student prevail if they differ; not specific to AI use.",
+          "evidence": [
+            {
+              "quote": "Votes by the Honor Council can result in a range of possible outcomes. Some of these outcomes change a student’s status at the College, meaning that the student would not be “in good standing,” and others do not. Outcomes of “scratch,” “take no action,” and “admonish” do not change a student’s status. For cases of academic dishonesty, there are two additional sanctions that do not change a student’s status at the College: Referral for Local Sanctions and Exclusion from a Course. The other possible actions of the Council, including “disciplinary probation” and “requirement to withdraw,” do change a student’s status in the College, meaning that they are no longer considered to be in good standing.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 56–56"
+            },
+            {
+              "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 48–48"
+            }
+          ]
+        },
+        "harvard-fact-12": {
+          "id": "harvard-fact-12",
+          "text": "Harvard College Honor Council decisions may be reviewed through two separate processes, reconsideration and appeal.",
+          "summaryZh": "Harvard College Honor Council 的决定可通过两条不同路径复查：Reconsideration 和 Appeal。现有引文未提供提交期限或完整条件。",
+          "claimType": "academic_integrity",
+          "basisObjectType": "published_supplement",
+          "scope": "Harvard College Honor Council; general webpage information, and detailed procedures given to an involved student prevail if they differ; not specific to AI use.",
+          "evidence": [
+            {
+              "quote": "The content on this page is meant to serve as general information about the process, and not a comprehensive statement of applicable policies and procedures. If a student is involved in an academic misconduct case, they will receive more detailed information, including the full procedures of the Honor Council. In the case of any discrepancy between that detailed information the student receives and this webpage, the information provided to the student will take precedence. You may view the introductory information for students involved in matters under review by the Honor Council.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 48–48"
+            },
+            {
+              "quote": "Reconsideration and Appeal\nDecisions by the Honor Council may be reviewed through two separate processes.",
+              "url": "https://secretary.college.harvard.edu/formal-honor-council-adjudication/",
+              "language": "en",
+              "hash": "9a9c2f365dd1094737e176496c9a72de9e57a9d0a6a2e3dcd1e0276a2aa28475",
+              "location": "Published supplemental locator: lines 63–64"
             }
           ]
         }
