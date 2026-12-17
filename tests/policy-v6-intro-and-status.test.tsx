@@ -362,3 +362,12 @@ test("Historical V6 adapters (PolicyV6LocalPage and PolicyV6BundlePageLegacy) ma
   assert.equal(ethWithoutGuide.includes('href="#v6-submission-guide"'), false);
   assert.equal(ethWithoutGuide.includes('id="v6-submission-guide"'), false);
 });
+
+test("navigation omits the submission link when the page has no submission guide", async () => {
+  const { PolicyReferenceNavigation } = await import("../apps/web/components/policy-reference-layout");
+  const without = renderToStaticMarkup(<PolicyReferenceNavigation uiLab submissionGuide={false} />);
+  assert.doesNotMatch(without, /href="#submission-checklist"/);
+  assert.match(without, /href="#student-faq"/);
+  const withGuide = renderToStaticMarkup(<PolicyReferenceNavigation uiLab />);
+  assert.match(withGuide, /href="#submission-checklist"/);
+});
