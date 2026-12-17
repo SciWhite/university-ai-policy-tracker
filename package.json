@@ -130,5 +130,10 @@
     "esbuild": "0.27.7",
     "tsx": "^4.19.0",
     "typescript": "^5.9.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@prisma/config>effect": "3.22.6"
+    }
   }
 }
