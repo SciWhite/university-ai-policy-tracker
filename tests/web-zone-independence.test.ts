@@ -4,9 +4,9 @@ import path from "node:path";
 import test from "node:test";
 
 // R1-c: apps/web renders everything the runtime zone rendered, so nothing in
-// the single app may import from apps/tulsa-zone or depend on its 178-slug
-// routing list. The zone directory itself is retired at cutover (P3); release
-// scripts and their tests are checked separately by the release pipeline.
+// the single app may import from the retired apps/tulsa-zone or depend on its
+// 178-slug routing list. The zone directory was removed with the V4/V5
+// retirement; this test stays as a guard against it coming back.
 
 const repoRoot = process.cwd(); // tests run from the repository root
 const CODE = /\.(?:[cm]?[jt]sx?)$/;

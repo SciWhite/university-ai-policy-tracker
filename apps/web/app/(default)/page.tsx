@@ -19,10 +19,7 @@ import { getStaticUniversityIndexRecords } from "@/lib/university-index-records"
 import { IntentFlow } from "@/components/intent-flow";
 import { getSiteOgImageUrl } from "@/components/site-opengraph";
 
-import { isHomeV4Preview } from "@/lib/home-v4-preview";
-import { getHomeV4Copy } from "@/lib/home-v4-copy";
-import { getVerifiedHomeV4Guides } from "@/lib/home-v4-guides";
-import { HomeV4View } from "@/components/home-v4-view";
+import { getHomeCopy } from "@/lib/home-v6-copy";
 import { getChangeIndexData } from "@/lib/change-records";
 import { HomeV6View } from "@/components/home-v6-view";
 import { readDevelopmentPreviewQuery } from "@/lib/development-preview-query";
@@ -85,19 +82,17 @@ export async function generateMetadata({
   }
 
   // The V6 presentation reuses the existing localized homepage metadata.
-  const v4Copy = getHomeV4Copy(locale);
+  const homeCopy = getHomeCopy(locale);
   const alternates = getLocalizedAlternates("/", locale);
   const canonical = String(alternates.canonical);
-  const isPreview = isHomeV4Preview(layout);
 
   return {
-    title: v4Copy.metaTitle,
-    description: v4Copy.metaDescription,
+    title: homeCopy.metaTitle,
+    description: homeCopy.metaDescription,
     alternates,
-    ...(isPreview ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
-      title: v4Copy.metaTitle,
-      description: v4Copy.metaDescription,
+      title: homeCopy.metaTitle,
+      description: homeCopy.metaDescription,
       images: [getSiteOgImageUrl(locale)],
       url: canonical,
       type: "website",
@@ -132,30 +127,19 @@ export default async function HomePage({
     .slice(0, 5);
 
   if (layout !== "legacy") {
-    const isPreview = isHomeV4Preview(layout);
-    const sharedProps = { universities, claimCount, sourceCount, recentRecords };
-    // Only the V4 preview uses snapshot/claim eligibility. The V6 homepage
-    // must not wait for those unrelated records before it can render.
-    const view = isPreview ? (
-      <HomeV4View
-        {...sharedProps}
-        locale={locale}
-        eligibleGuideSlugs={(await getVerifiedHomeV4Guides()).filter(guide => guide.isEligible).map(guide => guide.slug)}
-        isPreview
-      />
-    ) : (
-      <HomeV6View
-        {...sharedProps}
-        locale={normalizeReadingLocale((await params)?.locale)}
-        recentChanges={(await getChangeIndexData()).data.records
-          .slice()
-          .sort((a, b) => (b.lastChangedAt ?? b.lastCheckedAt ?? b.firstSeenAt ?? "").localeCompare(a.lastChangedAt ?? a.lastCheckedAt ?? a.firstSeenAt ?? ""))
-          .slice(0, 3)}
-      />
-    );
     return (
-      <main className={isPreview ? "page-shell home-v4-shell page-shell--wide" : "discovery-page home-v6-page"}>
-        {view}
+      <main className="discovery-page home-v6-page">
+        <HomeV6View
+          universities={universities}
+          claimCount={claimCount}
+          sourceCount={sourceCount}
+          recentRecords={recentRecords}
+          locale={normalizeReadingLocale((await params)?.locale)}
+          recentChanges={(await getChangeIndexData()).data.records
+            .slice()
+            .sort((a, b) => (b.lastChangedAt ?? b.lastCheckedAt ?? b.firstSeenAt ?? "").localeCompare(a.lastChangedAt ?? a.lastCheckedAt ?? a.firstSeenAt ?? ""))
+            .slice(0, 3)}
+        />
       </main>
     );
   }

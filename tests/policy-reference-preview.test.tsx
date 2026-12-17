@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { isPolicyReferencePreview, policyReferencePreviewSlugs, preparePolicyReferenceScene, preservePolicyReferenceSearch } from "../apps/web/lib/policy-reference-preview";
+import { policyReferencePageSlugs, preparePolicyReferenceScene, preservePolicyReferenceSearch } from "../apps/web/lib/policy-reference-preview";
 import { PolicySceneGallery } from "../apps/web/components/policy-quick-guide";
 import { PolicyReferenceReview, PolicyReferenceHero } from "../apps/web/components/policy-reference-layout";
 import { StudentPolicySnapshot } from "../apps/web/components/student-policy-snapshot";
@@ -12,14 +12,6 @@ import { getPolicyScenePilot } from "../apps/web/lib/policy-scene-pilot";
 
 // Match the existing SSR test harness for Next's JSX-preserve configuration.
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
-
-test("comparison cannot activate in production or for another university", () => {
-  assert.equal(isPolicyReferencePreview("stanford-university", "reference-v4", "production"), false);
-  assert.equal(isPolicyReferencePreview("jagiellonian-university", "reference-v4", "development"), false);
-  assert.equal(isPolicyReferencePreview("stanford-university", undefined, "development"), false);
-  assert.equal(isPolicyReferencePreview("stanford-university", ["reference-v4"], "development"), false);
-  assert.equal(isPolicyReferencePreview("stanford-university", "reference-v4", "development"), true);
-});
 
 test("moving guidance to the hero preserves scoped actions and server-rendered evidence", async () => {
   const summary = await getStagedPublicSummaryBySlug("stanford-university");
@@ -44,10 +36,8 @@ test("moving guidance to the hero preserves scoped actions and server-rendered e
   assert.equal(JSON.stringify({claims:summary.claims,snapshot:loaded.snapshot}), before);
 });
 
-for (const slug of policyReferencePreviewSlugs.filter(slug => slug !== "stanford-university")) {
-  test(`${slug}: V4 retains every action, scope and evidence target`, async () => {
-    assert.equal(isPolicyReferencePreview(slug, "reference-v4", "development"), true);
-    assert.equal(isPolicyReferencePreview(slug, "reference-v4", "production"), false);
+for (const slug of policyReferencePageSlugs.filter(slug => slug !== "stanford-university")) {
+  test(`${slug}: Reference scene retains every action, scope and evidence target`, async () => {
     const summary = await getStagedPublicSummaryBySlug(slug);
     const loaded = await getLoadedPolicySnapshotBySlug(slug);
     assert(summary);
@@ -104,7 +94,7 @@ test("all seven interfaces translate controls while retaining original policy ev
   }
 });
 
-for (const slug of policyReferencePreviewSlugs) {
+for (const slug of policyReferencePageSlugs) {
   test(`${slug}: every approved image is retained in its corresponding policy region`, async () => {
     const summary = await getStagedPublicSummaryBySlug(slug);
     const loaded = await getLoadedPolicySnapshotBySlug(slug);
@@ -139,10 +129,10 @@ test("localizing static child arrays gives stable React keys", () => {
   assert.notEqual(parent.props.children[0].key, parent.props.children[1].key);
 });
 
-test("language switch fallback preserves only authorized development comparisons", () => {
-  assert.equal(preservePolicyReferenceSearch("/zh/universities/harvard-university", "?layout=reference-v4", "development"), "/zh/universities/harvard-university?layout=reference-v4");
+test("language switch fallback no longer carries the retired V4 comparison", () => {
+  assert.equal(preservePolicyReferenceSearch("/zh/universities/stanford-university", "?layout=reference-v4", "development"), "/zh/universities/stanford-university");
   assert.equal(preservePolicyReferenceSearch("/fr/universities/stanford-university", "?layout=reference-v4", "production"), "/fr/universities/stanford-university");
-  assert.equal(preservePolicyReferenceSearch("/zh/universities/jagiellonian-university", "?layout=reference-v4", "development"), "/zh/universities/jagiellonian-university");
+  assert.equal(preservePolicyReferenceSearch("/zh", "?layout=home-v4", "development"), "/zh");
 });
 
 test("directories only expose modules rendered by the page, in all seven locales", () => {
@@ -150,8 +140,8 @@ test("directories only expose modules rendered by the page, in all seven locales
     const absent = renderToStaticMarkup(<PolicyReferenceNavigation claimsOnly locale={locale} />);
     assert(!absent.includes('#university-ai-tools'));
     assert(!absent.includes('#policy-supplements'));
-    const present = renderToStaticMarkup(<PolicyReferenceNavigation claimsOnly locale={locale} tools supplements enforcement />);
-    for (const target of ['#university-ai-tools', '#policy-supplements', '#enforcement-evidence']) assert(present.includes(`href="${target}"`));
+    const present = renderToStaticMarkup(<PolicyReferenceNavigation claimsOnly locale={locale} tools supplements />);
+    for (const target of ['#university-ai-tools', '#policy-supplements']) assert(present.includes(`href="${target}"`));
     assert(present.includes(translatePolicyReferenceUi('More policy information', locale)));
     assert(!present.includes('#snapshot-'));
   }
@@ -163,11 +153,11 @@ test("localized summaries do not claim to be English and preserve evidence and m
   const base = getPolicyScenePilot('stanford-university', summary.claims, true, false);
   assert(base?.quickGuide);
   const scene = { ...base, claimsOnly: true, guidance: '中文行动摘要' };
-  const localized = renderToStaticMarkup(<PolicyReferenceHero scene={scene} locale="zh" localizedActions tools supplements enforcement />);
+  const localized = renderToStaticMarkup(<PolicyReferenceHero scene={scene} locale="zh" localizedActions tools supplements />);
   assert(localized.includes('本站解读；官方证据保留原文。'));
   assert(!localized.includes('以下政策指南保留英文'));
   assert(localized.includes('尚无完整的学生政策摘要'));
-  for (const target of ['#university-ai-tools', '#policy-supplements', '#enforcement-evidence']) assert(localized.includes(`href="${target}"`));
+  for (const target of ['#university-ai-tools', '#policy-supplements']) assert(localized.includes(`href="${target}"`));
   const original = renderToStaticMarkup(<PolicyReferenceHero scene={scene} locale="fr" />);
   assert(original.includes(translatePolicyReferenceUi('Policy guidance below is in English; official evidence remains in its original language.', 'fr')));
   const english = renderToStaticMarkup(<PolicyReferenceHero scene={scene} />);

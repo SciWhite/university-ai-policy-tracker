@@ -38,7 +38,8 @@ Do not follow a doc that is not on this page.
 | [v6-input-hash-seo-contract.md](v6-input-hash-seo-contract.md) | V6 input adapters, source hashes, the SEO contract and `validate:v6-release` |
 | [university-marks-current.md](university-marks-current.md) | Looking up a university mark (current full library) |
 | [policy-v6-mark-integration.md](policy-v6-mark-integration.md) | Mark roles and limits; also covers the historical 211-role delta |
-| [v4-v5-retirement-plan.md](v4-v5-retirement-plan.md) | Before you touch any V4/V5 module, `apps/tulsa-zone` or `v5.json` |
+| [v4-v5-retirement-plan.md](v4-v5-retirement-plan.md) | Before you touch any remaining V4/V5 name or `v5.json` |
+| [public-api-deprecations.md](public-api-deprecations.md) | Deprecated public API endpoints, their headers and sunset dates |
 
 ## Evidence, data contracts and maintenance
 

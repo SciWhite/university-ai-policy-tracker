@@ -1,8 +1,8 @@
 import { hasCurrentIndexRecoveryBasis, reviewedClaimsFingerprint } from "@/lib/index-recovery-basis";
 import { isIndexRecoveryPilotSlug, type IndexRecoveryPilotSlug } from "@/lib/index-recovery-pilot";
 import type { PolicyClaim } from "@uapt/shared";
-import { readyV4IllustrationBasis, readyV4Scenes, type ReadyV4UniversitySlug } from "./policy-scene-ready-v4";
-import newV5Scenes from "@/lib/enforcement-v5-new-scenes.json";
+import { readySceneIllustrationBasis, readyScenes, type ReadySceneUniversitySlug } from "./policy-scene-ready-records";
+import newRecordScenes from "@/lib/policy-scene-new-records.json";
 
 export type ScenarioStatus = "Can, with limits" | "Do not";
 export type PolicyEvidenceHref = `#snapshot-${string}` | `#claim-${string}` | "#claims" | `https://${string}`;
@@ -46,7 +46,7 @@ export interface PolicySceneQuickGuide {
 export type IllustratedPilotSlug =
   | "peking-university"
   | IndexRecoveryPilotSlug
-  | ReadyV4UniversitySlug
+  | ReadySceneUniversitySlug
   | "stanford-university"
   | "university-of-cambridge"
   | "massachusetts-institute-of-technology"
@@ -89,7 +89,7 @@ export interface PolicyScenePilot {
 const noSnapshotNotice = "No reviewed student policy snapshot has been published yet.";
 
 const scenes: Record<Exclude<IllustratedPilotSlug,"peking-university">, PolicyScenePilot> = {
-  ...readyV4Scenes,
+  ...readyScenes,
   "stanford-university": {
     slug: "stanford-university",
     studentFirst: true,
@@ -1857,19 +1857,19 @@ export function getPolicyScenePilot(
   hasClaimsSummary: boolean,
   options?: PolicyScenePilotOptions
 ): PolicyScenePilot | undefined {
-  if (Object.hasOwn(newV5Scenes.scenes, slug)) {
+  if (Object.hasOwn(newRecordScenes.scenes, slug)) {
     if (!options?.isPreview) return undefined;
-    const key = slug as keyof typeof newV5Scenes.scenes;
-    if (reviewedClaimsFingerprint(claims) !== newV5Scenes.pins[key]) return undefined;
+    const key = slug as keyof typeof newRecordScenes.scenes;
+    if (reviewedClaimsFingerprint(claims) !== newRecordScenes.pins[key]) return undefined;
     return {
-      ...(newV5Scenes.scenes[key] as PolicyScenePilot),
+      ...(newRecordScenes.scenes[key] as PolicyScenePilot),
       claimsOnly: !hasStrongSnapshot,
       snapshotNotice: !hasStrongSnapshot ? noSnapshotNotice : undefined
     };
   }
-  if (Object.hasOwn(readyV4IllustrationBasis, slug)) {
-    const key = slug as ReadyV4UniversitySlug;
-    if (!hasStrongSnapshot || reviewedClaimsFingerprint(claims) !== readyV4IllustrationBasis[key]) return undefined;
+  if (Object.hasOwn(readySceneIllustrationBasis, slug)) {
+    const key = slug as ReadySceneUniversitySlug;
+    if (!hasStrongSnapshot || reviewedClaimsFingerprint(claims) !== readySceneIllustrationBasis[key]) return undefined;
     return scenes[key];
   }
   // Published claims-only illustration gate for ten universities.

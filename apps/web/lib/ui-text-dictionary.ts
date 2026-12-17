@@ -14,7 +14,7 @@ import { changeHistoryCopy } from "./change-history-copy";
 import { changeIndexEventsCopy } from "./change-index-events-copy";
 import { changeSummaryCopy } from "./change-summary-copy";
 import { discoveryCopy } from "./discovery-copy";
-import { getHomeV4Copy } from "./home-v4-copy";
+import { getHomeCopy } from "./home-v6-copy";
 import { mockupCopy } from "./mockup-copy";
 import { getPageCopy } from "./page-copy";
 import { policyV6Copy } from "./policy-v6-copy";
@@ -55,7 +55,7 @@ function zip(source: Json, target: Json | undefined, out: Record<string, string>
  * a SupportedLocale only run for the legacy UI locales; reading-locale ones run for all.
  */
 const SUPPORTED_COPY: Array<(locale: never) => unknown> = [changeHistoryCopy, changeIndexEventsCopy, changeSummaryCopy, policyV6Copy, policyV6DensityCopy, policyV6InteractionCopy, policyV6ReaderCopy, policyV6RecordCopy, policyV6SourceMetadataCopy, v6ChangesCopy];
-const READING_COPY: Array<(locale: never) => unknown> = [discoveryCopy, getHomeV4Copy, mockupCopy, getPageCopy, getProjectCopy, rankingBrowserCopy, rankingsCopy];
+const READING_COPY: Array<(locale: never) => unknown> = [discoveryCopy, getHomeCopy, mockupCopy, getPageCopy, getProjectCopy, rankingBrowserCopy, rankingsCopy];
 
 function copyModules(locale: ReadingLocale, out: Record<string, string>, sources?: Set<string>) {
   const call = (fn: (locale: never) => unknown, value: ReadingLocale) => { try { return fn(value as never) as Json; } catch { return undefined; } };

@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {readV6RecordCorrections, type V6RecordPackage} from './v6-effective-records';
 import type {LabSchool} from './policy-v6';
-import procedureSupplements from './enforcement-v4-refresh-data.json';
+import procedureSupplements from './policy-v6-procedure-supplements.json';
 import {readContentJson} from './content-runtime';
 
 export type StudentActionKind = 'requirement' | 'source_guidance' | 'site_advice';
@@ -37,7 +37,7 @@ export function getV6StudentActions(school:LabSchool, customPackage?: V6RecordPa
  if(!summary||guide.schoolFingerprint!==school.fingerprint||guide.recordSha256!==published?.recordRevisions[school.slug]?.recordSha256||guide.recordSha256!==createHash('sha256').update(JSON.stringify(summary)).digest('hex'))return undefined;
  for(const row of Object.values(guide.claims)){
   if(row.basisObjectType==='published_supplement'){
-   const fact=procedureSupplements['massachusetts-institute-of-technology'].find(f=>f.id===row.id);
+   const fact=(procedureSupplements as Record<string,typeof procedureSupplements['massachusetts-institute-of-technology']>)[school.slug]?.find(f=>f.id===row.id);
    if(!fact||fact.statement!==row.text||fact.evidence.length!==row.evidence.length||fact.evidence.some((e,i)=>e.quote!==row.evidence[i].quote||e.sourceUrl!==row.evidence[i].url||e.sourceSnapshotHash!==row.evidence[i].hash))return undefined;
    continue;
   }

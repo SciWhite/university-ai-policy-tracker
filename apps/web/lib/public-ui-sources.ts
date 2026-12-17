@@ -8,7 +8,7 @@ import { discoveryCopy } from "./discovery-copy";
 import { mockupCopy } from "./mockup-copy";
 import { rankingBrowserCopy } from "./ranking-browser-copy";
 import { rankingsCopy } from "./rankings-copy";
-import { getHomeV4Copy } from "./home-v4-copy";
+import { getHomeCopy } from "./home-v6-copy";
 import { getProjectCopy } from "./project-copy";
 import { getChangesIndexClientCopy } from "./page-copy";
 import { changeHistoryCopy } from "./change-history-copy";
@@ -49,7 +49,7 @@ const historySources = presentationTextSources(
 );
 
 const programSurfaceTextSources = presentationTextSources(
-  surfaceSources, pageSources, discoverySources, getHomeV4Copy("en"), getProjectCopy("en"), commonClientSources, historySources,
+  surfaceSources, pageSources, discoverySources, getHomeCopy("en"), getProjectCopy("en"), commonClientSources, historySources,
   extraSources, analysisThemeSpecs
 );
 

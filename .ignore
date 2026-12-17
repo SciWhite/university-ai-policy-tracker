@@ -9,7 +9,6 @@
 # Crawl and staging runs read by the content file set and maintenance scripts.
 /staging/
 # Frozen pre-R1 zone app (see docs/v4-v5-retirement-plan.md).
-/apps/tulsa-zone/
 # Static web assets (images, marks, fonts, llms.txt).
 /apps/web/public/
 # Screenshot evidence.
