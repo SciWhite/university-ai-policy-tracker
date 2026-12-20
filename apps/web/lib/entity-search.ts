@@ -6,12 +6,12 @@ import {
   type ClaimReviewState,
   type PublicEntitySummary
 } from "@uapt/shared";
+import { clearContentScoped, contentScoped } from "./content-runtime";
 import { getPolicyAnalysisProfiles } from "./policy-analysis";
 import { getInstitutionLocalizedAliases } from "./institution-localization";
 import {
   containsCjk,
   normalizeForSearch,
-  textMatchesNormalized,
   tokenize
 } from "./search-text";
 import { getAbsoluteSiteUrl } from "./site-url";
@@ -104,6 +104,63 @@ export interface EntitySearchResult {
 
 interface SearchOptions {
   limit?: number;
+}
+
+/** Longest query, in characters, that search reads. Longer input is cut. */
+export const SEARCH_QUERY_MAX_CHARS = 200;
+/** Most words a query keeps. Later words are dropped. */
+export const SEARCH_QUERY_MAX_WORDS = 20;
+
+const SEARCH_INDEX_CACHE_KEY = "entity-search-index-records";
+const ENTITY_RESOLUTION_CACHE_KEY = "entity-resolution-records";
+
+/**
+ * Bounds raw query text for search and for echoing it back. A query within
+ * both limits is returned unchanged, so ordinary queries keep their exact text.
+ */
+export function boundSearchQuery(query: string): string {
+  // UTF-16 length is never below the code point count, so short input skips the split.
+  let bounded =
+    query.length > SEARCH_QUERY_MAX_CHARS
+      ? Array.from(query).slice(0, SEARCH_QUERY_MAX_CHARS).join("")
+      : query;
+  let words = 0;
+  for (const match of bounded.matchAll(/\S+/g)) {
+    words += 1;
+    if (words === SEARCH_QUERY_MAX_WORDS) {
+      const end = (match.index ?? 0) + match[0].length;
+      if (/\S/.test(bounded.slice(end))) bounded = bounded.slice(0, end);
+      break;
+    }
+  }
+  return bounded;
+}
+
+/**
+ * The one place search turns raw input into the normalized query it scores.
+ * Normalization can split one typed word into several (punctuation), so the
+ * word limit is applied again after normalizing.
+ */
+function normalizeSearchQuery(query: string): string {
+  const normalized = normalizeForSearch(boundSearchQuery(query));
+  const words = normalized.split(" ");
+  return words.length > SEARCH_QUERY_MAX_WORDS
+    ? words.slice(0, SEARCH_QUERY_MAX_WORDS).join(" ")
+    : normalized;
+}
+
+/**
+ * Builds a derived index once per content release. A pointer switch drops it
+ * with the rest of the release's scoped values. A failed build is not kept, so
+ * the next request retries.
+ */
+function perContentRelease<T>(key: string, build: () => Promise<T>): Promise<T> {
+  return contentScoped(key, () =>
+    build().catch((error: unknown) => {
+      clearContentScoped(key);
+      throw error;
+    })
+  );
 }
 
 export async function getEntityResolutionIndexResponse() {
@@ -208,24 +265,24 @@ export async function searchEntities(
   query: string,
   { limit = 20 }: SearchOptions = {}
 ): Promise<EntitySearchResult[]> {
-  const normalizedQuery = normalizeForSearch(query);
-  if (!normalizedQuery) return [];
+  if (!normalizeSearchQuery(query)) return [];
 
   const records = await getSearchIndexRecords();
   return searchIndexRecords(records, query, { limit });
 }
 
 export function searchIndexRecords(
-  records: SearchIndexRecord[],
+  records: readonly SearchIndexRecord[],
   query: string,
   { limit = 20 }: SearchOptions = {}
 ): EntitySearchResult[] {
-  const normalizedQuery = normalizeForSearch(query);
+  const normalizedQuery = normalizeSearchQuery(query);
   if (!normalizedQuery) return [];
 
+  const preparedQuery = prepareQuery(normalizedQuery);
   const queryTokens = tokenize(normalizedQuery);
   const results = records
-    .map((record) => scoreRecord(record, normalizedQuery, queryTokens))
+    .map((record) => scoreRecord(record, preparedQuery, queryTokens))
     .filter((result): result is EntitySearchResult => Boolean(result))
     .sort(
       (left, right) =>
@@ -239,9 +296,15 @@ export function searchIndexRecords(
   return results;
 }
 
-export async function getEntityResolutionRecords(): Promise<
-  EntityResolutionRecord[]
-> {
+/**
+ * Entity resolution records for the active content release, built once per
+ * release. Shared between requests: callers must not mutate them.
+ */
+export function getEntityResolutionRecords(): Promise<EntityResolutionRecord[]> {
+  return perContentRelease(ENTITY_RESOLUTION_CACHE_KEY, buildEntityResolutionRecords);
+}
+
+async function buildEntityResolutionRecords(): Promise<EntityResolutionRecord[]> {
   const dataset = await getStagedPublicDataset();
   const catalogBySlug = new Map(
     dataset.catalogUniversities.map((university) => [university.slug, university])
@@ -283,7 +346,15 @@ export async function getEntityResolutionRecords(): Promise<
   });
 }
 
-export async function getSearchIndexRecords(): Promise<SearchIndexRecord[]> {
+/**
+ * Search index records for the active content release, built once per release.
+ * Shared between requests: callers must not mutate them.
+ */
+export function getSearchIndexRecords(): Promise<SearchIndexRecord[]> {
+  return perContentRelease(SEARCH_INDEX_CACHE_KEY, buildSearchIndexRecords);
+}
+
+async function buildSearchIndexRecords(): Promise<SearchIndexRecord[]> {
   const [dataset, profiles] = await Promise.all([
     getStagedPublicDataset(),
     getPolicyAnalysisProfiles()
@@ -295,7 +366,7 @@ export async function getSearchIndexRecords(): Promise<SearchIndexRecord[]> {
     profiles.map((profile) => [profile.entitySlug, profile])
   );
 
-  return dataset.publicSummaries.map((summary) => {
+  const records = dataset.publicSummaries.map((summary): SearchIndexRecord => {
     const catalog = catalogBySlug.get(summary.entity.slug);
     const aliases = buildAliasRecords(summary, getDomainAliases(summary)).map(
       (alias) => alias.alias
@@ -350,6 +421,9 @@ export async function getSearchIndexRecords(): Promise<SearchIndexRecord[]> {
       searchTokens
     };
   });
+  // Normalize names, aliases and field text now, once per release, not per query.
+  for (const record of records) prepareRecord(record);
+  return records;
 }
 
 function buildAliasRecords(
@@ -470,39 +544,122 @@ function buildAliasRecords(
   });
 }
 
+/** Normalized text of one indexed value; its tokens are built on first use. */
+interface PreparedText {
+  normalized: string;
+  tokens?: Set<string>;
+  value: string;
+}
+
+/**
+ * Normalized forms of one search index record, built once and reused by every
+ * query. Kept beside the record (not on it) so the public search index JSON
+ * keeps its shape.
+ */
+interface PreparedSearchRecord {
+  aliases: Array<{ alias: string; text: PreparedText }>;
+  analysisDimensions: PreparedText[];
+  claimSummaries: PreparedText[];
+  name: PreparedText;
+  searchTokens: Set<string>;
+  slug: string;
+  snippetCandidates: PreparedText[];
+  sourceTitles: PreparedText[];
+  summary: PreparedText;
+}
+
+/** How a normalized query is matched, decided once per query. */
+interface PreparedQuery {
+  cjk: boolean;
+  normalized: string;
+  /** Substring match; otherwise the query must equal one token (short Latin queries). */
+  substring: boolean;
+}
+
+const preparedRecords = new WeakMap<SearchIndexRecord, PreparedSearchRecord>();
+
+function prepareText(value: string): PreparedText {
+  return { value, normalized: normalizeForSearch(value) };
+}
+
+function prepareRecord(record: SearchIndexRecord): PreparedSearchRecord {
+  const cached = preparedRecords.get(record);
+  if (cached) return cached;
+
+  const summary = prepareText(record.fields.summary ?? "");
+  const sourceTitles = record.fields.sourceTitles.map(prepareText);
+  const claimSummaries = record.fields.claimSummaries.map(prepareText);
+  const analysisDimensions = record.fields.analysisDimensions.map(prepareText);
+  const prepared: PreparedSearchRecord = {
+    name: prepareText(record.entityName),
+    slug: normalizeForSearch(record.entitySlug),
+    aliases: record.aliases.map((alias) => ({ alias, text: prepareText(alias) })),
+    summary,
+    sourceTitles,
+    claimSummaries,
+    analysisDimensions,
+    snippetCandidates: [
+      ...(record.fields.summary ? [summary] : []),
+      ...sourceTitles,
+      ...claimSummaries,
+      ...analysisDimensions
+    ].filter((text) => Boolean(text.value)),
+    searchTokens: new Set(record.searchTokens)
+  };
+  preparedRecords.set(record, prepared);
+  return prepared;
+}
+
+function prepareQuery(normalizedQuery: string): PreparedQuery {
+  const cjk = containsCjk(normalizedQuery);
+  return {
+    normalized: normalizedQuery,
+    cjk,
+    substring: (cjk && normalizedQuery.length >= 2) || normalizedQuery.length > 3
+  };
+}
+
+/** Same rule as textMatchesNormalized, over text normalized ahead of time. */
+function matchesQuery(text: PreparedText, query: PreparedQuery): boolean {
+  if (query.substring) return text.normalized.includes(query.normalized);
+  text.tokens ??= new Set(tokenize(text.value));
+  return text.tokens.has(query.normalized);
+}
+
 function scoreRecord(
   record: SearchIndexRecord,
-  normalizedQuery: string,
+  query: PreparedQuery,
   queryTokens: string[]
 ): EntitySearchResult | undefined {
-  const name = normalizeForSearch(record.entityName);
-  const slug = normalizeForSearch(record.entitySlug);
-  const cjkQuery = containsCjk(normalizedQuery);
-  const exactAliasMatches = record.aliases.filter(
-    (alias) => normalizeForSearch(alias) === normalizedQuery
-  );
-  const aliasMatches = record.aliases.filter(
-    (alias) =>
-      normalizeForSearch(alias) !== normalizedQuery &&
-      textMatchesNormalized(alias, normalizedQuery)
-  );
+  const prepared = prepareRecord(record);
+  const normalizedQuery = query.normalized;
+  const cjkQuery = query.cjk;
+  const exactAliasMatches = prepared.aliases
+    .filter(({ text }) => text.normalized === normalizedQuery)
+    .map(({ alias }) => alias);
+  const aliasMatches = prepared.aliases
+    .filter(
+      ({ text }) =>
+        text.normalized !== normalizedQuery && matchesQuery(text, query)
+    )
+    .map(({ alias }) => alias);
   const matchedFields: string[] = [];
   let score = 0;
   let matchReason = "Token match in public record metadata.";
   let directEntityMatch = false;
 
-  if (normalizedQuery === slug) {
+  if (normalizedQuery === prepared.slug) {
     score += 110;
     matchedFields.push("slug");
     matchReason = "Exact canonical slug match.";
     directEntityMatch = true;
   }
-  if (normalizedQuery === name) {
+  if (normalizedQuery === prepared.name.normalized) {
     score += 105;
     matchedFields.push("name");
     matchReason = "Exact canonical name match.";
     directEntityMatch = true;
-  } else if (textMatchesNormalized(record.entityName, normalizedQuery)) {
+  } else if (matchesQuery(prepared.name, query)) {
     score += 80;
     matchedFields.push("name");
     matchReason = "Canonical name contains the query.";
@@ -520,7 +677,7 @@ function scoreRecord(
     directEntityMatch = true;
   }
 
-  const fieldMatches = getFieldMatches(record, normalizedQuery);
+  const fieldMatches = getFieldMatches(prepared, query);
   if (!(cjkQuery && directEntityMatch)) {
     score += fieldMatches.score;
     matchedFields.push(...fieldMatches.fields);
@@ -535,7 +692,7 @@ function scoreRecord(
   }
 
   const matchingTokens = queryTokens.filter((token) =>
-    record.searchTokens.includes(token)
+    prepared.searchTokens.has(token)
   );
   score += matchingTokens.length * 9;
   const fuzzyTokens = queryTokens.filter(
@@ -567,44 +724,36 @@ function scoreRecord(
     matchedAliases: [...exactAliasMatches, ...aliasMatches].slice(0, 5),
     matchedFields: Array.from(new Set(matchedFields)).slice(0, 6),
     matchReason,
-    sourceBackedSnippet: chooseSnippet(record, normalizedQuery)
+    sourceBackedSnippet: chooseSnippet(record, prepared, query)
   };
 }
 
 function getFieldMatches(
-  record: SearchIndexRecord,
-  normalizedQuery: string
+  prepared: PreparedSearchRecord,
+  query: PreparedQuery
 ): { fields: string[]; reason?: string; score: number } {
   const matches: string[] = [];
   let score = 0;
   let reason: string | undefined;
 
-  if (textMatchesNormalized(record.fields.summary ?? "", normalizedQuery)) {
+  if (matchesQuery(prepared.summary, query)) {
     matches.push("summary");
     score += 42;
     reason = "Public record summary contains the query.";
   }
-  if (
-    record.fields.sourceTitles.some((title) =>
-      textMatchesNormalized(title, normalizedQuery)
-    )
-  ) {
+  if (prepared.sourceTitles.some((title) => matchesQuery(title, query))) {
     matches.push("official_source_title");
     score += 38;
     reason = "Promoted official source title contains the query.";
   }
-  if (
-    record.fields.claimSummaries.some((claim) =>
-      textMatchesNormalized(claim, normalizedQuery)
-    )
-  ) {
+  if (prepared.claimSummaries.some((claim) => matchesQuery(claim, query))) {
     matches.push("claim_summary");
     score += 34;
     reason = "Public source-backed claim text contains the query.";
   }
   if (
-    record.fields.analysisDimensions.some((dimension) =>
-      textMatchesNormalized(dimension, normalizedQuery)
+    prepared.analysisDimensions.some((dimension) =>
+      matchesQuery(dimension, query)
     )
   ) {
     matches.push("analysis_dimension");
@@ -617,19 +766,14 @@ function getFieldMatches(
 
 function chooseSnippet(
   record: SearchIndexRecord,
-  normalizedQuery: string
+  prepared: PreparedSearchRecord,
+  query: PreparedQuery
 ): string {
-  const candidates = [
-    record.fields.summary,
-    ...record.fields.sourceTitles,
-    ...record.fields.claimSummaries,
-    ...record.fields.analysisDimensions
-  ].filter((value): value is string => Boolean(value));
-  const matched = candidates.find((value) =>
-    textMatchesNormalized(value, normalizedQuery)
+  const matched = prepared.snippetCandidates.find((text) =>
+    matchesQuery(text, query)
   );
 
-  return matched ?? record.fields.summary ?? "Open the canonical record for details.";
+  return matched?.value ?? record.fields.summary ?? "Open the canonical record for details.";
 }
 
 function getStableQualityBonus(record: SearchIndexRecord): number {

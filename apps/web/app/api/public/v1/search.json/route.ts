@@ -11,6 +11,7 @@ import {
   trackServerResearchEvent
 } from "@/lib/analytics-server";
 import {
+  boundSearchQuery,
   buildSearchResponse,
   getSearchIndexRecords,
   searchIndexRecords
@@ -27,12 +28,14 @@ const searchCorsHeaders = {
 export async function GET(request: Request) {
   const startedAt = Date.now();
   const url = new URL(request.url);
-  const query = url.searchParams.get("q") ?? "";
+  const rawQuery = url.searchParams.get("q") ?? "";
+  // Search and the echoed query use the same bounded text as the search page.
+  const query = boundSearchQuery(rawQuery);
   const limit = Number(url.searchParams.get("limit") ?? 20);
   const records = await getSearchIndexRecords();
   const results = searchIndexRecords(records, query, { limit });
   const analytics = {
-    ...getQueryAnalytics(query),
+    ...getQueryAnalytics(rawQuery),
     ...getServerRequestAnalytics(request, url.searchParams.get(ANALYTICS_TEST_PARAM)),
     search_intent: url.searchParams.get("intent") === "autocomplete" ? "autocomplete" : "direct",
     limit_bucket: getLimitBucket(limit),

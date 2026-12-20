@@ -4,7 +4,11 @@ import { DocumentLink as Link } from "@/components/document-link";
 import { DiscoverySearch } from "@/components/discovery-search";
 import { ReadingUiTextProvider } from "@/components/reading-ui-text-provider";
 import { getPublicReadingUiText } from "@/lib/public-ui-translations";
-import { getSearchIndexRecords, searchIndexRecords } from "@/lib/entity-search";
+import {
+  boundSearchQuery,
+  getSearchIndexRecords,
+  searchIndexRecords,
+} from "@/lib/entity-search";
 import { getStagedPublicDataset } from "@/lib/staged-public-data";
 import { getAbsoluteSiteUrl } from "@/lib/site-url";
 import { getLocalizedAlternates } from "@/lib/i18n-metadata";
@@ -59,7 +63,7 @@ export default async function SearchPage({
   const copy = discoveryCopy(locale);
   const resolved = await searchParams;
   const query =
-    typeof resolved.q === "string" ? resolved.q.trim().slice(0, 300) : "";
+    typeof resolved.q === "string" ? boundSearchQuery(resolved.q.trim()).trim() : "";
   const [index, dataset] = await Promise.all([
     getSearchIndexRecords(),
     getStagedPublicDataset(),
