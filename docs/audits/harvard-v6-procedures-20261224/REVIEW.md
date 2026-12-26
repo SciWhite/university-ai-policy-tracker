@@ -5,7 +5,8 @@ presentation rows to Harvard's published V6 page and bound to the live record
 `6d518ab7902a65bc8c264874f750bdef652054d88dd55d4918b7484ef35a6690`. PR #77 bound them to an older record in a
 repository file the live page does not read, so they never appeared.
 
-State: prepared, **not released**. Agent review only; no human review and no institution confirmation.
+State: **released** 2026-12-24 (switch 22:25:57Z, `complete` 22:30:41Z) with the owner's approval; production read back
+2026-12-26T02:11Z: seven rows visible in English and Chinese on desktop and mobile. Agent review only; no human review and no institution confirmation.
 
 | Item | Value |
 |---|---|
@@ -28,7 +29,7 @@ State: prepared, **not released**. Agent review only; no human review and no ins
 
 Every row repeats an existing row of the page. The additions are small: 04 (ask about AI or other aid, purpose of the
 questions), 13 (SAIFs may accompany the student), 14 (not a set penalty for AI use) and scope notes. No contradictions.
-The preparing agent recommends merging those details into the existing rows; the owner decides.
+The preparing agent recommended merging those details into the existing rows; the owner chose to publish all seven.
 
 ## Checks
 
