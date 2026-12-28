@@ -55,7 +55,9 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "supportAndPrivacy": "Support and privacy",
-      "about": "About"
+      "about": "About",
+      "legalNotice": "University texts, names and logos belong to their respective owners. This is an independent site, not affiliated with any university. Tracker data: CC BY 4.0.",
+      "legalRemoval": "Copyright and removal requests"
     },
     "locale": {
       "label": "Language",

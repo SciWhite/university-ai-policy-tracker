@@ -2,6 +2,7 @@ import { universityPolicySeo } from "@/lib/university-policy-seo";
 import { PolicyV6BundlePage } from "@/components/policy-v6-bundle-page";
 import { PolicyV6LocalPage } from "@/components/policy-v6-local-page";
 import { UniversityRecordPage } from "@/components/university-record-page";
+import { UniversityLegalNotice } from "@/components/university-legal-notice";
 import { isPolicyV6Preview } from "@/lib/policy-v6";
 import { isReviewedClaim, loadUniversityPage } from "@/lib/university-page-data";
 import { hasCurrentIndexRecoveryBasis } from "@/lib/index-recovery-basis";
@@ -157,14 +158,16 @@ export default async function UniversityPage({
   await redirectAliasSlug(slug, localeParam);
   await tagContent("catalog", contentTagFor.school(slug));
   const page = await loadUniversityPage(slug, locale, readingLocale, await readDevelopmentPreviewQuery(searchParams));
+  const { university } = page;
+  const legalNotice = <UniversityLegalNotice name={getLocalizedInstitutionName(slug, university.name, locale)} country={university.country} readingLocale={readingLocale} />;
   if (page.kind === "bundle") {
-    return <>{page.structuredData ? <JsonLd data={page.structuredData} /> : null}<PolicyV6BundlePage university={page.university} data={page.data} view={page.view} locale={locale} sharedUiText={page.sharedUiText} relatedUniversities={page.relatedUniversities} /></>;
+    return <>{page.structuredData ? <JsonLd data={page.structuredData} /> : null}<PolicyV6BundlePage university={page.university} data={page.data} view={page.view} locale={locale} sharedUiText={page.sharedUiText} relatedUniversities={page.relatedUniversities} />{legalNotice}</>;
   }
   if (page.kind === "evidence") {
-    return <>{page.structuredData ? <JsonLd data={page.structuredData} /> : null}<PolicyV6LocalPage university={page.university} data={page.data} evidence={page.evidence} locale={locale} sharedUiText={page.sharedUiText} relatedUniversities={page.relatedUniversities}/></>;
+    return <>{page.structuredData ? <JsonLd data={page.structuredData} /> : null}<PolicyV6LocalPage university={page.university} data={page.data} evidence={page.evidence} locale={locale} sharedUiText={page.sharedUiText} relatedUniversities={page.relatedUniversities}/>{legalNotice}</>;
   }
   // A plain call keeps the element tree visible to the localized route wrapper.
-  return UniversityRecordPage({ page });
+  return <>{UniversityRecordPage({ page })}{legalNotice}</>;
 }
 
 async function redirectAliasSlug(

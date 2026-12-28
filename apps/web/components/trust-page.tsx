@@ -6,7 +6,8 @@ import { clarityCopy } from "@/lib/clarity-copy";
 import { PluginGetStarted } from "./plugin-get-started";
 import { pluginExampleQuestions, pluginPromotionCopy } from "@/lib/plugin-promotion";
 import { PluginInstallLink } from "./plugin-install-link";
-import { SupportMailboxDetails } from "./support-mailbox-details";
+import { LegalSections } from "./legal-sections";
+import { getLegalPage, LEGAL_UPDATED } from "@/lib/legal-copy";
 import { getTrustContent, trustIntroductions, type TrustPageKind } from "@/lib/trust-content";
 import { isSupportedLocale, withLocalePrefix, SUPPORTED_LOCALES, type SupportedLocale } from "@/lib/i18n";
 import { getAbsoluteSiteUrl } from "@/lib/site-url";
@@ -20,8 +21,7 @@ import styles from "./trust-page.module.css";
 const kindIndex = { contact:0, support:1, privacy:2, terms:3, mcp:4 } as const;
 type Props = { params: Promise<{ locale: string }> };
 const trustLinkLabels = ["Microsoft Clarity — data retention", "REST alpha manifest", "REST alpha tool catalog"] as const;
-const privacySectionParts = getTrustContent("en").privacy.flatMap(p => { const split = p.search(/[:：]/); return split > 0 ? [p.slice(0, split), p.slice(split + 1).trim()] : []; });
-const trustSources = presentationTextSources(getTrustContent("en"), trustIntroductions.en, clarityCopy.en, pluginPromotionCopy("en"), ["Support email provider", "Retention"], trustLinkLabels, privacySectionParts, pluginExampleQuestions);
+const trustSources = presentationTextSources(getTrustContent("en"), trustIntroductions.en, clarityCopy.en, pluginPromotionCopy("en"), trustLinkLabels, pluginExampleQuestions);
 export async function trustMetadata(kind: TrustPageKind, locale: ReadingLocale = "en"): Promise<Metadata> {
   const sourceLocale = legacyLocale(locale);
   const text = getTrustContent(sourceLocale);
@@ -34,6 +34,7 @@ export async function TrustPage({ kind, locale = "en" }: { kind: TrustPageKind; 
   const uiText = locale === "en" ? {} : await getPublicReadingUiText(locale, trustSources);
   const text = localizeSurfaceCopy(getTrustContent(sourceLocale), locale, uiText);
   const clarity = localizeSurfaceCopy(clarityCopy[sourceLocale], locale, uiText);
+  const legal = kind === "privacy" || kind === "terms" ? getLegalPage(kind, locale) : undefined;
   return <ReadingUiTextProvider value={uiText}><main className="page-shell trust-page-shell page-shell--wide" data-trust-layout="shared">
     <div className="trust-page" data-i18n="preserve">
     <header className={styles.hero}><h1 className="trust-page__title">{text.labels[kindIndex[kind]]}</h1><p className="trust-page__subtitle">{translateSurfaceText(trustIntroductions[sourceLocale][kindIndex[kind]], locale, uiText)}</p></header>
@@ -41,18 +42,16 @@ export async function TrustPage({ kind, locale = "en" }: { kind: TrustPageKind; 
     <nav aria-label={text.labels[5]} className={styles.navigation}><p>{text.labels[5]}</p>{(["contact","support","privacy","terms","mcp"] as const).map(k => <a key={k} href={withLocalePrefix(`/${k}`,locale)} aria-current={kind === k ? "page" : undefined}>{text.labels[kindIndex[k]]}</a>)}</nav>
     <div className={styles.content}>
     {kind === "mcp" && <div className={styles.install}><PluginInstallLink labels={text.labels} /></div>}
-    {text[kind].map((p,index) => {
-      if (kind === "mcp" && index === 2) return null;
-      const split = kind === "privacy" ? p.search(/[:：]/) : -1;
-      return <section key={p}>{split > 0 ? <><h2>{translateSurfaceText(p.slice(0,split), locale, uiText)}</h2><p>{translateSurfaceText(p.slice(split+1).trim(), locale, uiText)}</p></> : <p>{p}</p>}
-        {kind === "privacy" && index === 0 ? <AnalyticsPreferenceControl labels={text.labels} /> : null}
-        {kind === "privacy" && index === 3 ? <SupportMailboxDetails locale={sourceLocale} /> : null}
-      </section>;
-    })}
-    {kind === "privacy" ? <section><h2>Microsoft Clarity</h2><p>{clarity.disclosure}</p>
-      <p><a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a> · <a href="https://learn.microsoft.com/en-us/clarity/setup-and-installation/data-retention">{translateSurfaceText(trustLinkLabels[0], locale, uiText)}</a></p>
-      <ClarityPrivacyControl locale={sourceLocale} />
-    </section> : null}
+    {legal ? <div lang={legal.lang} data-i18n="preserve">
+      <p>{legal.updated} <time dateTime={LEGAL_UPDATED}>{LEGAL_UPDATED}</time></p>
+      <LegalSections sections={legal.sections} controls={{
+        analytics: <AnalyticsPreferenceControl labels={text.labels} />,
+        clarity: <><p>{clarity.disclosure}</p>
+          <p><a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a> · <a href="https://learn.microsoft.com/en-us/clarity/setup-and-installation/data-retention">{translateSurfaceText(trustLinkLabels[0], locale, uiText)}</a></p>
+          <ClarityPrivacyControl locale={sourceLocale} /></>
+      }} />
+    </div> : null}
+    {kind === "privacy" || kind === "terms" ? null : text[kind].map((p,index) => kind === "mcp" && index === 2 ? null : <section key={p}><p>{p}</p></section>)}
     <div className={styles.actions}>
       {(kind === "contact" || kind === "support" || kind === "privacy" || kind === "terms") && <p><a href="mailto:support@eduaipolicy.org">support@eduaipolicy.org</a></p>}
       {kind === "support" && <PluginInstallLink labels={text.labels} />}

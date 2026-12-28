@@ -10,6 +10,6 @@ export function OrganizationIdentity({locale, readingLocale = locale, sharedUiTe
   return <ReferenceBox id="organization" title={copy.organizationTitle}>
     <JsonLd data={{"@context":"https://schema.org", ...organizationIdentity}} />
     <p>{copy.operator}</p><p>{copy.organizationDetails}</p>
-    <p><a href="mailto:support@eduaipolicy.org">support@eduaipolicy.org</a> · <a href="https://www.linkedin.com/in/jiaxiang-s-021155378/">Sam Song · LinkedIn</a></p>
+    <p><a href="mailto:support@eduaipolicy.org">support@eduaipolicy.org</a> · <a href="https://www.linkedin.com/in/jiaxiang-s-021155378/">Jiaxiang Song · LinkedIn</a></p>
   </ReferenceBox>;
 }

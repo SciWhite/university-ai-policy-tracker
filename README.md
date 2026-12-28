@@ -108,8 +108,8 @@ changes, follow the repository’s contribution guide.
 
 ## Project and license
 
-University AI Policy Tracker is a Canadian public-interest EdTech initiative
-founded in May 2026 by Sam Song. [About the project][about] · [Contact](mailto:support@eduaipolicy.org)
+University AI Policy Tracker is an independent reference site, created in May 2026
+and operated by Jiaxiang Song in Canada. [About the project][about] · [Contact](mailto:support@eduaipolicy.org)
 
 Repository software is licensed under [Apache 2.0](LICENSE). Tracker-created
 metadata and dataset outputs are licensed under [CC BY 4.0](DATA_LICENSE.md).

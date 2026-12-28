@@ -55,7 +55,9 @@
       "privacy": "Privacidad",
       "terms": "Condiciones",
       "supportAndPrivacy": "Ayuda y privacidad",
-      "about": "Acerca del proyecto"
+      "about": "Acerca del proyecto",
+      "legalNotice": "Los textos, nombres y logotipos de las universidades pertenecen a sus respectivos titulares. Este sitio es independiente y no está afiliado a ninguna universidad. Datos del tracker: CC BY 4.0.",
+      "legalRemoval": "Derechos de autor y solicitudes de retirada"
     },
     "locale": {
       "label": "Idioma",

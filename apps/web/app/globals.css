@@ -632,6 +632,40 @@ th {
   padding: 0;
 }
 
+.site-footer__legal {
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: 6px;
+  max-width: none;
+  padding-top: 18px;
+}
+
+.site-footer__legal p {
+  font-size: var(--text-sm);
+  max-width: 90ch;
+}
+
+.university-legal-notice {
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 24px 24px 40px;
+}
+
+.university-legal-notice h2 {
+  color: var(--color-text);
+  font-size: var(--text-base);
+  margin: 0 0 8px;
+}
+
+.university-legal-notice p {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  margin: 0 0 8px;
+  max-width: 90ch;
+}
+
 .site-footer a {
   color: var(--color-text-muted);
   font-size: var(--text-sm);

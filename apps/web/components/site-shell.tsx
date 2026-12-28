@@ -222,6 +222,15 @@ export function SiteShell({ children, showEnglishFallback = false }: SiteShellPr
               </section>
             ))}
           </nav>
+          <div className="site-footer__legal">
+            <p>© 2026 Jiaxiang Song / University AI Policy Tracker</p>
+            <p>{shell.footer.legalNotice}</p>
+            <p>
+              <DocumentLink href="/terms#copyright">{shell.footer.legalRemoval}</DocumentLink>
+              {" · "}
+              <DocumentLink href="/privacy">{shell.footer.privacy}</DocumentLink>
+            </p>
+          </div>
         </div>
       </footer>
       <AnalyticsEventBridge />
