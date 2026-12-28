@@ -13,8 +13,46 @@ const families = ["public-v6-pages", "public-v6-records", "public-v6-history", "
 
 /** Only converts already-public packages. Does not select a current content pointer. */
 export function exportV6Revision(root: string, family: string, revision: string, raw: Buffer, parentRoot?: string): ShardManifest {
+  return exportParsed(root, family, revision, JSON.parse(raw.toString()), digest(raw), parentRoot);
+}
+
+/**
+ * Same result as exportV6Revision(…, Buffer.from(JSON.stringify(value) + "\n")) without ever holding the package as one
+ * string: a page package of about 360 schools is longer than V8's maximum string length.
+ */
+export function exportV6RevisionValue(root: string, family: string, revision: string, value: unknown, parentRoot?: string): ShardManifest {
+  const { normalized, sha256 } = normalizeJson(value);
+  return exportParsed(root, family, revision, normalized, sha256, parentRoot);
+}
+
+/** JSON round trip and SHA256 of `JSON.stringify(value) + "\n"`, serialized piece by piece below `depth` levels. */
+export function normalizeJson(value: unknown, depth = 4): { normalized: any; sha256: string } {
+  const hash = createHash("sha256");
+  const walk = (item: any, level: number): any => {
+    if (level === 0 || !item || typeof item !== "object" || typeof item.toJSON === "function") {
+      const text = JSON.stringify(item) ?? "null";
+      hash.update(text);
+      return JSON.parse(text);
+    }
+    if (Array.isArray(item)) {
+      hash.update("[");
+      const list = item.map((child, i) => { if (i) hash.update(","); return walk(child, level - 1); });
+      hash.update("]");
+      return list;
+    }
+    hash.update("{");
+    const entries = Object.entries(item).filter(([, child]) => child !== undefined && typeof child !== "function" && typeof child !== "symbol");
+    const out = Object.fromEntries(entries.map(([key, child], i) => { hash.update((i ? "," : "") + JSON.stringify(key) + ":"); return [key, walk(child, level - 1)]; }));
+    hash.update("}");
+    return out;
+  };
+  const normalized = walk(value, depth);
+  hash.update("\n");
+  return { normalized, sha256: hash.digest("hex") };
+}
+
+function exportParsed(root: string, family: string, revision: string, value: any, sourceSha256: string, parentRoot?: string): ShardManifest {
   if (!families.includes(family) || !/^[a-z0-9-]+$/.test(revision)) throw new Error("Invalid V6 export identity");
-  const value = JSON.parse(raw.toString());
   let scope: string[];
   if (family === "public-v6-pages") {
     if (value.schemaVersion !== "uapt-v6-published-pages-v1" || value.releaseId !== revision || value.publicationApproved !== true) throw new Error("Expected approved public page package");
@@ -66,7 +104,7 @@ export function exportV6Revision(root: string, family: string, revision: string,
     return {kind: "value", value: item};
   };
   const schoolNames = family === "public-v6-pages" ? Object.fromEntries(Object.entries(value.locales).map(([locale, data]) => [locale, Object.fromEntries((data as {schools: {slug: string; name: string}[]}).schools.map(s => [s.slug, s.name]))])) : undefined;
-  const manifest: ShardManifest = {schemaVersion: "uapt-v6-shard-manifest-v1", family, revision, sourceSha256: digest(raw), scope, ...(schoolNames ? {schoolNames} : {}), root: split(value, [])};
+  const manifest: ShardManifest = {schemaVersion: "uapt-v6-shard-manifest-v1", family, revision, sourceSha256, scope, ...(schoolNames ? {schoolNames} : {}), root: split(value, [])};
   const manifestHash = digest(bytes(manifest));
   const manifestPath = `sharded/revisions/${revision}-${manifestHash}.json`;
   put(manifestPath, bytes(manifest));
