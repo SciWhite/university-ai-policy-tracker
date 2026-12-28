@@ -13,6 +13,7 @@ import { MetaLabel } from "@/components/meta-label";
 import { StateLabel, getReviewStateLabel } from "@/components/state-label";
 import { trackResearchEvent } from "@/lib/analytics-client";
 import { getQueryAnalytics } from "@/lib/analytics-events";
+import { analyticsRequestHeaders } from "@/lib/analytics-preference";
 import { getReadingLocaleFromPathname, legacyLocale, localizeHref } from "@/lib/i18n";
 import { getLocalizedInstitutionName } from "@/lib/institution-localization";
 import { localizeMatchReason } from "@/lib/match-reason-labels";
@@ -177,7 +178,10 @@ export function SearchAutocomplete({
       try {
         const response = await fetch(
           `/api/public/v1/search.json?q=${encodeURIComponent(trimmedQuery)}&limit=8&intent=autocomplete`,
-          { signal: controller.signal },
+          {
+            headers: analyticsRequestHeaders(),
+            signal: controller.signal,
+          },
         );
 
         if (!response.ok) throw new Error(`Search failed: ${response.status}`);

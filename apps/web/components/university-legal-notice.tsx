@@ -20,7 +20,7 @@ export async function UniversityLegalNotice({ name, country, readingLocale }: {
       <p data-i18n="preserve"><strong>{name}</strong>{country ? ` · ${country}` : null}</p>
       <p>{t(copy.body)}</p>
       <p>
-        <Link href="/terms#copyright">{t(copy.removal)}</Link>
+        <Link href="/terms#removal">{t(copy.removal)}</Link>
         {" · "}
         <Link href="/privacy#regions">{t(copy.regions)}</Link>
       </p>

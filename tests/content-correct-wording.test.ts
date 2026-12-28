@@ -65,17 +65,20 @@ test("a changed tool card carries its own wording, its parent evidence and a reb
 
 test("a reworded evidence group rewrites the student-guide row that quotes it", () => {
   const group = { id: "g1", text: "Old rule.", evidence: [{ quote: "old", url: "https://x.example/a", title: "T", language: "en", location: "l", retrievedAt: "2026-11-01T00:00:00Z", hash: "a".repeat(64) }] };
-  const topic = { key: "coursework", claims: [group], sources: [], summary: "s", status: "allowed" };
+  const topic = { key: "coursework", claims: [{ ...group, checkedAt: "2026-11-02T00:00:00Z" }], evidenceScope: "Old scope.", sources: [], summary: "s", status: "allowed" };
   const row = { id: "coursework:g1", text: "Old rule.", summaryZh: "旧规则。", claimType: "teaching", evidence: [], basisObjectType: "presentation_evidence", basisRef: { topicKey: "coursework", groupId: "g1" } };
-  const run = (change: Record<string, unknown>) => {
+  const run = (change: Record<string, unknown>, evidenceScopes?: Record<string, string>) => {
     const school = { topics: [structuredClone(topic)], additionalTopics: [], fingerprint: "o" };
     const view = { tools: [], claims: [], sources: [], studentActions: { do: [], dont: [], procedures: {}, claims: { [row.id]: structuredClone(row) } } };
     const ctx = { slug: "x", revision: "r2", summary: { claims: [], officialSources: [] }, tools: [], changed: new Set<string>(), added: [], renamed: {}, toolsTouched: false,
-      ps: { replacePresentationEvidence: [{ topic: "coursework", claimId: "g1", evidenceIndex: "all", withAll: [{ ...group.evidence[0], quote: "new" }], ...change }] } } as PageContext;
+      ps: { ...(evidenceScopes ? { evidenceScopes } : {}), replacePresentationEvidence: [{ topic: "coursework", claimId: "g1", evidenceIndex: "all", withAll: [{ ...group.evidence[0], quote: "new" }], ...change }] } } as PageContext;
     updateSchoolTopics(ctx, school, "en"); updateView(ctx, view, school, "p");
-    return view.studentActions.claims[row.id];
+    return { ...view.studentActions.claims[row.id], topic: school.topics[0] };
   };
   const next = run({ text: "New rule.", textZh: "新规则。" });
   assert.deepEqual([next.text, next.summaryZh, (next.evidence[0] as unknown as { quote: string }).quote], ["New rule.", "新规则。", "new"]);
+  assert.equal(next.topic.claims[0].checkedAt, "2026-11-02T00:00:00Z", "an older capture never moves the check date back");
+  const later = run({ withAll: [{ ...group.evidence[0], quote: "new", retrievedAt: "2026-12-26T00:00:00Z" }] }, { coursework: "New scope." }) as typeof next & { scope?: string };
+  assert.deepEqual([later.topic.claims[0].checkedAt, later.topic.evidenceScope, later.scope], ["2026-12-26T00:00:00Z", "New scope.", "New scope."]);
   assert.throws(() => run({ text: "New rule." }), /needs textZh/);
 });

@@ -43,7 +43,7 @@ export interface ClaimDecision {
   evidence: EvidenceDecision[];
   /** correct: earlier evidence IDs to keep after the new evidence. */
   keepEvidenceIds?: string[];
-  /** correct: a wording-only correction keeps every earlier quote as it is (some older evidence has no ID). */
+  /** correct: keep every earlier quote as it is (some older evidence has no ID); new quotes, if any, follow them. */
   keepAllEvidence?: true;
   /** add: place after this Claim ID (default: end). */
   insertAfter?: string;
@@ -71,6 +71,8 @@ export interface PresentationDecision {
   studentGuideActions?: StudentGuideActionCorrection[];
   topicSummaries?: Record<string, Bilingual>;
   topicScopes?: Record<string, Bilingual>;
+  /** Scope note (English) of a topic's evidence groups and of the student-guide rows that quote them. */
+  evidenceScopes?: Record<string, string>;
   statusOverrides?: Record<string, Bilingual & { status: string }>;
   /** `null` removes the scope note of that claim. */
   claimScopes?: Record<string, string | null>;
@@ -202,7 +204,7 @@ export function checkDecisions(value: Json): string[] {
       else need(claim?.appendText?.trim(), `${where}: amend needs appendText`);
       // A wording-only correction may keep its quotes (keepEvidenceIds) without adding new ones.
       need(Array.isArray(claim?.evidence) && (claim.evidence.length > 0 || (claim?.action === "correct" && claim?.keepAllEvidence === true)), `${where}: evidence quotes are required`);
-      need(claim?.keepAllEvidence === undefined || (claim.action === "correct" && claim.keepAllEvidence === true && !claim.keepEvidenceIds && Array.isArray(claim.evidence) && claim.evidence.length === 0), `${where}: keepAllEvidence is for a wording-only correction (no new evidence, no keepEvidenceIds)`);
+      need(claim?.keepAllEvidence === undefined || (claim.action === "correct" && claim.keepAllEvidence === true && !claim.keepEvidenceIds), `${where}: keepAllEvidence is for a correction without keepEvidenceIds`);
       for (const evidence of claim?.evidence ?? []) problems.push(...evidenceProblems(evidence, captures, where));
     }
     for (const tool of school?.tools ?? []) for (const evidence of [...(tool?.evidence ?? []), ...(tool?.replaceEvidence ?? [])]) problems.push(...evidenceProblems(evidence, captures, `${slug}/tool ${tool?.match}`));
@@ -426,7 +428,7 @@ export function applyClaims(decisions: CorrectionDecisions, slug: string, summar
       const keep = decision.keepEvidenceIds ?? [];
       const missing = keep.filter(id => !old.evidence.some((item: Json) => item.id === id));
       if (missing.length) fail(`Kept evidence missing for ${slug}/${decision.id}: ${missing.join(", ")}`);
-      next.evidence = decision.keepAllEvidence ? clone(old.evidence) : [...fresh, ...old.evidence.filter((item: Json) => keep.includes(item.id))];
+      next.evidence = decision.keepAllEvidence ? [...clone(old.evidence), ...fresh] : [...fresh, ...old.evidence.filter((item: Json) => keep.includes(item.id))];
     }
     next.reviewState = "agent_reviewed"; next.lastCheckedAt = newestRetrieved(next.evidence) ?? old.lastCheckedAt; next.lastChangedAt = publishedAt; // older evidence can lack retrievedAt
     claims[at] = orderedClaim(next);
@@ -614,8 +616,12 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
       if (r.topic !== topic.key) continue;
       const group = topic.claims.find((c: Json) => c.id === r.claimId) ?? fail(`Presentation group ${r.claimId} missing in ${ctx.slug}/${topic.key}`);
       const shape = (e: Json) => { const keys = Object.keys(group.evidence[0]); return Object.fromEntries(keys.map(k => [k, e[k] ?? (k === "retrievedAt" ? undefined : "")]).filter(([, v]) => v !== undefined)); };
-      if (r.evidenceIndex === "all") group.evidence = r.withAll.map(shape);
-      else { if (!group.evidence[r.evidenceIndex]) fail("Presentation evidence index missing"); group.evidence[r.evidenceIndex] = shape(r.with); }
+      if (r.evidenceIndex === "all") {
+        group.evidence = r.withAll.map(shape);
+        // Every quote is new, so the group was last checked when these captures were taken, not at the old date.
+        const retrieved = newestRetrieved(group.evidence);
+        if (group.checkedAt && retrieved) group.checkedAt = later(group.checkedAt, retrieved);
+      } else { if (!group.evidence[r.evidenceIndex]) fail("Presentation evidence index missing"); group.evidence[r.evidenceIndex] = shape(r.with); }
       if (r.text) group.text = r.text;
       if (ctx.ps.presentationTitles?.[group.id]) group.text = ctx.ps.presentationTitles[group.id];
       touched = true;
@@ -634,6 +640,11 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
     if (status) { topic.status = status.status; topic.statusLabel = status[language]; }
     const scope = ctx.ps.topicScopes?.[topic.key];
     if (scope && !ctx.ps.convertToView) topic.scope = scope[language];
+    const evidenceScope = ctx.ps.evidenceScopes?.[topic.key];
+    if (evidenceScope) {
+      if (typeof topic.evidenceScope !== "string") fail(`${ctx.slug}/${topic.key} has no evidence scope to replace`);
+      topic.evidenceScope = evidenceScope;
+    }
     if (touched) refreshTopicSources(topic, before);
     if (ctx.sourceRelocations?.size) {
       relocateProjectionLinks(topic.sources, ctx.sourceRelocations);
@@ -641,7 +652,7 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
     }
   }
   const topicKeys = new Set([...school.topics, ...school.additionalTopics].map((t: Json) => t.key));
-  for (const decisions of [ctx.ps.addTopicClaims, ctx.ps.statusOverrides, ctx.ps.removePresentationGroups, ctx.ps.removeTopicClaims]) {
+  for (const decisions of [ctx.ps.evidenceScopes, ctx.ps.addTopicClaims, ctx.ps.statusOverrides, ctx.ps.removePresentationGroups, ctx.ps.removeTopicClaims]) {
     for (const key of Object.keys(decisions ?? {})) if (!topicKeys.has(key)) fail(`Topic ${key} is not on ${ctx.slug}'s page`);
   }
   school.fingerprint = jsha(ctx.summary); school.revision = ctx.revision;
@@ -817,6 +828,8 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
           quote: e.quote, url: e.url, language: e.language, hash: e.hash, location: e.location,
         })) };
       }
+      const evidenceScope = row.basisObjectType === "presentation_evidence" ? ctx.ps.evidenceScopes?.[ref?.topicKey] : undefined;
+      if (evidenceScope) sa.claims[id].scope = evidenceScope;
       if (ctx.sourceRelocations?.size) relocateProjectionLinks(sa.claims[id].evidence, ctx.sourceRelocations);
     }
     sa.recordSha256 = jsha(view.claims); sa.schoolFingerprint = school.fingerprint; sa.universityRevisionId = ctx.revision;

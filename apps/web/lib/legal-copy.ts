@@ -81,13 +81,13 @@ const en: LegalPages = {
   privacy: [
     {
       title: "At a glance",
-      blocks: ["You do not need an account. We do not sell personal information or use it for advertising. We use limited analytics to see how the site is used. They are off by default in the EU, EEA, UK and Switzerland, and you can turn them on or off below. Jiaxiang Song is responsible for how this site handles personal information: support@eduaipolicy.org."]
+      blocks: ["You do not need an account. We do not sell personal information or use it for advertising. We use limited analytics to see how the site is used. They are off by default in the EU, EEA, UK and Switzerland and wherever we cannot tell your country, and on by default elsewhere. You can turn them on or off below. Jiaxiang Song is responsible for how this site handles personal information: support@eduaipolicy.org."]
     },
     {
       title: "Website analytics",
       blocks: [
-        "We record a random visitor and session identifier kept in your browser, pages viewed, language, types of interaction (including search categories, not search text), country, device type, and how you reached the site. We also log basic request categories for the public search API. We use this to understand and improve the site.",
-        "In the EU, EEA, UK and Switzerland, these analytics stay off unless you turn them on. Until then we create no visitor or session identifier and do not record your page views. To know which default applies, our server reads the country Cloudflare derives from your IP address. We do not store that check.",
+        "We record a random visitor and session identifier kept in your browser, pages viewed, language, types of interaction (including search categories, not the words you search for), country, device type, and how you reached the site. We also log basic request categories for the public search API. We use this to understand and improve the site.",
+        "In the EU, EEA, UK (with Gibraltar, Jersey, Guernsey and the Isle of Man) and Switzerland, these analytics stay off unless you turn them on. The same applies if your country is unknown or you use Tor. Until then we create no visitor or session identifier and do not record your page views. Elsewhere they are on until you turn them off. Your own choice always takes priority over the default. To know which default applies, our server reads the country Cloudflare derives from your IP address. We do not store that check.",
         "To filter automated traffic, we store the Chrome major version and automation flags. We check your IP address in memory but do not store it in analytics."
       ],
       controls: ["analytics"]
@@ -98,7 +98,7 @@ const en: LegalPages = {
       blocks: [{
         items: [
           ["MCP service.", "Daily totals by tool, university, topic, outcome, client type and response time. We do not store prompts, assignment content or user identity. ChatGPT or the app you use has its own privacy terms."],
-          ["Security and delivery.", "Cloudflare and our hosting server process IP addresses and request details to deliver and protect the site."],
+          ["Security and delivery.", "Cloudflare and our hosting server process IP addresses and request details, including page addresses, to deliver and protect the site. When you search, the address contains your search words, so they can appear in these logs."],
           ["Email.", "If you write to us, we receive your address and message and use them to reply. Please do not send private coursework or student records."],
           ["GitHub.", "Corrections you submit through GitHub are public and covered by GitHub’s privacy statement."]
         ]
@@ -106,7 +106,7 @@ const en: LegalPages = {
     },
     {
       title: "Browser storage and cookies",
-      blocks: ["We use browser storage for your theme, language, place in a list, privacy choices, and the analytics identifiers and referral details above. Analytics identifiers are stored only while analytics are on. The analytics switch also sets a first-party cookie so our server respects your choice. Clarity sets its own cookies only after you agree. Cloudflare may set cookies needed for security."]
+      blocks: ["We use browser storage for your theme, language, place in a list, privacy choices, and the analytics identifiers and referral details above. Analytics identifiers are stored only while analytics are on, and the session identifier is replaced after 30 minutes without activity. The analytics switch also sets a first-party cookie, kept for 395 days, so our server respects your choice; we restore it if it expires while your browser still holds that choice. Your Clarity choice expires after 180 days. Clarity sets its own cookies only after you agree. Cloudflare may set cookies needed for security."]
     },
     {
       title: "How long we keep it",
@@ -128,7 +128,7 @@ const en: LegalPages = {
     },
     {
       title: "Your choices and rights",
-      blocks: ["You can turn analytics on or off on this page, clear your browser storage, or email us to ask for access, correction or deletion. Turning analytics off applies to this browser and also turns off Clarity. Browser privacy signals (GPC or Do Not Track) turn off Clarity, but not basic website analytics. We may be unable to match analytics records to you, because they carry random identifiers rather than names."]
+      blocks: ["You can turn analytics on or off on this page, clear your browser storage, or email us to ask for access, correction or deletion. Turning analytics off applies to this browser and also turns off Clarity. Clarity is a separate choice for people aged 18 or over, and stays off everywhere until you agree. It also stays off if your browser sends a Global Privacy Control or Do Not Track signal. Those signals do not change the website analytics setting. We may be unable to match analytics records to you, because they carry random identifiers rather than names."]
     },
     {
       id: "regions",
@@ -208,13 +208,13 @@ const zh: LegalPages = {
   privacy: [
     {
       title: "要点",
-      blocks: ["使用本站无需注册。我们不出售个人信息，也不用于广告。我们使用有限的分析数据了解网站使用情况。在欧盟、欧洲经济区、英国和瑞士默认关闭，你可以在下方开启或关闭。本站个人信息处理的负责人是 Jiaxiang Song：support@eduaipolicy.org。"]
+      blocks: ["使用本站无需注册。我们不出售个人信息，也不用于广告。我们使用有限的分析数据了解网站使用情况。在欧盟、欧洲经济区、英国和瑞士，以及无法判断国家时，默认关闭；在其他地区默认开启。你可以在下方开启或关闭。本站个人信息处理的负责人是 Jiaxiang Song：support@eduaipolicy.org。"]
     },
     {
       title: "网站分析",
       blocks: [
-        "我们记录保存在浏览器中的随机访客和会话标识、浏览页面、语言、交互类别（含搜索分类，不含搜索词）、国家、设备类型和访问来源，以及公开搜索 API 的基本请求分类，用于了解和改进网站。",
-        "在欧盟、欧洲经济区、英国和瑞士，除非你主动开启，网站分析保持关闭。开启之前，我们不会生成访客或会话标识，也不记录你的页面浏览。为判断适用哪种默认设置，服务器会读取 Cloudflare 根据 IP 地址得出的国家，但不保存这次判断。",
+        "我们记录保存在浏览器中的随机访客和会话标识、浏览页面、语言、交互类别（含搜索分类，不含你输入的搜索词）、国家、设备类型和访问来源，以及公开搜索 API 的基本请求分类，用于了解和改进网站。",
+        "在欧盟、欧洲经济区、英国（含直布罗陀、泽西岛、根西岛和马恩岛）和瑞士，除非你主动开启，网站分析保持关闭。无法判断国家或你使用 Tor 时也是如此。开启之前，我们不会生成访客或会话标识，也不记录你的页面浏览。在其他地区，网站分析默认开启，直到你关闭。你自己的选择始终优先于默认设置。为判断适用哪种默认设置，服务器会读取 Cloudflare 根据 IP 地址得出的国家，但不保存这次判断。",
         "为识别自动化流量，我们会保存 Chrome 主版本号和自动化标记。IP 地址只在内存中核对，不存入分析数据库。"
       ],
       controls: ["analytics"]
@@ -225,7 +225,7 @@ const zh: LegalPages = {
       blocks: [{
         items: [
           ["MCP 服务。", "按日汇总的工具、学校、主题、结果、客户端类型和响应时间。不保存提示词、作业内容或用户身份。ChatGPT 或你使用的应用有各自的隐私条款。"],
-          ["安全与访问。", "Cloudflare 和我们的服务器处理 IP 地址及请求信息，用于提供和保护网站。"],
+          ["安全与访问。", "Cloudflare 和我们的服务器处理 IP 地址及请求信息（包括页面地址），用于提供和保护网站。搜索时，地址中含有你的搜索词，因此搜索词可能出现在这些日志里。"],
           ["邮件。", "你来信时，我们会收到你的邮箱地址和内容，用于回复。请勿发送私人作业或学生记录。"],
           ["GitHub。", "通过 GitHub 提交的纠错是公开的，适用 GitHub 隐私声明。"]
         ]
@@ -233,7 +233,7 @@ const zh: LegalPages = {
     },
     {
       title: "浏览器存储与 Cookie",
-      blocks: ["浏览器存储用于记住主题、语言、列表浏览位置、隐私选择，以及上述分析标识和来源信息。分析标识只在分析开启时保存。使用分析开关时，本站还会设置一个第一方 Cookie，以便服务器遵守你的选择。Clarity 只在你同意后才设置自己的 Cookie。Cloudflare 可能设置安全所需的 Cookie。"]
+      blocks: ["浏览器存储用于记住主题、语言、列表浏览位置、隐私选择，以及上述分析标识和来源信息。分析标识只在分析开启时保存，会话标识在 30 分钟无操作后更换。使用分析开关时，本站还会设置一个保留 395 天的第一方 Cookie，以便服务器遵守你的选择；如果它已过期而浏览器仍保存着你的选择，我们会重新设置。你对 Clarity 的选择在 180 天后失效。Clarity 只在你同意后才设置自己的 Cookie。Cloudflare 可能设置安全所需的 Cookie。"]
     },
     {
       title: "保留多久",
@@ -255,7 +255,7 @@ const zh: LegalPages = {
     },
     {
       title: "你的选择和权利",
-      blocks: ["你可以在本页开启或关闭分析、清除浏览器存储，或来信要求查阅、更正或删除。关闭分析只对当前浏览器生效，同时会停用 Clarity。浏览器隐私信号（GPC 或 Do Not Track）会停用 Clarity，但不会关闭基础网站分析。分析记录使用随机标识而不是姓名，因此我们可能无法确认哪些记录属于你。"]
+      blocks: ["你可以在本页开启或关闭分析、清除浏览器存储，或来信要求查阅、更正或删除。关闭分析只对当前浏览器生效，同时会停用 Clarity。Clarity 是单独的选择，仅供年满 18 岁的访客开启，在所有地区都须你同意后才启用。如果浏览器发出全球隐私控制（GPC）或 Do Not Track 信号，Clarity 也保持关闭。这些信号不影响网站分析的设置。分析记录使用随机标识而不是姓名，因此我们可能无法确认哪些记录属于你。"]
     },
     {
       id: "regions",

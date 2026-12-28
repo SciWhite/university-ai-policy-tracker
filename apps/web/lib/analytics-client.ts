@@ -13,7 +13,8 @@ import {
   type AnalyticsValue
 } from "@/lib/analytics-events";
 
-export function syncOwnerTestMode() {
+/** Marks the owner's own visits. Runs only while analytics are on, because the marker is a cookie. */
+function syncOwnerTestMode() {
   const mode = new URLSearchParams(window.location.search).get(ANALYTICS_TEST_PARAM);
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   if (mode === "owner") {
@@ -35,8 +36,9 @@ export function trackResearchEvent(
 /** Runs at once when analytics are known to be on; otherwise waits for the regional default. */
 function whenAnalyticsEnabled(record: () => void) {
   const enabled = analyticsEnabled();
-  if (enabled) record();
-  else if (enabled === null) void resolveAnalyticsEnabled().then(on => { if (on) record(); }).catch(() => undefined);
+  const run = () => { syncOwnerTestMode(); record(); };
+  if (enabled) run();
+  else if (enabled === null) void resolveAnalyticsEnabled().then(on => { if (on) run(); }).catch(() => undefined);
 }
 
 function recordResearchEvent(

@@ -226,7 +226,7 @@ export function SiteShell({ children, showEnglishFallback = false }: SiteShellPr
             <p>© 2026 Jiaxiang Song / University AI Policy Tracker</p>
             <p>{shell.footer.legalNotice}</p>
             <p>
-              <DocumentLink href="/terms#copyright">{shell.footer.legalRemoval}</DocumentLink>
+              <DocumentLink href="/terms#removal">{shell.footer.legalRemoval}</DocumentLink>
               {" · "}
               <DocumentLink href="/privacy">{shell.footer.privacy}</DocumentLink>
             </p>
