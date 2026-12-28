@@ -20,7 +20,7 @@ import { v6FrozenHistory } from '../../apps/web/lib/v6-history-cache';
 import { acceptV6Release } from '../../scripts/lib/v6-release-contract';
 import { validateChangePackage } from '../../scripts/lib/change-package';
 import { retainChangeRevisions } from '../../scripts/lib/retain-change-revisions';
-import { exportV6Revision } from '../../scripts/export-v6-shards';
+import { exportV6Revision, exportV6RevisionValue } from '../../scripts/export-v6-shards';
 import { exportMcpCatalog } from '../../scripts/export-mcp-catalog';
 import { loadSelected,MergedTree } from '../../scripts/content-release/correct';
 import { selectTree } from '../../scripts/content-release/lib';
@@ -49,7 +49,7 @@ function shard(family:string,revision:string,value:any,pointerKey:string,extras=
   mkdir(dest+'/sharded');
   copyFileSync(data+'/'+family+'/sharded/index.json',dest+'/sharded/index.json');
   const filename='revisions/'+revision+'.json';
-  const manifest=exportV6Revision(dest,family,revision,raw(value));
+  const manifest=exportV6RevisionValue(dest,family,revision,value);
   const prior=read(data+'/'+family+'/revisions.json');
   const ref={path:filename,sha256:manifest.sourceSha256};
   write(dest+'/revisions.json',{...prior,[revision]:ref});

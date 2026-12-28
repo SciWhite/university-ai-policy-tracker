@@ -55,7 +55,9 @@
       "privacy": "隐私",
       "terms": "使用条款",
       "supportAndPrivacy": "支持与隐私",
-      "about": "关于"
+      "about": "关于",
+      "legalNotice": "大学原文、校名及标识归各自权利人所有。本站独立运营，与所收录大学无隶属关系。本站整理的数据采用 CC BY 4.0。",
+      "legalRemoval": "版权与删除申请"
     },
     "locale": {
       "label": "语言",

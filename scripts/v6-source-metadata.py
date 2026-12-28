@@ -149,7 +149,7 @@ def cmd_fetch(a) -> None:
     objects.mkdir(parents=True, exist_ok=True)
     targets = read_json(run / "targets.json")["targets"]
     monitor = {}
-    if a.monitor_export:  # optional reuse of source-monitor captures: {"ok": [{url, text, rawSha256, hashKind?}]}
+    if a.monitor_export:  # optional reuse of source-monitor captures: {"ok": [{url, text, rawSha256, hashKind?, retrievedAt}]}
         for x in read_json(pathlib.Path(a.monitor_export)).get("ok", []):
             monitor[url_key(x["url"])] = x
     by_url: dict[str, list[dict]] = collections.defaultdict(list)
@@ -163,6 +163,8 @@ def cmd_fetch(a) -> None:
         doc = {"docId": f"d{i + 1:04d}", "url": url, "slugs": slugs, "checkedOn": today()}
         if key in monitor and len(monitor[key].get("text", "")) >= 200:
             m = monitor[key]
+            if m.get("retrievedAt"):  # a reused capture was checked when it was taken, not today
+                doc["checkedOn"] = m["retrievedAt"][:10]
             (objects / f"{m['rawSha256']}.txt").write_text(m["text"], encoding="utf-8")
             docs.append({**doc, "rawSha256": m["rawSha256"], "hashKind": m.get("hashKind", "raw_captured_bytes"), "kind": "monitor", "textFile": f"objects/{m['rawSha256']}.txt"})
             continue

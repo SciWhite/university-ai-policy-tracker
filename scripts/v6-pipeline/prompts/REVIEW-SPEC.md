@@ -32,3 +32,6 @@ Output: write `review/findings/<slug>.json`:
 `reject` if any blocker (a wrong or unsupported rule, wrong scope that would mislead a student, a wrong status, or a
 mistranslation that changes meaning). `fix` items are wording problems that should be corrected before publication;
 `minor` items are optional. Do not edit any other file.
+
+After the first full review, later rounds are change checks (docs/v6-pipeline.md §2.2): judge only the listed prior
+findings and the sentences, evidence and statuses that changed. Do not re-review unchanged text or add new wishes for it.

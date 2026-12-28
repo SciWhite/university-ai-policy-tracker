@@ -43,7 +43,7 @@ export interface ClaimDecision {
   evidence: EvidenceDecision[];
   /** correct: earlier evidence IDs to keep after the new evidence. */
   keepEvidenceIds?: string[];
-  /** correct: a wording-only correction keeps every earlier quote as it is (some older evidence has no ID). */
+  /** correct: keep every earlier quote as it is (some older evidence has no ID); new quotes, if any, follow them. */
   keepAllEvidence?: true;
   /** add: place after this Claim ID (default: end). */
   insertAfter?: string;
@@ -71,6 +71,8 @@ export interface PresentationDecision {
   studentGuideActions?: StudentGuideActionCorrection[];
   topicSummaries?: Record<string, Bilingual>;
   topicScopes?: Record<string, Bilingual>;
+  /** Scope note (English) of a topic's evidence groups and of the student-guide rows that quote them. */
+  evidenceScopes?: Record<string, string>;
   statusOverrides?: Record<string, Bilingual & { status: string }>;
   /** `null` removes the scope note of that claim. */
   claimScopes?: Record<string, string | null>;
@@ -95,18 +97,34 @@ export interface PresentationDecision {
    *  (capture.py, 2026-11-26). Every page string equal to `from` in an evidence entry of that URL + hash changes,
    *  in every locale (school topics, view student-action rows and tool cards). */
   reextractedEvidence?: ReextractedEvidence[];
+  /** Page tool cards by directory name: the card's own wording and its Chinese copy. A changed tool whose card has a
+   *  Chinese copy must bring the new copy, or /zh would keep showing the superseded text. */
+  toolCards?: Record<string, ToolCardDecision>;
+}
+type ToolCardText = { description: string; howToObtain: string; costToUser: string };
+export interface ToolCardDecision {
+  set?: Partial<ToolCardText> & { availability?: string; endorsementType?: string };
+  /** Evidence of the finished card; without it the card keeps what the tool record gave it. */
+  evidence?: EvidenceDecision[];
+  keepParentEvidence?: true;
+  zh?: ToolCardText;
 }
 interface SourceAttributionIdentity { id: string; sourceUrl: string; snapshotHash: string }
 interface SourceRelocation { sourceId: string; sourceUrl: string; capture: string }
 interface SupersededSource extends SourceAttributionIdentity { replacementCaptures: string[] }
 export interface SchoolDecision {
   claims: ClaimDecision[];
+  /** First claims of a record that has none: its own text and confidence, which described the empty record. */
+  emptyRecord?: { summary: string; entitySummary: string; confidence: number };
   tools?: ToolDecision[];
   addTools?: ToolAddition[];
   /** The existing strong snapshot to mark for renewed review when this correction changes its basis. */
   invalidateSnapshotBasis?: string;
   /** Remove a duplicate active tool row when its retained row is corrected in the same revision. */
   retireToolDuplicates?: { duplicate: string; retain: string }[];
+  /** Comparison-table summary (English) by dimension. Required for every dimension that cites a corrected claim;
+   *  repeat the text to confirm that it still holds. */
+  analysisSummaries?: Record<string, string>;
   presentation?: PresentationDecision;
   /** Misfiled tracker links that do not source a claim. Their prior revision remains in history. */
   removeTrackerSourceAttributions?: SourceAttributionIdentity[];
@@ -191,7 +209,7 @@ export function checkDecisions(value: Json): string[] {
       else need(claim?.appendText?.trim(), `${where}: amend needs appendText`);
       // A wording-only correction may keep its quotes (keepEvidenceIds) without adding new ones.
       need(Array.isArray(claim?.evidence) && (claim.evidence.length > 0 || (claim?.action === "correct" && claim?.keepAllEvidence === true)), `${where}: evidence quotes are required`);
-      need(claim?.keepAllEvidence === undefined || (claim.action === "correct" && claim.keepAllEvidence === true && !claim.keepEvidenceIds && Array.isArray(claim.evidence) && claim.evidence.length === 0), `${where}: keepAllEvidence is for a wording-only correction (no new evidence, no keepEvidenceIds)`);
+      need(claim?.keepAllEvidence === undefined || (claim.action === "correct" && claim.keepAllEvidence === true && !claim.keepEvidenceIds), `${where}: keepAllEvidence is for a correction without keepEvidenceIds`);
       for (const evidence of claim?.evidence ?? []) problems.push(...evidenceProblems(evidence, captures, where));
     }
     for (const tool of school?.tools ?? []) for (const evidence of [...(tool?.evidence ?? []), ...(tool?.replaceEvidence ?? [])]) problems.push(...evidenceProblems(evidence, captures, `${slug}/tool ${tool?.match}`));
@@ -250,6 +268,19 @@ export function checkDecisions(value: Json): string[] {
       need(typeof disposition?.scope === "string" && disposition.scope.trim() &&
         typeof disposition?.reason === "string" && disposition.reason.trim(), `${where}: scope and reason are required`);
       }
+    for (const [name, card] of Object.entries(school?.presentation?.toolCards ?? {}) as [string, Json][]) {
+      const where = `${slug}/toolCards/${name}`;
+      need(card?.set || card?.evidence || card?.zh || card?.keepParentEvidence, `${where}: nothing to change`);
+      for (const [field, text] of Object.entries(card?.set ?? {})) {
+        need(["description", "howToObtain", "costToUser", "availability", "endorsementType"].includes(field) &&
+          typeof text === "string" && text.trim(), `${where}: invalid card field ${field}`);
+      }
+      need(card?.keepParentEvidence === undefined || card.keepParentEvidence === true, `${where}: keepParentEvidence is true or absent`);
+      if (card?.zh) for (const field of ["description", "howToObtain", "costToUser"]) {
+        need(/[\u3400-\u9fff]/.test(card.zh[field] ?? ""), `${where}: zh.${field} must be Chinese text`);
+      }
+      for (const evidence of card?.evidence ?? []) problems.push(...evidenceProblems(evidence, captures, where));
+    }
     for (const item of school?.presentation?.reextractedEvidence ?? []) {
       const where = `${slug}/reextractedEvidence ${item?.capture}`;
       need(captures[item?.capture], `${where}: unknown capture`);
@@ -402,7 +433,7 @@ export function applyClaims(decisions: CorrectionDecisions, slug: string, summar
       const keep = decision.keepEvidenceIds ?? [];
       const missing = keep.filter(id => !old.evidence.some((item: Json) => item.id === id));
       if (missing.length) fail(`Kept evidence missing for ${slug}/${decision.id}: ${missing.join(", ")}`);
-      next.evidence = decision.keepAllEvidence ? clone(old.evidence) : [...fresh, ...old.evidence.filter((item: Json) => keep.includes(item.id))];
+      next.evidence = decision.keepAllEvidence ? [...clone(old.evidence), ...fresh] : [...fresh, ...old.evidence.filter((item: Json) => keep.includes(item.id))];
     }
     next.reviewState = "agent_reviewed"; next.lastCheckedAt = newestRetrieved(next.evidence) ?? old.lastCheckedAt; next.lastChangedAt = publishedAt; // older evidence can lack retrievedAt
     claims[at] = orderedClaim(next);
@@ -456,6 +487,13 @@ export function applyClaims(decisions: CorrectionDecisions, slug: string, summar
     .replace(new RegExp(`\\b${sourcesBefore} (official source attributions)\\b`), `${summary.officialSources.length} $1`);
   if (summary.entity.summary) summary.entity.summary = recount(summary.entity.summary);
   summary.summary = recount(summary.summary);
+  if (school.emptyRecord) {
+    if (claimsBefore || !added.length) fail(`emptyRecord is only for the first claims of a record without claims: ${slug}`);
+    summary.summary = school.emptyRecord.summary;
+    summary.entity.summary = school.emptyRecord.entitySummary;
+    summary.confidence = school.emptyRecord.confidence;
+    summary.reviewState = "agent_reviewed";
+  }
   summary.lastChangedAt = publishedAt;
   summary.lastCheckedAt = later(summary.lastCheckedAt, newestRetrieved([...used].map(key => decisions.captures[key])));
   // A record is never checked before the evidence its corrected claims keep (wording-only corrections add no capture).
@@ -590,8 +628,12 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
       if (r.topic !== topic.key) continue;
       const group = topic.claims.find((c: Json) => c.id === r.claimId) ?? fail(`Presentation group ${r.claimId} missing in ${ctx.slug}/${topic.key}`);
       const shape = (e: Json) => { const keys = Object.keys(group.evidence[0]); return Object.fromEntries(keys.map(k => [k, e[k] ?? (k === "retrievedAt" ? undefined : "")]).filter(([, v]) => v !== undefined)); };
-      if (r.evidenceIndex === "all") group.evidence = r.withAll.map(shape);
-      else { if (!group.evidence[r.evidenceIndex]) fail("Presentation evidence index missing"); group.evidence[r.evidenceIndex] = shape(r.with); }
+      if (r.evidenceIndex === "all") {
+        group.evidence = r.withAll.map(shape);
+        // Every quote is new, so the group was last checked when these captures were taken, not at the old date.
+        const retrieved = newestRetrieved(group.evidence);
+        if (group.checkedAt && retrieved) group.checkedAt = later(group.checkedAt, retrieved);
+      } else { if (!group.evidence[r.evidenceIndex]) fail("Presentation evidence index missing"); group.evidence[r.evidenceIndex] = shape(r.with); }
       if (r.text) group.text = r.text;
       if (ctx.ps.presentationTitles?.[group.id]) group.text = ctx.ps.presentationTitles[group.id];
       touched = true;
@@ -610,6 +652,11 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
     if (status) { topic.status = status.status; topic.statusLabel = status[language]; }
     const scope = ctx.ps.topicScopes?.[topic.key];
     if (scope && !ctx.ps.convertToView) topic.scope = scope[language];
+    const evidenceScope = ctx.ps.evidenceScopes?.[topic.key];
+    if (evidenceScope) {
+      if (typeof topic.evidenceScope !== "string") fail(`${ctx.slug}/${topic.key} has no evidence scope to replace`);
+      topic.evidenceScope = evidenceScope;
+    }
     if (touched) refreshTopicSources(topic, before);
     if (ctx.sourceRelocations?.size) {
       relocateProjectionLinks(topic.sources, ctx.sourceRelocations);
@@ -617,7 +664,7 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
     }
   }
   const topicKeys = new Set([...school.topics, ...school.additionalTopics].map((t: Json) => t.key));
-  for (const decisions of [ctx.ps.addTopicClaims, ctx.ps.statusOverrides, ctx.ps.removePresentationGroups, ctx.ps.removeTopicClaims]) {
+  for (const decisions of [ctx.ps.evidenceScopes, ctx.ps.addTopicClaims, ctx.ps.statusOverrides, ctx.ps.removePresentationGroups, ctx.ps.removeTopicClaims]) {
     for (const key of Object.keys(decisions ?? {})) if (!topicKeys.has(key)) fail(`Topic ${key} is not on ${ctx.slug}'s page`);
   }
   school.fingerprint = jsha(ctx.summary); school.revision = ctx.revision;
@@ -625,7 +672,46 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
   if (typeof school.reviewedClaimCount === "number") school.reviewedClaimCount = ctx.summary.claims.length;
 }
 
-export function updateView(ctx: PageContext, view: Json, school: Json, oldFingerprint: string) {
+/** Apply the reviewed wording of page tool cards and rebind their Chinese copies to the finished cards. */
+export function applyToolCards(ctx: PageContext, view: Json, parentTools: Json[], captures: Record<string, Capture> = {}) {
+  const decisions = ctx.ps.toolCards ?? {};
+  const copies: Json = { ...(view.toolDisplayCopy?.zh ?? {}) };
+  for (const [before, after] of Object.entries(ctx.renamed)) {
+    if (before !== after && Object.hasOwn(copies, before)) { copies[after] ??= copies[before]; delete copies[before]; }
+  }
+  for (const name of ctx.retiredTools?.keys() ?? []) delete copies[name];
+  for (const [name, card] of Object.entries(decisions)) {
+    const tool = view.tools.find((item: Json) => item.rawToolName === name) ?? fail(`Tool card ${name} missing on ${ctx.slug}'s page`);
+    if (card.set) Object.assign(tool, card.set);
+    if (card.keepParentEvidence) {
+      const parent = parentTools.find((item: Json) => (ctx.renamed[item.rawToolName] ?? item.rawToolName) === name) ?? fail(`Tool card ${name} has no parent evidence on ${ctx.slug}'s page`);
+      const key = (e: Json) => JSON.stringify([e.sourceUrl, e.snapshotHash, e.evidenceSnippet]);
+      const present = new Set(tool.evidence.map(key));
+      tool.evidence = [...clone(parent.evidence).filter((e: Json) => !present.has(key(e))), ...tool.evidence];
+    }
+    if (card.evidence) {
+      tool.evidence = [...(card.keepParentEvidence ? tool.evidence : []), ...card.evidence.map(item => {
+        const { capture } = captureFor(item, captures);
+        return { sourceUrl: capture.sourceUrl, evidenceSnippet: item.quote, snapshotHash: capture.snapshotHash, reviewState: "agent_reviewed" };
+      })];
+    }
+    if (card.zh) copies[name] = { ...card.zh };
+  }
+  for (const [name, copy] of Object.entries(copies) as [string, Json][]) {
+    const tool = view.tools.find((item: Json) => item.rawToolName === name);
+    if (!tool) { delete copies[name]; continue; }
+    const basisSha256 = createHash("sha256").update(JSON.stringify(tool)).digest("hex");
+    if (copy.basisSha256 !== undefined && copy.basisSha256 !== basisSha256) {
+      if (ctx.touchedTools?.has(name) || Object.hasOwn(decisions, name)) fail(`${ctx.slug}: tool card ${name} changed; presentation.toolCards needs its Chinese copy`);
+      continue; // Already unbound in the parent and not part of this correction.
+    }
+    copies[name] = { basisSha256, description: copy.description, howToObtain: copy.howToObtain, costToUser: copy.costToUser };
+  }
+  if (Object.keys(copies).length) view.toolDisplayCopy = { ...(view.toolDisplayCopy ?? {}), zh: copies };
+}
+
+export function updateView(ctx: PageContext, view: Json, school: Json, oldFingerprint: string, captures: Record<string, Capture> = {}) {
+  const parentTools: Json[] = clone(view.tools ?? []);
   const claims = new Map<string, Json>(ctx.summary.claims.map((c: Json) => [c.id, c]));
   view.school = clone(school);
   view.claims = clone(ctx.summary.claims); view.sources = clone(ctx.summary.officialSources);
@@ -661,6 +747,7 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
     view.tools = view.tools.filter((tool: Json) => !ctx.retiredTools!.has(tool.rawToolName));
   }
   if (ctx.sourceRelocations?.size) relocateToolEvidence(view.tools, ctx.sourceRelocations);
+  if (ctx.ps.toolCards || (ctx.toolsTouched && view.toolDisplayCopy)) applyToolCards(ctx, view, parentTools, captures);
   if (Array.isArray(view.scopedToolNames)) {
     const scopedNames = view.scopedToolNames.map((n: string) => ctx.retiredTools?.get(n) ?? ctx.renamed[n] ?? n);
     view.scopedToolNames = ctx.retiredTools?.size ? [...new Set(scopedNames)] : scopedNames;
@@ -746,10 +833,15 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
         const topic = [...school.topics, ...school.additionalTopics].find(item => item.key === ref.topicKey);
         const group = topic?.claims.find((item: Json) => item.id === ref.groupId) ??
           fail(`Updated presentation evidence group is missing for ${ctx.slug}/${id}`);
-        sa.claims[id] = { ...row, evidence: group.evidence.map((e: Json) => ({
+        // The guide row quotes its evidence group, so a reworded group must not leave the superseded sentence behind.
+        const reworded = ctx.ps.replacePresentationEvidence.find(change => change.topic === ref.topicKey && change.claimId === ref.groupId && change.text);
+        if (reworded && row.summaryZh && !reworded.textZh) fail(`${ctx.slug}: reworded evidence group ${id} needs textZh for the student guide`);
+        sa.claims[id] = { ...row, ...(reworded ? { text: reworded.text, ...(row.summaryZh ? { summaryZh: reworded.textZh } : {}) } : {}), evidence: group.evidence.map((e: Json) => ({
           quote: e.quote, url: e.url, language: e.language, hash: e.hash, location: e.location,
         })) };
       }
+      const evidenceScope = row.basisObjectType === "presentation_evidence" ? ctx.ps.evidenceScopes?.[ref?.topicKey] : undefined;
+      if (evidenceScope) sa.claims[id].scope = evidenceScope;
       if (ctx.sourceRelocations?.size) relocateProjectionLinks(sa.claims[id].evidence, ctx.sourceRelocations);
     }
     sa.recordSha256 = jsha(view.claims); sa.schoolFingerprint = school.fingerprint; sa.universityRevisionId = ctx.revision;
@@ -816,6 +908,19 @@ export function addReceipts(pages: Json, records: Json, slugs: string[], reviewe
 export interface Selected { revision: string; records: Json; pages: Json; history: Json }
 export interface CandidateResult { records: Json; pages: Json; history: Json; report: Json; touched: Record<string, string[]>; presentation: Record<string, PresentationDecision> }
 
+/** Rebinding the summaries to the new record also vouches for them, so one that cites a corrected claim needs a decision. */
+export function rebindAnalysis(records: Json, slug: string, recordSha256: string, corrected: string[], summaries: Record<string, string> = {}) {
+  const override = records.analysisOverrides?.[slug];
+  const dimensions: Json = clone(override?.dimensions ?? {});
+  for (const [key, summary] of Object.entries(summaries)) {
+    if (!dimensions[key] || !summary.trim()) fail(`${slug}: analysisSummaries.${key} names no current comparison summary or is empty`);
+    dimensions[key].summary = summary;
+  }
+  const open = Object.keys(dimensions).filter(key => summaries[key] === undefined && dimensions[key].claimIds.some((id: string) => corrected.includes(id)));
+  if (open.length) fail(`${slug}: comparison summaries cite a corrected claim; decide analysisSummaries for ${open.join(", ")}`);
+  if (override) records.analysisOverrides[slug] = { ...override, dimensions, recordSha256 };
+}
+
 /**
  * Apply the decisions to the selected V6 revision. Only the named schools
  * change; Claim IDs never disappear and held claims stay held.
@@ -873,7 +978,7 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
     const previousRevisionId = resolvePreviousRevision(slug, [pin.universityRevisionId, selected.revision], oldFingerprint, options.summaryAt);
     records.recordRevisions[slug] = { ...pin, universityRevisionId: revision, previousRevisionId, recordSha256: fingerprint, publishedAt: at, ...(pin.schoolFingerprint ? { schoolFingerprint: fingerprint } : {}) };
     records.changesBySlug[slug] = { addedClaimIds: added, updatedClaimIds: corrected, heldClaimIds: [] };
-    if (records.analysisOverrides?.[slug]) records.analysisOverrides[slug] = { ...records.analysisOverrides[slug], recordSha256: fingerprint };
+    rebindAnalysis(records, slug, fingerprint, corrected, decisions.schools[slug].analysisSummaries);
     // claim.topics is shorthand for presentation.addTopicClaims.
     const ps: PresentationDecision = clone(decisions.schools[slug].presentation ?? {});
     for (const claim of decisions.schools[slug].claims) for (const key of claim.topics ?? []) (ps.addTopicClaims ??= {})[key] = [...new Set([...(ps.addTopicClaims[key] ?? []), claim.id])];
@@ -889,7 +994,7 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
       const school = data.schools.find((s: Json) => s.slug === slug);
       updateSchoolTopics(ctx, school, language);
       if (converted) { alignTopicsToView(converted, school, language); data.views[slug] = clone(converted); delete data.localEvidence[slug]; }
-      if (data.views[slug]) updateView(ctx, data.views[slug], school, oldFingerprint);
+      if (data.views[slug]) updateView(ctx, data.views[slug], school, oldFingerprint, decisions.captures);
       if (data.entities?.[slug] && ps.entitySummary) data.entities[slug] = { ...data.entities[slug], summary: ps.entitySummary[language] };
       if (ps.reextractedEvidence?.length) {
         const counts = applyReextractedEvidence(ps.reextractedEvidence, decisions.captures, [school, data.views[slug], data.localEvidence?.[slug]].filter(Boolean));

@@ -1,6 +1,7 @@
 "use client";
 import { UniversityMark } from "./university-mark";
 import React, { useEffect, useId, useRef, useState } from "react";
+import { analyticsRequestHeaders } from "@/lib/analytics-preference";
 import { policyV6InteractionCopy } from "@/lib/policy-v6-interaction-copy";
 import type { SupportedLocale } from "@/lib/i18n";
 
@@ -41,7 +42,7 @@ export function PolicyV6SearchPicker({
       try {
         const response = await fetch(
           `/api/public/v1/search.json?q=${encodeURIComponent(query.trim())}&limit=8&intent=autocomplete`,
-          { signal: controller.signal },
+          { headers: analyticsRequestHeaders(), signal: controller.signal },
         );
         if (!response.ok) throw new Error("Search unavailable");
         const payload = await response.json();

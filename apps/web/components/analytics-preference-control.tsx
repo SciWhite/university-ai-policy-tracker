@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { analyticsOptedOut, setAnalyticsOptOut } from "@/lib/analytics-preference";
+import { analyticsEnabled, resolveAnalyticsEnabled, setAnalyticsOptOut } from "@/lib/analytics-preference";
 export function AnalyticsPreferenceControl({ labels }: { labels: readonly string[] }) {
   const [disabled, setDisabled] = useState<boolean | null>(null);
   useEffect(() => {
-    const update = () => setDisabled(analyticsOptedOut());
-    update(); window.addEventListener("uapt-analytics-preference", update); window.addEventListener("storage",update);
+    const update = () => { const enabled = analyticsEnabled(); setDisabled(enabled === null ? null : !enabled); };
+    update(); void resolveAnalyticsEnabled().then(update); window.addEventListener("uapt-analytics-preference", update); window.addEventListener("storage",update);
     return () => { window.removeEventListener("uapt-analytics-preference",update); window.removeEventListener("storage",update); };
   },[]);
   return <div>

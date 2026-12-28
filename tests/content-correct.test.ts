@@ -1,3 +1,4 @@
+import { readJsonLines } from "../scripts/content-release/large-json";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -430,7 +431,7 @@ test("content:correct prepares and finalizes a real one-school correction as a c
     writeFileSync(file, JSON.stringify(withStatus));
     const prepared = await prepareCorrection({ decisionsFile: file, out: path.join(work, "prepare"), source: { root: repoRoot } });
     assert.equal(prepared.ready, true, JSON.stringify(prepared));
-    const candPages = JSON.parse(readFileSync(path.join(work, "prepare/candidate/pages.json"), "utf8"));
+    const candPages = readJsonLines(path.join(work, "prepare/candidate/pages.ndjson")).value;
     for (const locale of ["en", "zh"] as const) {
       const yaleSchool = candPages.locales[locale].schools.find((s: { slug: string }) => s.slug === "yale-university");
       const disc = yaleSchool.topics.find((t: { key: string }) => t.key === "disclosure");

@@ -55,7 +55,9 @@
       "privacy": "Privacy",
       "terms": "Voorwaarden",
       "supportAndPrivacy": "Ondersteuning en privacy",
-      "about": "Over het project"
+      "about": "Over het project",
+      "legalNotice": "Teksten, namen en logo’s van universiteiten behoren toe aan hun rechthebbenden. Dit is een onafhankelijke site, niet verbonden aan een universiteit. Trackerdata: CC BY 4.0.",
+      "legalRemoval": "Auteursrecht en verwijderverzoeken"
     },
     "locale": {
       "label": "Taal",

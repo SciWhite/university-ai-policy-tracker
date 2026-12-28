@@ -203,7 +203,7 @@ test("ingest route stamps server-observed facts and overwrites client-supplied c
   globalThis.fetch = async (_input, init) => { stored = JSON.parse(String(init?.body)).p_event; return new Response(null, { status: 204 }); };
   try {
     const body = JSON.stringify({ eventName: "page_view", pathname: "/", sessionId: "s1", properties: { webdriver: true, ua_chrome_major: 999, automation_ip_range: "forged", headless_ua: true } });
-    const headers = { "cf-connecting-ip": "8.8.8.8", "content-type": "application/json", origin: "https://eduaipolicy.org", "user-agent": "Mozilla/5.0 Chrome/151.0.0.0 Safari/537.36" };
+    const headers = { "cf-connecting-ip": "8.8.8.8", "cf-ipcountry": "CA", "content-type": "application/json", origin: "https://eduaipolicy.org", "user-agent": "Mozilla/5.0 Chrome/151.0.0.0 Safari/537.36" };
     const url = "https://eduaipolicy.org/api/internal/analytics/events";
     assert.equal((await POST(new Request(url, { body, headers, method: "POST" }))).status, 204);
     assert.equal(stored?.payload.ua_chrome_major, 151);

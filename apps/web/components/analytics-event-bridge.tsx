@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { getReadingLocaleFromPathname } from "@/lib/i18n";
-import { syncOwnerTestMode, trackPageView, trackResearchEvent } from "@/lib/analytics-client";
+import { trackPageView, trackResearchEvent } from "@/lib/analytics-client";
 import {
   getEndpointKind,
   getEntitySlugFromPathname,
@@ -24,7 +24,6 @@ export function AnalyticsEventBridge() {
   useEffect(() => {
     if (pathname.startsWith("/internal/analytics")) return;
 
-    syncOwnerTestMode();
     trackPageView({
       locale,
       page_type: pageType,
@@ -71,12 +70,21 @@ export function AnalyticsEventBridge() {
       else pause();
     };
 
+    // Reading time before analytics were allowed does not count.
+    const restart = () => {
+      pause();
+      remainingMs = 10_000;
+      start();
+    };
+
     document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("uapt-analytics-preference", restart);
     start();
 
     return () => {
       pause();
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("uapt-analytics-preference", restart);
     };
   }, [locale, pageEntitySlug, pageType, pathname]);
 

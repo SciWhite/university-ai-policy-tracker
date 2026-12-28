@@ -3,7 +3,7 @@
 import { ANALYTICS_TEST_PARAM, ANALYTICS_TRAFFIC_COOKIE } from "@uapt/shared/analytics-traffic";
 import { browserTrafficKind, browserWebdriver, ANALYTICS_MEASUREMENT_VERSION } from "./analytics-traffic";
 
-import { analyticsOptedOut } from "@/lib/analytics-preference";
+import { analyticsEnabled, resolveAnalyticsEnabled } from "@/lib/analytics-preference";
 
 import {
   sanitizeAnalyticsProperties,
@@ -13,7 +13,8 @@ import {
   type AnalyticsValue
 } from "@/lib/analytics-events";
 
-export function syncOwnerTestMode() {
+/** Marks the owner's own visits. Runs only while analytics are on, because the marker is a cookie. */
+function syncOwnerTestMode() {
   const mode = new URLSearchParams(window.location.search).get(ANALYTICS_TEST_PARAM);
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   if (mode === "owner") {
@@ -28,8 +29,23 @@ export function trackResearchEvent(
   properties: AnalyticsProperties = {}
 ) {
   const pathname = getCurrentPathname();
-  if (analyticsOptedOut() || isInternalAnalyticsPath(pathname)) return;
+  if (isInternalAnalyticsPath(pathname)) return;
+  whenAnalyticsEnabled(() => recordResearchEvent(eventName, pathname, properties));
+}
 
+/** Runs at once when analytics are known to be on; otherwise waits for the regional default. */
+function whenAnalyticsEnabled(record: () => void) {
+  const enabled = analyticsEnabled();
+  const run = () => { syncOwnerTestMode(); record(); };
+  if (enabled) run();
+  else if (enabled === null) void resolveAnalyticsEnabled().then(on => { if (on) run(); }).catch(() => undefined);
+}
+
+function recordResearchEvent(
+  eventName: AnalyticsEventName,
+  pathname: string,
+  properties: AnalyticsProperties
+) {
   const sessionId = getAnalyticsSessionId();
   const sanitized = sanitizeAnalyticsProperties({
     collectorVersion: ANALYTICS_COLLECTOR_VERSION,
@@ -53,29 +69,33 @@ export function trackResearchEvent(
 export function trackPageView(properties: AnalyticsProperties = {}) {
   try {
     const pathname = getCurrentPathname();
-    if (analyticsOptedOut() || isInternalAnalyticsPath(pathname)) return;
-    const sessionId = getAnalyticsSessionId();
-
-    const sanitized = sanitizeAnalyticsProperties({
-      collectorVersion: ANALYTICS_COLLECTOR_VERSION,
-      ...getLandingAnalyticsProperties(pathname, sessionId),
-      ...properties,
-      trafficKind: browserTrafficKind(),
-      webdriver: browserWebdriver() || undefined,
-      pathname
-    });
-
-    void mirrorAnalyticsEvent({
-      eventName: "page_view",
-      pathname,
-      properties: sanitized,
-      source: "client",
-      visitorId: getAnalyticsVisitorId(),
-      sessionId
-    });
+    if (isInternalAnalyticsPath(pathname)) return;
+    whenAnalyticsEnabled(() => recordPageView(pathname, properties));
   } catch {
     // Analytics must not affect navigation or interaction handlers.
   }
+}
+
+function recordPageView(pathname: string, properties: AnalyticsProperties) {
+  const sessionId = getAnalyticsSessionId();
+
+  const sanitized = sanitizeAnalyticsProperties({
+    collectorVersion: ANALYTICS_COLLECTOR_VERSION,
+    ...getLandingAnalyticsProperties(pathname, sessionId),
+    ...properties,
+    trafficKind: browserTrafficKind(),
+    webdriver: browserWebdriver() || undefined,
+    pathname
+  });
+
+  void mirrorAnalyticsEvent({
+    eventName: "page_view",
+    pathname,
+    properties: sanitized,
+    source: "client",
+    visitorId: getAnalyticsVisitorId(),
+    sessionId
+  });
 }
 
 interface MirrorAnalyticsEventInput {
@@ -89,7 +109,7 @@ interface MirrorAnalyticsEventInput {
 
 async function mirrorAnalyticsEvent(input: MirrorAnalyticsEventInput) {
   if (typeof window === "undefined") return;
-  if (analyticsOptedOut() || isInternalAnalyticsPath(input.pathname)) return;
+  if (analyticsEnabled() !== true || isInternalAnalyticsPath(input.pathname)) return;
 
   const body = JSON.stringify({
     eventId: crypto.randomUUID(),
