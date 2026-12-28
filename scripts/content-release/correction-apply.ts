@@ -95,6 +95,17 @@ export interface PresentationDecision {
    *  (capture.py, 2026-11-26). Every page string equal to `from` in an evidence entry of that URL + hash changes,
    *  in every locale (school topics, view student-action rows and tool cards). */
   reextractedEvidence?: ReextractedEvidence[];
+  /** Page tool cards by directory name: the card's own wording and its Chinese copy. A changed tool whose card has a
+   *  Chinese copy must bring the new copy, or /zh would keep showing the superseded text. */
+  toolCards?: Record<string, ToolCardDecision>;
+}
+type ToolCardText = { description: string; howToObtain: string; costToUser: string };
+export interface ToolCardDecision {
+  set?: Partial<ToolCardText> & { availability?: string; endorsementType?: string };
+  /** Evidence of the finished card; without it the card keeps what the tool record gave it. */
+  evidence?: EvidenceDecision[];
+  keepParentEvidence?: true;
+  zh?: ToolCardText;
 }
 interface SourceAttributionIdentity { id: string; sourceUrl: string; snapshotHash: string }
 interface SourceRelocation { sourceId: string; sourceUrl: string; capture: string }
@@ -250,6 +261,19 @@ export function checkDecisions(value: Json): string[] {
       need(typeof disposition?.scope === "string" && disposition.scope.trim() &&
         typeof disposition?.reason === "string" && disposition.reason.trim(), `${where}: scope and reason are required`);
       }
+    for (const [name, card] of Object.entries(school?.presentation?.toolCards ?? {}) as [string, Json][]) {
+      const where = `${slug}/toolCards/${name}`;
+      need(card?.set || card?.evidence || card?.zh || card?.keepParentEvidence, `${where}: nothing to change`);
+      for (const [field, text] of Object.entries(card?.set ?? {})) {
+        need(["description", "howToObtain", "costToUser", "availability", "endorsementType"].includes(field) &&
+          typeof text === "string" && text.trim(), `${where}: invalid card field ${field}`);
+      }
+      need(card?.keepParentEvidence === undefined || card.keepParentEvidence === true, `${where}: keepParentEvidence is true or absent`);
+      if (card?.zh) for (const field of ["description", "howToObtain", "costToUser"]) {
+        need(/[\u3400-\u9fff]/.test(card.zh[field] ?? ""), `${where}: zh.${field} must be Chinese text`);
+      }
+      for (const evidence of card?.evidence ?? []) problems.push(...evidenceProblems(evidence, captures, where));
+    }
     for (const item of school?.presentation?.reextractedEvidence ?? []) {
       const where = `${slug}/reextractedEvidence ${item?.capture}`;
       need(captures[item?.capture], `${where}: unknown capture`);
@@ -625,7 +649,46 @@ export function updateSchoolTopics(ctx: PageContext, school: Json, language: "en
   if (typeof school.reviewedClaimCount === "number") school.reviewedClaimCount = ctx.summary.claims.length;
 }
 
-export function updateView(ctx: PageContext, view: Json, school: Json, oldFingerprint: string) {
+/** Apply the reviewed wording of page tool cards and rebind their Chinese copies to the finished cards. */
+export function applyToolCards(ctx: PageContext, view: Json, parentTools: Json[], captures: Record<string, Capture> = {}) {
+  const decisions = ctx.ps.toolCards ?? {};
+  const copies: Json = { ...(view.toolDisplayCopy?.zh ?? {}) };
+  for (const [before, after] of Object.entries(ctx.renamed)) {
+    if (before !== after && Object.hasOwn(copies, before)) { copies[after] ??= copies[before]; delete copies[before]; }
+  }
+  for (const name of ctx.retiredTools?.keys() ?? []) delete copies[name];
+  for (const [name, card] of Object.entries(decisions)) {
+    const tool = view.tools.find((item: Json) => item.rawToolName === name) ?? fail(`Tool card ${name} missing on ${ctx.slug}'s page`);
+    if (card.set) Object.assign(tool, card.set);
+    if (card.keepParentEvidence) {
+      const parent = parentTools.find((item: Json) => (ctx.renamed[item.rawToolName] ?? item.rawToolName) === name) ?? fail(`Tool card ${name} has no parent evidence on ${ctx.slug}'s page`);
+      const key = (e: Json) => JSON.stringify([e.sourceUrl, e.snapshotHash, e.evidenceSnippet]);
+      const present = new Set(tool.evidence.map(key));
+      tool.evidence = [...clone(parent.evidence).filter((e: Json) => !present.has(key(e))), ...tool.evidence];
+    }
+    if (card.evidence) {
+      tool.evidence = [...(card.keepParentEvidence ? tool.evidence : []), ...card.evidence.map(item => {
+        const { capture } = captureFor(item, captures);
+        return { sourceUrl: capture.sourceUrl, evidenceSnippet: item.quote, snapshotHash: capture.snapshotHash, reviewState: "agent_reviewed" };
+      })];
+    }
+    if (card.zh) copies[name] = { ...card.zh };
+  }
+  for (const [name, copy] of Object.entries(copies) as [string, Json][]) {
+    const tool = view.tools.find((item: Json) => item.rawToolName === name);
+    if (!tool) { delete copies[name]; continue; }
+    const basisSha256 = createHash("sha256").update(JSON.stringify(tool)).digest("hex");
+    if (copy.basisSha256 !== undefined && copy.basisSha256 !== basisSha256) {
+      if (ctx.touchedTools?.has(name) || Object.hasOwn(decisions, name)) fail(`${ctx.slug}: tool card ${name} changed; presentation.toolCards needs its Chinese copy`);
+      continue; // Already unbound in the parent and not part of this correction.
+    }
+    copies[name] = { basisSha256, description: copy.description, howToObtain: copy.howToObtain, costToUser: copy.costToUser };
+  }
+  if (Object.keys(copies).length) view.toolDisplayCopy = { ...(view.toolDisplayCopy ?? {}), zh: copies };
+}
+
+export function updateView(ctx: PageContext, view: Json, school: Json, oldFingerprint: string, captures: Record<string, Capture> = {}) {
+  const parentTools: Json[] = clone(view.tools ?? []);
   const claims = new Map<string, Json>(ctx.summary.claims.map((c: Json) => [c.id, c]));
   view.school = clone(school);
   view.claims = clone(ctx.summary.claims); view.sources = clone(ctx.summary.officialSources);
@@ -661,6 +724,7 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
     view.tools = view.tools.filter((tool: Json) => !ctx.retiredTools!.has(tool.rawToolName));
   }
   if (ctx.sourceRelocations?.size) relocateToolEvidence(view.tools, ctx.sourceRelocations);
+  if (ctx.ps.toolCards || (ctx.toolsTouched && view.toolDisplayCopy)) applyToolCards(ctx, view, parentTools, captures);
   if (Array.isArray(view.scopedToolNames)) {
     const scopedNames = view.scopedToolNames.map((n: string) => ctx.retiredTools?.get(n) ?? ctx.renamed[n] ?? n);
     view.scopedToolNames = ctx.retiredTools?.size ? [...new Set(scopedNames)] : scopedNames;
@@ -746,7 +810,10 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
         const topic = [...school.topics, ...school.additionalTopics].find(item => item.key === ref.topicKey);
         const group = topic?.claims.find((item: Json) => item.id === ref.groupId) ??
           fail(`Updated presentation evidence group is missing for ${ctx.slug}/${id}`);
-        sa.claims[id] = { ...row, evidence: group.evidence.map((e: Json) => ({
+        // The guide row quotes its evidence group, so a reworded group must not leave the superseded sentence behind.
+        const reworded = ctx.ps.replacePresentationEvidence.find(change => change.topic === ref.topicKey && change.claimId === ref.groupId && change.text);
+        if (reworded && row.summaryZh && !reworded.textZh) fail(`${ctx.slug}: reworded evidence group ${id} needs textZh for the student guide`);
+        sa.claims[id] = { ...row, ...(reworded ? { text: reworded.text, ...(row.summaryZh ? { summaryZh: reworded.textZh } : {}) } : {}), evidence: group.evidence.map((e: Json) => ({
           quote: e.quote, url: e.url, language: e.language, hash: e.hash, location: e.location,
         })) };
       }
@@ -889,7 +956,7 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
       const school = data.schools.find((s: Json) => s.slug === slug);
       updateSchoolTopics(ctx, school, language);
       if (converted) { alignTopicsToView(converted, school, language); data.views[slug] = clone(converted); delete data.localEvidence[slug]; }
-      if (data.views[slug]) updateView(ctx, data.views[slug], school, oldFingerprint);
+      if (data.views[slug]) updateView(ctx, data.views[slug], school, oldFingerprint, decisions.captures);
       if (data.entities?.[slug] && ps.entitySummary) data.entities[slug] = { ...data.entities[slug], summary: ps.entitySummary[language] };
       if (ps.reextractedEvidence?.length) {
         const counts = applyReextractedEvidence(ps.reextractedEvidence, decisions.captures, [school, data.views[slug], data.localEvidence?.[slug]].filter(Boolean));
