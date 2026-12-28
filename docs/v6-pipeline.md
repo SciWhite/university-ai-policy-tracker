@@ -104,6 +104,14 @@ The manual steps between runs: S1c ChatGPT audits (`save-clip.sh`), dispositions
 - Review (S4): ChatGPT (online) reviews each school from the `v6:chatgpt-brief` file against
   `prompts/REVIEW-SPEC.md`, at most two rounds. Findings still open after round two stay held with a
   reason and a next action. Agent review only; never a human review step (AGENTS.md).
+- **One full review, then changes only (owner, 2026-12-28).** Every school gets one full-page independent
+  review. After that, a correction round is checked by a different model only on (a) each open
+  `blocker`/`fix` finding and (b) every sentence, evidence binding or status the correction changed, EN
+  and ZH, against the cited capture lines. Untouched text is not reviewed again. A change that is
+  rejected is corrected and checked again; a finding that cannot be settled from the captures is
+  removed from the page or held. The quote, hash, locale and assembly gates still run on the whole
+  school. The receipt names the full review and the change check. Accepted cost: a problem the first
+  review missed in unchanged text is not looked for again before release.
 
 ### 2.3 S8 in detail (since 2026-11-22)
 
