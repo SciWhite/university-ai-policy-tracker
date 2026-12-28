@@ -114,6 +114,8 @@ interface SourceRelocation { sourceId: string; sourceUrl: string; capture: strin
 interface SupersededSource extends SourceAttributionIdentity { replacementCaptures: string[] }
 export interface SchoolDecision {
   claims: ClaimDecision[];
+  /** First claims of a record that has none: its own text and confidence, which described the empty record. */
+  emptyRecord?: { summary: string; entitySummary: string; confidence: number };
   tools?: ToolDecision[];
   addTools?: ToolAddition[];
   /** The existing strong snapshot to mark for renewed review when this correction changes its basis. */
@@ -485,6 +487,13 @@ export function applyClaims(decisions: CorrectionDecisions, slug: string, summar
     .replace(new RegExp(`\\b${sourcesBefore} (official source attributions)\\b`), `${summary.officialSources.length} $1`);
   if (summary.entity.summary) summary.entity.summary = recount(summary.entity.summary);
   summary.summary = recount(summary.summary);
+  if (school.emptyRecord) {
+    if (claimsBefore || !added.length) fail(`emptyRecord is only for the first claims of a record without claims: ${slug}`);
+    summary.summary = school.emptyRecord.summary;
+    summary.entity.summary = school.emptyRecord.entitySummary;
+    summary.confidence = school.emptyRecord.confidence;
+    summary.reviewState = "agent_reviewed";
+  }
   summary.lastChangedAt = publishedAt;
   summary.lastCheckedAt = later(summary.lastCheckedAt, newestRetrieved([...used].map(key => decisions.captures[key])));
   // A record is never checked before the evidence its corrected claims keep (wording-only corrections add no capture).

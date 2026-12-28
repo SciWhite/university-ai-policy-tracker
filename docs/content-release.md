@@ -735,6 +735,9 @@ Independent review, candidate acceptance and synchronization gates still apply.
   tool card. A changed tool replaces its card with the short record text, so give the full card wording in `set`, keep the
   card's quotes with `keepParentEvidence: true`, and give the Chinese copy in `zh`: a changed card that has a Chinese copy
   is refused without a new one. The basis hash of every copy is recomputed.
+- `emptyRecord: {summary, entitySummary, confidence}` (beside `claims`, 2026-12-28) goes with the first claims added to a
+  record that has none: it replaces the text that said so and sets the record to `agent_reviewed`. Refused for any other
+  record. The sync gate needs at least one public claim per affected school.
 - `analysisSummaries` (beside `claims`) rewrites comparison-table summaries by dimension. A dimension that cites a
   corrected claim is refused without one; repeat the text to confirm that it still holds.
 - `presentation.evidenceScopes` replaces the scope note shared by a topic's evidence groups and the student-guide rows

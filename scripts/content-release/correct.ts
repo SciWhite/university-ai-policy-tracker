@@ -34,7 +34,8 @@ import { v6FrozenHistory } from "../../apps/web/lib/v6-history-cache";
 import { getScopedRecordReleaseDiff } from "../../apps/web/lib/release-diffs";
 import type { SupportedLocale } from "../../apps/web/lib/i18n";
 import { acceptV6Release } from "../lib/v6-release-contract";
-import { exportV6Revision } from "../export-v6-shards";
+import { exportV6Revision, exportV6RevisionValue } from "../export-v6-shards";
+import { jsonSha256, readJsonLines, writeJsonLines } from "./large-json";
 import { validateChangePackage } from "../lib/change-package";
 import { retainChangeRevisions } from "../lib/retain-change-revisions";
 import { exportMcpCatalog } from "../export-mcp-catalog";
@@ -145,7 +146,7 @@ function writeV6Overlay(dataRoot: string, data: string, records: Json, pages: Js
     const parent = path.join(dataRoot, family);
     writeFileSync(path.join(root, "sharded/index.json"), readFileSync(path.join(parent, "sharded/index.json")));
     const inherited = tree ? path.join(tree.root, "data", family) : undefined;
-    const manifest = exportV6Revision(root, family, revision, raw(value), inherited);
+    const manifest = exportV6RevisionValue(root, family, revision, value, inherited);
     const registry = readJson(path.join(dataRoot, family, "revisions.json"));
     registry[revision] = { path: `revisions/${revision}.json`, sha256: manifest.sourceSha256 };
     writeFileSync(path.join(root, "revisions.json"), JSON.stringify(registry, null, 2) + "\n");
@@ -219,10 +220,12 @@ export async function prepareCorrection(options: { decisionsFile: string; out: s
     finally { rmSync(scratch, { recursive: true, force: true }); }
   }
   const ready = lint.blocking.length === 0 && gates.length === 0;
-  const files = { records: save(out, "candidate/records.json", candidate.records), pages: save(out, "candidate/pages.json", candidate.pages), history: save(out, "candidate/history.json", candidate.history) };
-  const candidateSha256 = { records: sha(readFileSync(files.records)), pages: sha(readFileSync(files.pages)), history: sha(readFileSync(files.history)) };
+  const files = { records: save(out, "candidate/records.json", candidate.records), history: save(out, "candidate/history.json", candidate.history) };
+  const pagesFile = path.join(out, "candidate/pages.ndjson");
+  writeJsonLines(pagesFile, candidate.pages);
+  const candidateSha256 = { records: sha(readFileSync(files.records)), pages: readJsonLines(pagesFile).sha256, history: sha(readFileSync(files.history)) };
   const report = { ...candidate.report, ready, preparedAt: now.toISOString(), decisionsSha256: sha(decisionsRaw), author: decisions.author,
-    source: { ...options.source, parentRevision: sel.revision, recordsSha256: jsha(sel.records), pagesSha256: jsha(sel.pages), historySha256: jsha(sel.history) },
+    source: { ...options.source, parentRevision: sel.revision, recordsSha256: jsha(sel.records), pagesSha256: jsonSha256(sel.pages), historySha256: jsha(sel.history) },
     candidateSha256, coverage, lint: { blocking: lint.blocking, acknowledged: lint.acknowledged, notes: lint.notes }, gates };
   save(out, "prepare-report.json", report, true);
   writeFileSync(path.join(out, "decisions.input.json"), decisionsRaw, { flag: "wx" });
@@ -334,9 +337,11 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
   if (source.contentRoot && source.contentId && sha(readManifest(source.contentRoot, source.contentId).bytes) !== source.manifestSha256) fail("Source release manifest changed since prepare");
   const dataRoot = path.join(source.root, "data");
   const sel = loadSelected(dataRoot);
-  if (sel.revision !== source.parentRevision || jsha(sel.records) !== source.recordsSha256 || jsha(sel.pages) !== source.pagesSha256 || jsha(sel.history) !== source.historySha256) fail("Selected parent changed since prepare");
+  if (sel.revision !== source.parentRevision || jsha(sel.records) !== source.recordsSha256 || jsonSha256(sel.pages) !== source.pagesSha256 || jsha(sel.history) !== source.historySha256) fail("Selected parent changed since prepare");
   const read = (name: string) => { const bytes = readFileSync(path.join(cand, `candidate/${name}.json`)); if (sha(bytes) !== report.candidateSha256[name]) fail(`Candidate ${name} changed since prepare`); return JSON.parse(bytes.toString("utf8")); };
-  const records = read("records"), pages = read("pages"), history = read("history");
+  const { value: pages, sha256: pagesSha256 } = readJsonLines(path.join(cand, "candidate/pages.ndjson"));
+  if (pagesSha256 !== report.candidateSha256.pages) fail("Candidate pages changed since prepare");
+  const records = read("records"), history = read("history");
   const slugs = Object.keys(decisions.schools), revision: string = records.revision;
   const out = newDir(path.resolve(options.out));
 
@@ -444,7 +449,7 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
       ...(policyFile ? [`--locale-index-policy ${policyFile}`] : []), "[--translations-pointer <record-delta package>/current.json]"].join(" \\\n  ");
     writeFileSync(path.join(out, "content-build.sh.txt"), build + "\n", { flag: "wx" });
     const result = { schemaVersion: "uapt-content-correction-finalize-v1", revision, reviewer: review.reviewer, reviewedAt: review.reviewedAt, publishedAt: records.publishedAt, coverage,
-      recordsSha256: sha(raw(records)), pagesSha256: sha(raw(pages)), historySha256: sha(raw(history)), projection: mSha,
+      recordsSha256: sha(raw(records)), pagesSha256: jsonSha256(pages), historySha256: sha(raw(history)), projection: mSha,
       mcp: { releaseId: mcp.releaseId, catalogDigest: mcp.catalogDigest, universities: mcp.universities }, localeIndexPolicy: policyFile ? { file: policyFile, sha256: sha(readFileSync(policyFile)) } : null,
       notes: policyNotes, events: slugs.map(s => histories[s].events.find(e => e.revision === revision)), source, currentPointerSelected: false, publicationPerformed: false };
     save(out, "finalize-report.json", result, true);
