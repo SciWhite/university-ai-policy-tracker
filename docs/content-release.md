@@ -735,6 +735,8 @@ Independent review, candidate acceptance and synchronization gates still apply.
   tool card. A changed tool replaces its card with the short record text, so give the full card wording in `set`, keep the
   card's quotes with `keepParentEvidence: true`, and give the Chinese copy in `zh`: a changed card that has a Chinese copy
   is refused without a new one. The basis hash of every copy is recomputed.
+- `analysisSummaries` (beside `claims`) rewrites comparison-table summaries by dimension. A dimension that cites a
+  corrected claim is refused without one; repeat the text to confirm that it still holds.
 - `presentation.evidenceScopes` replaces the scope note shared by a topic's evidence groups and the student-guide rows
   that quote them. Replacing every quote of a group also moves its check date to the newest capture.
 - `presentation.replacePresentationEvidence[].text` also rewrites the student-guide row that quotes the group; when that

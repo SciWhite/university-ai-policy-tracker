@@ -15,7 +15,7 @@ test("English and Chinese legal pages have the same sections, anchors and contro
 });
 
 test("footer and school page links have their targets", () => {
-  assert.ok(getLegalPage("terms", "en").sections.some(section => section.id === "copyright"));
+  assert.ok(getLegalPage("terms", "en").sections.some(section => section.id === "removal"));
   assert.ok(getLegalPage("privacy", "en").sections.some(section => section.id === "regions"));
   assert.deepEqual(getLegalPage("privacy", "en").sections.flatMap(section => section.controls ?? []), ["analytics", "clarity"]);
 });

@@ -84,7 +84,7 @@ export async function resolveAnalyticsEnabled(): Promise<boolean> {
   const known = analyticsEnabled();
   if (known !== null) return known;
   // POST: neither Cloudflare nor nginx caches it, so one visitor's country is never served to another.
-  regionRequest ??= fetch(ANALYTICS_REGION_PATH, { method: "POST", cache: "no-store" })
+  regionRequest ??= fetch(ANALYTICS_REGION_PATH, { method: "POST", cache: "no-store", signal: AbortSignal.timeout(5000) })
     .then(async response => (response.ok && (await response.json()).default === "on" ? "on" : "off") as "on" | "off")
     .catch(() => "off" as const)
     .then(value => {

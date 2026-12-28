@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { applyClaims, checkDecisions, updateSchoolTopics, updateView, type CorrectionDecisions, type PageContext, type ToolCardDecision } from "../scripts/content-release/correction-apply";
+import { applyClaims, checkDecisions, rebindAnalysis, updateSchoolTopics, updateView, type CorrectionDecisions, type PageContext, type ToolCardDecision } from "../scripts/content-release/correction-apply";
 
 /** Wording-only corrections (V6 quality recheck, 2026-11-26): keep quotes, move the change date, keep curated tool cards. */
 const old = { id: "c1", entitySlug: "x", entityType: "university", claimType: "ai_tool_treatment", claimText: "Tool A is listed. Derived availability: allowed. Derived endorsement type: officially endorsed.",
@@ -61,6 +61,15 @@ test("a changed tool card carries its own wording, its parent evidence and a reb
   const bad = decisions({ action: "correct", id: "c1", claimType: "ai_tool_treatment", claimText: "t", confidence: 0.9, evidence: [], keepAllEvidence: true });
   bad.schools.x.presentation = { toolCards: { "Tool A": { zh: { description: "English", howToObtain: "登录。", costToUser: "免费。" } } } };
   assert.ok(checkDecisions(bad).some(p => /toolCards\/Tool A: zh\.description must be Chinese/.test(p)));
+});
+
+test("a comparison summary that cites a corrected claim needs a decision", () => {
+  const records = () => ({ analysisOverrides: { x: { recordSha256: "old", dimensions: { exams: { claimIds: ["c1"], status: "allowed", summary: "Old." }, coursework: { claimIds: ["c2"], status: "allowed", summary: "Same." } } } } });
+  assert.throws(() => rebindAnalysis(records(), "x", "new", ["c1"]), /analysisSummaries for exams/);
+  const next = records();
+  rebindAnalysis(next, "x", "new", ["c1"], { exams: "New." });
+  assert.deepEqual([next.analysisOverrides.x.recordSha256, next.analysisOverrides.x.dimensions.exams.summary, next.analysisOverrides.x.dimensions.coursework.summary], ["new", "New.", "Same."]);
+  assert.throws(() => rebindAnalysis(records(), "x", "new", [], { missing: "New." }), /names no current comparison summary/);
 });
 
 test("a reworded evidence group rewrites the student-guide row that quotes it", () => {

@@ -120,6 +120,9 @@ export interface SchoolDecision {
   invalidateSnapshotBasis?: string;
   /** Remove a duplicate active tool row when its retained row is corrected in the same revision. */
   retireToolDuplicates?: { duplicate: string; retain: string }[];
+  /** Comparison-table summary (English) by dimension. Required for every dimension that cites a corrected claim;
+   *  repeat the text to confirm that it still holds. */
+  analysisSummaries?: Record<string, string>;
   presentation?: PresentationDecision;
   /** Misfiled tracker links that do not source a claim. Their prior revision remains in history. */
   removeTrackerSourceAttributions?: SourceAttributionIdentity[];
@@ -896,6 +899,19 @@ export function addReceipts(pages: Json, records: Json, slugs: string[], reviewe
 export interface Selected { revision: string; records: Json; pages: Json; history: Json }
 export interface CandidateResult { records: Json; pages: Json; history: Json; report: Json; touched: Record<string, string[]>; presentation: Record<string, PresentationDecision> }
 
+/** Rebinding the summaries to the new record also vouches for them, so one that cites a corrected claim needs a decision. */
+export function rebindAnalysis(records: Json, slug: string, recordSha256: string, corrected: string[], summaries: Record<string, string> = {}) {
+  const override = records.analysisOverrides?.[slug];
+  const dimensions: Json = clone(override?.dimensions ?? {});
+  for (const [key, summary] of Object.entries(summaries)) {
+    if (!dimensions[key] || !summary.trim()) fail(`${slug}: analysisSummaries.${key} names no current comparison summary or is empty`);
+    dimensions[key].summary = summary;
+  }
+  const open = Object.keys(dimensions).filter(key => summaries[key] === undefined && dimensions[key].claimIds.some((id: string) => corrected.includes(id)));
+  if (open.length) fail(`${slug}: comparison summaries cite a corrected claim; decide analysisSummaries for ${open.join(", ")}`);
+  if (override) records.analysisOverrides[slug] = { ...override, dimensions, recordSha256 };
+}
+
 /**
  * Apply the decisions to the selected V6 revision. Only the named schools
  * change; Claim IDs never disappear and held claims stay held.
@@ -953,7 +969,7 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
     const previousRevisionId = resolvePreviousRevision(slug, [pin.universityRevisionId, selected.revision], oldFingerprint, options.summaryAt);
     records.recordRevisions[slug] = { ...pin, universityRevisionId: revision, previousRevisionId, recordSha256: fingerprint, publishedAt: at, ...(pin.schoolFingerprint ? { schoolFingerprint: fingerprint } : {}) };
     records.changesBySlug[slug] = { addedClaimIds: added, updatedClaimIds: corrected, heldClaimIds: [] };
-    if (records.analysisOverrides?.[slug]) records.analysisOverrides[slug] = { ...records.analysisOverrides[slug], recordSha256: fingerprint };
+    rebindAnalysis(records, slug, fingerprint, corrected, decisions.schools[slug].analysisSummaries);
     // claim.topics is shorthand for presentation.addTopicClaims.
     const ps: PresentationDecision = clone(decisions.schools[slug].presentation ?? {});
     for (const claim of decisions.schools[slug].claims) for (const key of claim.topics ?? []) (ps.addTopicClaims ??= {})[key] = [...new Set([...(ps.addTopicClaims[key] ?? []), claim.id])];

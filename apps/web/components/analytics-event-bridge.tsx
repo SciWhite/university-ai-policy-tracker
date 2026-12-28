@@ -70,12 +70,21 @@ export function AnalyticsEventBridge() {
       else pause();
     };
 
+    // Reading time before analytics were allowed does not count.
+    const restart = () => {
+      pause();
+      remainingMs = 10_000;
+      start();
+    };
+
     document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("uapt-analytics-preference", restart);
     start();
 
     return () => {
       pause();
       document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("uapt-analytics-preference", restart);
     };
   }, [locale, pageEntitySlug, pageType, pathname]);
 
