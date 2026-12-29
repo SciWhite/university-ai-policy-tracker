@@ -22,6 +22,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { READING_LOCALES } from "../../apps/web/lib/language-catalog";
 import { CONTENT_LOCALES } from "../../apps/web/lib/content-locales";
+import { checkV6TitleMarks } from "../check-v6-title-marks";
 import { CONTENT_ID_PATTERN } from "./lib";
 
 export const BUNDLE_SCHEMA = "uapt-content-release-bundle-v1";
@@ -100,6 +101,10 @@ export function buildBundle(o: BundleOptions) {
   if (sha(readFileSync(basis)) !== manifestSha256) throw Error("sync-dir/basis.json is not this release's manifest");
   const ledger = JSON.parse(readFileSync(event, "utf8"));
   if (ledger.basisSha256 !== manifestSha256 || ledger.syncContractVersion !== "2.1.0" || ledger.phase !== "candidate") throw Error("sync-dir/event.json is not the 2.1.0 candidate event of this manifest");
+
+  // The store's current.json may still point at the parent until cutover.
+  const candidate = path.join(path.dirname(releaseFile), "tree/data/public-v6-pages/current.json");
+  checkV6TitleMarks(JSON.parse(readFileSync(candidate, "utf8")).slugs);
 
   mkdirSync(o.out, { recursive: true, mode: 0o750 });
   const delta = deltaObjects(manifest, parent);

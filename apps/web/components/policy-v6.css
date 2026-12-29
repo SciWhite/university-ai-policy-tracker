@@ -1765,7 +1765,7 @@
 /* One identity block: mark spans location/date and the university name. */
 .policy-v6-lab .entity-header__main--with-mark {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   column-gap: 18px;
   align-items: center;
   max-width: none;
@@ -1779,6 +1779,10 @@
   width: 80px;
   height: 80px;
   border-radius: 14px;
+}
+/* Keep the complete wordmark legible. Allow 96px of ink plus padding and border. */
+.policy-v6-lab .entity-header__leading .university-mark--local.university-mark--wide {
+  width: 104px;
 }
 .policy-v6-lab .entity-header__main--with-mark > .entity-header__eyebrow,
 .policy-v6-lab .entity-header__main--with-mark > h1 {
@@ -1846,13 +1850,15 @@
 }
 @media (max-width: 600px) {
   .policy-v6-lab .entity-header__main--with-mark {
-    grid-template-columns: 56px minmax(0, 1fr);
     column-gap: 12px;
   }
   .policy-v6-lab .entity-header__leading .university-mark {
     width: 56px;
     height: 56px;
     border-radius: 10px;
+  }
+  .policy-v6-lab .entity-header__leading .university-mark--local.university-mark--wide {
+    width: 88px;
   }
   .policy-v6-headerLocation { font-size: 13px; gap: 3px 12px; }
   .policy-v6-headerDate { font-size: 12px; }

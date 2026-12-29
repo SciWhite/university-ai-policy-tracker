@@ -1,0 +1,1702 @@
+{
+  "sourceManifestSha256": "2cc10eb34508ff8d009d2dd1147392a6a3aae6e405eec941616ec18e1361286c",
+  "assetPrefix": "/assets/university-marks/20261228-title",
+  "legacyBacking": {
+    "vanderbilt-university": "dark",
+    "queen-mary-university-of-london": "dark",
+    "university-of-california-davis": "dark",
+    "universidad-de-chile": "dark",
+    "universitas-indonesia": "dark",
+    "university-of-miami": "dark",
+    "sunway-university": "dark"
+  },
+  "entries": {
+    "abu-dhabi-university": {
+      "file": "385a659a899a9a260ecd5cdcae7c24f1ac4b9a5adf06a590396fbf8a4ff6044c.webp",
+      "width": 192,
+      "height": 136,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1197",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "american-university-of-beirut": {
+      "file": "23699d9992d5c53828efe1a4d45901e44c172f57837552be400e33c22d43efd2.webp",
+      "width": 192,
+      "height": 64,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:780",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "beihang-university-former-buaa": {
+      "file": "9dc893e5123b9ef54a93e593539f1fc0e97384bb56b8846fc1ba2016bff4c07c.webp",
+      "width": 192,
+      "height": 41,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:870",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "beijing-institute-of-technology": {
+      "file": "b17630c75955e7d132a142bddafbb8865d1a3ab2e0e41141f0c80c018615fe20.webp",
+      "width": 192,
+      "height": 187,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:868",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "bilkent-university": {
+      "file": "e9b3b48bdbd4dcc7ca911930b6a07b9dd017a91daf5fdb5c508a4dce59dce2bb.webp",
+      "width": 192,
+      "height": 41,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:58",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "cairo-university": {
+      "file": "b9d51c07f5d6d0bdb27dedded56f02d43be685880f0b49d912ccbfbca9ec9608.webp",
+      "width": 148,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 74,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:80",
+      "limitations": [
+        "third_party_provenance_requires_official_version_and_identity_review",
+        "actual32_visual_review_pending"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "case-western-reserve-university": {
+      "file": "3cd69b6e0ab322d05b9895f63c6d0b6399756225be17e590af0beaf2b20961bb.webp",
+      "width": 192,
+      "height": 19,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:102",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "charles-university": {
+      "file": "f6918075dc347c4e617c0a511ce3753b36995fea031baa08a4f8cee387ff3289.webp",
+      "width": 192,
+      "height": 61,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:117",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "city-st-georges-university-of-london": {
+      "file": "e9b92296c4c5bc31b14bb7234597595fbf11cd150e531fd641d99cf264da6e0f.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:20748589",
+      "limitations": [
+        "Merged_institution_full_name_shown_in_current_official_repository_header; main_merger_site_robots_unresolved; independent_official_search_evidence_preserved_in_review"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "daegu-gyeongbuk-institute-of-science-and-technology-dgist": {
+      "file": "98163cef195412712838a78b1dc0f4fdcc3caa90b5103dac96d93d086415c526.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:24904",
+      "limitations": [
+        "official_emblem",
+        "complete_colour_variant"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "dartmouth-college": {
+      "file": "f2e87a4c3787d2bf77cc5629a31255b73fd92538f45cfd114504ee1fe3c8ec90.webp",
+      "width": 152,
+      "height": 152,
+      "minimumWidth": 48,
+      "maximumWidth": 76,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:152",
+      "limitations": [
+        "native_resolution_below_hero_2x"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "deakin-university": {
+      "file": "dc5af9b40d68355f031309a4b981743fe73c44adf2a15788ad0597032db0410d.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:2",
+      "limitations": [
+        "third_party_provenance_requires_official_version_and_identity_review",
+        "actual32_visual_review_pending"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "dublin-city-university": {
+      "file": "2d5e92c39b8e399b6357f33ca660bec18d49b193cf781cf0603da47f56baeac9.webp",
+      "width": 192,
+      "height": 49,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:164",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "ecole-normale-superieure-de-lyon": {
+      "file": "5a546c60838e99da21f61ea976c1b47447d3dc33043aedb7447483cd4247c833.webp",
+      "width": 192,
+      "height": 59,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:175",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "griffith-university": {
+      "file": "fd65f405b29ff9d84db6856096ff9b479460ff16de830bc1c744f41bcc79a380.webp",
+      "width": 192,
+      "height": 41,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:242",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "harbin-institute-of-technology": {
+      "file": "6f4404194c784d3dd86765cc2466d2adc823076f91fbd1397c9f1d59f274da1f.webp",
+      "width": 192,
+      "height": 45,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:877",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "hong-kong-baptist-university": {
+      "file": "219d28ca6f428696f45ff0288476710e44df464ff771fe4b2875efbfd2e59d5e.webp",
+      "width": 192,
+      "height": 35,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:893",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "huazhong-university-of-science-and-technology": {
+      "file": "ee8870c1e379f21dff19c81e497d4f97e1705be4f1c69285c129ffd59af0c9f8.webp",
+      "width": 192,
+      "height": 45,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:2001",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "indian-institute-of-technology-guwahati-iitg": {
+      "file": "80118ec4cbe5986839dd37a76cc1684a622112ed91b3b0b416346b84615ff8f8.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:283",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "indian-institute-of-technology-kanpur": {
+      "file": "1c2cd99594076f39f178eb34d9322f5aef9e3b8fb10fae9f8bc21a8674c796d2.webp",
+      "width": 192,
+      "height": 30,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:284",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "indian-institute-of-technology-kharagpur": {
+      "file": "61b4f61eb9d7512c0bc89b014b6cc59a85273a3a8e74a8acd0c50f1027d3eb34.webp",
+      "width": 192,
+      "height": 45,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:285",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "indian-institute-of-technology-roorkee-iitr": {
+      "file": "8da5d5d631578b536d5a35dcea77405b132074ca2ff2ce05b034db116072c2d0.webp",
+      "width": 192,
+      "height": 27,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:287",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "indiana-university-bloomington": {
+      "file": "f2a6dd977a03d344372e0f8a22a434da5161a179c98144d48a3156d4537b575b.webp",
+      "width": 144,
+      "height": 176,
+      "minimumWidth": 48,
+      "maximumWidth": 72,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:289",
+      "limitations": [
+        "trident_tab",
+        "permission_required_noncommercial",
+        "adjacent_full_school_name_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "jagiellonian-university": {
+      "file": "ed029b6eda2e961686411b2e243c7455d9022c863a30a137c78c2459c556edc5.webp",
+      "width": 180,
+      "height": 180,
+      "minimumWidth": 48,
+      "maximumWidth": 90,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:300",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "keele-university": {
+      "file": "b986e3f60c4a44a2c482cf16565d5227bec657db823cbd6448d5c8f69f085fe5.webp",
+      "width": 192,
+      "height": 51,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1632",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "kyung-hee-university": {
+      "file": "b4212f9b8210f7abd5af5e3322185fbc0047d87bcffc0b0a9b8c9e17c38cf2e5.webp",
+      "width": 192,
+      "height": 127,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:329",
+      "limitations": [
+        "third_party_provenance_requires_official_version_and_identity_review",
+        "actual32_visual_review_pending"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "la-trobe-university": {
+      "file": "d4ddd3549ec48c6297382359469373c7e7a2d9159870228c0134928fa8a5bc25.webp",
+      "width": 192,
+      "height": 48,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:333",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "linkoping-university": {
+      "file": "884dd286b8ef397cfecf4d904141869421e805e669c8568503931aa803c34f6e.webp",
+      "width": 192,
+      "height": 48,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:348",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "maastricht-university": {
+      "file": "fb30d63af41f8f44614016c3bc9567797a9f630a6b83e43ca5278a245a001fd0.webp",
+      "width": 192,
+      "height": 128,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:377",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "middle-east-technical-university": {
+      "file": "c2c3e24459d4d5145aaf63f5a39c72caf676fe579ad1df627b9a93129ac98b4b.webp",
+      "width": 192,
+      "height": 30,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:2110",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "nankai-university": {
+      "file": "197964ca858e414d574c3d45568c83436c22e29e3fbd04025490271e242aa8c1.webp",
+      "width": 192,
+      "height": 42,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:882",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "national-and-kapodistrian-university-of-athens": {
+      "file": "a1bad9e814771b4f8342a18b9b85c945bed653a4a7e90a47eb6f88aa5f33bb99.webp",
+      "width": 64,
+      "height": 65,
+      "minimumWidth": 48,
+      "maximumWidth": 48,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:33",
+      "limitations": [
+        "native_resolution_below_hero_2x"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "national-taipei-university-of-technology": {
+      "file": "5688f8cacf115fac2a476c10db3e5e39d0ee6864a0ede5efe9b27ff769bf12ca.webp",
+      "width": 192,
+      "height": 31,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1993",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "national-taiwan-university-of-science-and-technology-taiwan-tech": {
+      "file": "16248f17aa26cf971e40e530695f0025a98abc3df8040ac46db32a61c3dee329.webp",
+      "width": 192,
+      "height": 37,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:590",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "national-university-of-sciences-and-technology-nust-islamabad": {
+      "file": "4526706efda50e1bbf012a5e3dbf1cf39a6961094b3447b74b4c367bd8724f2b.webp",
+      "width": 178,
+      "height": 134,
+      "minimumWidth": 112,
+      "maximumWidth": 112,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:698",
+      "limitations": [
+        "nust_blue_signature",
+        "rising_sun_clear_space",
+        "prior_written_approval_required",
+        "native_1x"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "northeastern-university": {
+      "file": "010aa49a02f20c455e67cf3537e4b94d05599bbdd11921e62f9e6bd1c4f4122e.webp",
+      "width": 152,
+      "height": 152,
+      "minimumWidth": 48,
+      "maximumWidth": 76,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:454",
+      "limitations": [
+        "native_resolution_below_hero_2x"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "norwegian-university-of-science-and-technology": {
+      "file": "aacff8f9bee0ffeec579d8804b1a30c5acc9b8fc36d453d6653f27c53efaf764.webp",
+      "width": 192,
+      "height": 37,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:457",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "quaid-i-azam-university": {
+      "file": "3bbd85294cb8aacbb8a58a6c729ffec4461813dd9de78aa316d820a7ca64b151.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:702",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "radboud-university": {
+      "file": "be97a1aeee4ec3d5e2da5a1eb96234952b3d0fe25a510fe2160fd05f934d1924.webp",
+      "width": 192,
+      "height": 41,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:452",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "rudn-university": {
+      "file": "d6cad0c985690157089309beebc8951a04e732ac604f5394df6c5429b4292c55.webp",
+      "width": 192,
+      "height": 73,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1503",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "saint-petersburg-state-university": {
+      "file": "a641d5d0bd836ff83840757c2f24905aa5f256f39576f8839b22c52511e5be57.webp",
+      "width": 192,
+      "height": 56,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:572",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "shandong-university": {
+      "file": "90d84adec06378444d8835ed045ebae73007f07856bf323c769082c193378088.webp",
+      "width": 192,
+      "height": 60,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:555",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "sichuan-university": {
+      "file": "81cfee9405de7e11490089ac371ff99432f74a0f953fd16123e3951e51f98efa.webp",
+      "width": 192,
+      "height": 49,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:885",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "south-china-university-of-technology": {
+      "file": "4223a49a6b90db4281211ec93b76b99f18212cb778fcc3b045a69c8e540d07df.webp",
+      "width": 192,
+      "height": 80,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:887",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "southeast-university": {
+      "file": "b4c9d9c34f1c6c4154469eaec9d2382ece1d81260e48864fb863780edb3e6564.webp",
+      "width": 192,
+      "height": 62,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:568",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "stellenbosch-university": {
+      "file": "0d1c2f42940f19ed8a82eabcc20aa11f08a7060adcbdc6d89efc7775491547a8.webp",
+      "width": 192,
+      "height": 71,
+      "minimumWidth": 95,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:574",
+      "limitations": [
+        "third_party_restricted",
+        "horizontal_logo_min_95px",
+        "clear_space_two_S"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        136,
+        76
+      ]
+    },
+    "sultan-qaboos-university": {
+      "file": "40142b22b1723dbab17c825ab0e87d26d1c24f509fb512aae5ef624a17b1408d.webp",
+      "width": 192,
+      "height": 61,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:2530",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "sun-yat-sen-university": {
+      "file": "b7277a7c4f083cdd1d2912a77eeaf2db50c1748a3781048757436b9863dc7415.webp",
+      "width": 192,
+      "height": 55,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:888",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "taylor-s-university": {
+      "file": "29bab4d041e681e9008a8d4f0f940ed0080e4471f3501f775c5213879d1f2fd8.webp",
+      "width": 192,
+      "height": 78,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:14721",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "the-american-university-in-cairo": {
+      "file": "8b099a9f2eef374f6e19f7c4bffe0e95c0668c741503ddbefafcdca2ec7c1a06.webp",
+      "width": 192,
+      "height": 35,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:36",
+      "limitations": [
+        "light_backing_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "the-university-of-newcastle-australia": {
+      "file": "f630d2253b3fb23c9b550f235313b184a2233382afefe3ef7558f47f4d04d63a.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:449",
+      "limitations": [
+        "third_party_provenance_requires_official_version_and_identity_review",
+        "actual32_visual_review_pending"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "tianjin-university": {
+      "file": "804e190e0d745a624a09dd63673b8f50c0798e5401a2f476d3ec468943bc9dda.webp",
+      "width": 192,
+      "height": 60,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:609",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "tilburg-university": {
+      "file": "15a04e337c6af257265e7fb015002aa3b94ad3c920b43094614831af41665901.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:610",
+      "limitations": [
+        "third_party_provenance_requires_official_version_and_identity_review",
+        "actual32_visual_review_pending"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "ulsan-national-institute-of-science-and-technology-unist": {
+      "file": "13564104d532e6176974c9cc1970f9e1cd574cbb2c45a4487a9b27760b63c61a.webp",
+      "width": 169,
+      "height": 29,
+      "minimumWidth": 48,
+      "maximumWidth": 84,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:38192",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "umea-university": {
+      "file": "54512ea1abd05358766ac788c3251befeb66ef6ecdb676164b1018296dd47bfc.webp",
+      "width": 192,
+      "height": 61,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:639",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universidad-carlos-iii-de-madrid-uc3m": {
+      "file": "b8d0d69f25037ccc1a36f672d222a7c3dc6f8ca3c5642425cff6b5e084edebc0.webp",
+      "width": 192,
+      "height": 19,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1509",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universidad-de-los-andes": {
+      "file": "c45a0f43e78694899f62f9d1f973db45d5f9e382bdf434c085d7ae36c7b1e945.webp",
+      "width": 192,
+      "height": 64,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:367",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universidad-nacional-de-colombia": {
+      "file": "d761e732a9cca9abbe5ac282a1117b6cbca946353110b58e9f91dc8e56c1807e.webp",
+      "width": 165,
+      "height": 70,
+      "minimumWidth": 48,
+      "maximumWidth": 82,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:134",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "universidad-politecnica-de-madrid-upm": {
+      "file": "32112b3d3dce49bb441090ddce00d7dbc4788e926207f7e46dd60a6007efe971.webp",
+      "width": 100,
+      "height": 77,
+      "minimumWidth": 48,
+      "maximumWidth": 50,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1507",
+      "limitations": [
+        "native_resolution_below_hero_2x"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universita-di-padova": {
+      "file": "32e65a9f3ce49e5c0aff568b14756899c9a532d63b4c339ff20419f8ca998a7a.webp",
+      "width": 192,
+      "height": 62,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:480",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universitas-airlangga": {
+      "file": "3c084d5aa2649ccfd9cf48c504b24875d6fc1b419ee9d63faeaa2e8b8fcf7501.webp",
+      "width": 192,
+      "height": 77,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:12",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "universitat-innsbruck": {
+      "file": "d1abf04bf4ba8b730196ed9bef35d9c07fbe7b2b4e2cac2eb5f87fed30909ee3.webp",
+      "width": 192,
+      "height": 50,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:291",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "universitat-pompeu-fabra": {
+      "file": "173ee780da5abc24355a432cdd7691c03e272714c2eab3c0d509d268498335c3.webp",
+      "width": 192,
+      "height": 66,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:504",
+      "limitations": [
+        "dark_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universite-de-liege": {
+      "file": "1d5d8c60056336f2a4a286fed18f2031ba8ee7d47ab00b452037faae86047dd5.webp",
+      "width": 192,
+      "height": 83,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:342",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "universite-grenoble-alpes": {
+      "file": "e941f0b70ec9a37369b6d0150dfa00494c383fb2cf16122adecd7f6ac6e3bf34.webp",
+      "width": 192,
+      "height": 118,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:29988",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universite-paris-cite": {
+      "file": "b1ee1e24c06109b429b275a4cbd547ed9aa225760ee8d4dbdd1ef34324ea3588.webp",
+      "width": 192,
+      "height": 68,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:44542",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universiti-brunei-darussalam-ubd": {
+      "file": "bc5525a96e8ce5414baa9cd684f4cf12b018e04c2f98790ed009a36e333bcfe1.webp",
+      "width": 192,
+      "height": 57,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:22212",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-at-buffalo-suny": {
+      "file": "5e2a84dfa6762fa149289662dcec47110c578c3e5dfeb37ef76632d644c120fc.webp",
+      "width": 192,
+      "height": 24,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:1888",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "university-of-antwerp": {
+      "file": "85c012dee1129d54e33d9fed41c7492753b395c2335cb71fe1dfad872f3b0c1a.webp",
+      "width": 192,
+      "height": 55,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:21",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-arizona": {
+      "file": "b7389c8d0e8bba9645e5436000b630f1ec0a1274c8ac2fae25cd5f90125a0537.webp",
+      "width": 192,
+      "height": 46,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:26",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "university-of-california-irvine": {
+      "file": "3e042f2a7bd67baecbcb6fbf01615b6191a5985a19dd2d19abd0fa209594f2c7.webp",
+      "width": 216,
+      "height": 37,
+      "minimumWidth": 108,
+      "maximumWidth": 108,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:86",
+      "limitations": [
+        "primary_logo",
+        "white_on_dark",
+        "minimum_height_18_css_px",
+        "clear_zone_one_U"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        148,
+        60
+      ]
+    },
+    "university-of-chinese-academy-of-sciences-ucas": {
+      "file": "fd4b968b7d4bcfecccecc8aeceac20e54408e7ab52ef74d651a0fa10943a6d6e.webp",
+      "width": 192,
+      "height": 41,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:30221",
+      "limitations": [
+        "white_on_dark",
+        "complete_bilingual_lockup"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-cologne": {
+      "file": "ec538ee1dcd94cd5fe61ae24c6e6628d9100ab6cb6674f9f4a7d4b3019916be8.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:322",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-colorado-boulder": {
+      "file": "7e76952bfd65d91abe814d5e0af9054fbd29a7e14e2594ec243069aa91008de3.webp",
+      "width": 192,
+      "height": 18,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:137",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "university-of-delhi": {
+      "file": "1d736a24b48e3adc59f5e5009c80aeb1f6b91e4cb5a4be169d124c365ef6a59c.webp",
+      "width": 192,
+      "height": 58,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:156",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-east-anglia-uea": {
+      "file": "73be508b46369f9eb3a0a53f427c0dc2a2091ab7dbff313c715f919546547b67.webp",
+      "width": 192,
+      "height": 51,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:637",
+      "limitations": [
+        "light_backing_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-florida": {
+      "file": "00cfcfc3a2513605d4d251b28b2d4f19314073b8f06feb4daf371ad6405672a7.webp",
+      "width": 192,
+      "height": 36,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:212",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "university-of-galway": {
+      "file": "f981b3c9a39cf6857857cee0adb6a64715d4854ce91387f9a25080b872ddfdb6.webp",
+      "width": 192,
+      "height": 48,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:220",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-jordan": {
+      "file": "1b290d2b06e4b166c304ae6fbaf6848f11c370a019e6b2fc312bba0d93ca9dc0.webp",
+      "width": 192,
+      "height": 60,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:2231",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-leicester": {
+      "file": "5bf891bd39bbf44ace2b96885e91f61023fbbd5aed8965d3117c661ed14f899c.webp",
+      "width": 154,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 77,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:339",
+      "limitations": [
+        "third_party_provenance_requires_official_version_and_identity_review",
+        "actual32_visual_review_pending"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-limerick": {
+      "file": "1da62d45708a3e8720ae3811fc59110a8d389c00c14b20b4cf910b76e72cd37a.webp",
+      "width": 192,
+      "height": 88,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:347",
+      "limitations": [
+        "dark_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-lisbon": {
+      "file": "231057a60f8eae3bf95911cc5b9dcafeed280d7ece9c46d2484e426ff0d3b4af.webp",
+      "width": 192,
+      "height": 40,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:1475",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "university-of-luxembourg": {
+      "file": "4b8bdbfb8f7f1c501004192f455f63b94a486ea5e163504ebdde0d11c96b043c.webp",
+      "width": 144,
+      "height": 65,
+      "minimumWidth": 52,
+      "maximumWidth": 54,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:726",
+      "limitations": [
+        "prior_authorisation_required",
+        "no_baseline_min_height_23px",
+        "clear_space_three_dots"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        84,
+        56
+      ]
+    },
+    "university-of-macau": {
+      "file": "b8f110bdd13d00f1f498a354b4513ac7b547112cce39b47c0f6e05611c030794.webp",
+      "width": 192,
+      "height": 152,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:14378",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-massachusetts-amherst": {
+      "file": "7971f8b5e7b55af0330b4a13ab61f60fb625ffa9b3d964454d19608fbbaf861a.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:394",
+      "limitations": [
+        "collegiate_m_lockup",
+        "keep_original_spacing_and_colours"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-minnesota": {
+      "file": "ba6a66414b329ef27a5180f97113b65cb91c744bcd7a3cc797f198b85e793ab3.webp",
+      "width": 192,
+      "height": 103,
+      "minimumWidth": 45,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "catalog:university-of-minnesota",
+      "limitations": [
+        "Original colors and complete selected symbol retained",
+        "adjacent_full_school_name_required",
+        "source_and_brand_conditions_retained",
+        "system_scope_solid_Block_M",
+        "minimum45_css_px",
+        "do_not_use_athletics_outline_M",
+        "include_registered_trademark",
+        "no_campus_identity_inheritance"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-munster": {
+      "file": "cc1e64c864ff80149a29c13c353273b303d4102945aa6efd3bc470fb3afee935.webp",
+      "width": 192,
+      "height": 52,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:421",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-naples-federico-ii": {
+      "file": "1a54cb34e8255a6c5e395afa4a89351b35c92fec72b61b359499e3a1758297c8.webp",
+      "width": 192,
+      "height": 56,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:432",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "university-of-ottawa": {
+      "file": "8fff1ba36e852930896d55bb353b3f343b69052982158cb7d562b2250311a116.webp",
+      "width": 192,
+      "height": 49,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:475",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-pisa": {
+      "file": "8488229b22dba39343ed76bb0df442964822cc13a84adc87dd6128308579c314.webp",
+      "width": 192,
+      "height": 70,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:499",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-porto": {
+      "file": "68166a0c86f367a348a8cc3acba4df3c8f63d86127789e290495c3f134c3787a.webp",
+      "width": 192,
+      "height": 24,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:760",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-rome-tor-vergata": {
+      "file": "592fcfef563007994021052755763d11f18c560d7d0d7eea7e5fd0c08676dd0b.webp",
+      "width": 192,
+      "height": 46,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:533",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-southern-denmark-sdu": {
+      "file": "3e5e16674005307ae8163b94f6f953fe0c024dd7acd92d3a61a68a752ee949e3.webp",
+      "width": 152,
+      "height": 152,
+      "minimumWidth": 48,
+      "maximumWidth": 76,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:464",
+      "limitations": [
+        "native_resolution_below_hero_2x"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-tasmania": {
+      "file": "ab824624513174e991a9477686da40d9fe62d478997c722a5667f32b33b70335.webp",
+      "width": 192,
+      "height": 40,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:593",
+      "limitations": [
+        "attribution_required",
+        "unchanged_artwork"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-tehran": {
+      "file": "8d95fd3013b8433ef58aeaa46bc64f14ef893bb3f81c2d4e8f9a9b4e88a7cdf8.webp",
+      "width": 192,
+      "height": 192,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:699",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-tsukuba": {
+      "file": "5efa7b5a37b96e0cca73820dcf84c05ddb14217f91fc29ff1485217c62e356ea.webp",
+      "width": 192,
+      "height": 64,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:627",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-victoria-uvic": {
+      "file": "0b1c7bb2dd7c0cf61c92268733d3a8a019f5e07d767313dd37b495c3a46e5e82.webp",
+      "width": 192,
+      "height": 59,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:651",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-virginia": {
+      "file": "e4fd1ae031c4805d009300725a3bb23516a87532b923dc781b519e383fbc1c57.webp",
+      "width": 192,
+      "height": 21,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:656",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "university-of-warsaw": {
+      "file": "0e6f140edaa879be715044ce449f4fda2f363a825b49cee6caee03e397eb1f28.webp",
+      "width": 192,
+      "height": 74,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:663",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-witwatersrand": {
+      "file": "20b49a3ada73abf1a6c1009f8bca48af5da559d6cb9e5d046d2c09dd4117486f.webp",
+      "width": 192,
+      "height": 68,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:679",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "western-sydney-university": {
+      "file": "420ff3bc62db07533ec27e0e60223bd6daff210a6db6e036b074fed045b55587.webp",
+      "width": 192,
+      "height": 28,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:848",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "xiamen-university": {
+      "file": "03e786394a5ea90356c7086da197867cffd22b55bf9a1db92c89fa35db1fdf1f.webp",
+      "width": 192,
+      "height": 55,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:891",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    },
+    "xian-jiaotong-university": {
+      "file": "be9260c9ec95d0409567bb1b24abb74d341ed6eee0b595195d57beb824a9ae64.webp",
+      "width": 192,
+      "height": 50,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:683",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "sourceBacking": "light"
+    }
+  }
+}

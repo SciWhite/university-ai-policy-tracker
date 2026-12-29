@@ -3,11 +3,12 @@
 import React, { useState, useRef, useEffect, type CSSProperties } from "react";
 import marks from "@/lib/university-marks.json";
 import displayOverrides from "@/lib/university-mark-display-overrides.json";
-import { getLocalTitleMark, getLocalCompactMark, getPublishedCompactMark, requiresPublishedCompactGeometry, requiresLocalCompactGeometry, type UniversityMarkSize } from "@/lib/local-university-marks";
+import { getExportedTitleMark, getLocalTitleMark, getLocalCompactMark, getPublishedCompactMark, legacyTitleBacking, requiresPublishedCompactGeometry, requiresLocalCompactGeometry, type UniversityMarkSize } from "@/lib/local-university-marks";
 import { universityIdentitySlugs } from "@/lib/canonical-university-slug";
 
-/** Accepted assets win; additional compact candidates are development-only. */
-const compactMark = (slug: string, size: UniversityMarkSize) => getLocalTitleMark(slug, size) ?? getPublishedCompactMark(slug, size) ?? getLocalCompactMark(slug, size);
+const additionalMark = (slug: string, size: UniversityMarkSize) => size === "hero"
+  ? getExportedTitleMark(slug) ?? getLocalTitleMark(slug, size)
+  : getPublishedCompactMark(slug, size) ?? getLocalCompactMark(slug, size);
 
 export function UniversityMark({
   slug: requestedSlug,
@@ -21,24 +22,33 @@ export function UniversityMark({
   // development-only candidate.
   const identitySlugs = universityIdentitySlugs(requestedSlug);
   const slug = identitySlugs.find((item) => item in marks)
-    ?? identitySlugs.find((item) => compactMark(item, size))
+    ?? identitySlugs.find((item) => additionalMark(item, size))
     ?? requestedSlug;
   const legacyMark = marks[slug as keyof typeof marks];
   const mark = size !== "hero" && (requiresPublishedCompactGeometry(slug) || requiresLocalCompactGeometry(slug)) ? undefined : legacyMark;
-  const candidate = compactMark(slug, size);
-  const local = mark && !(size === "directory" && candidate?.legacyGeometryCorrection) ? undefined : candidate;
+  const candidate = additionalMark(slug, size);
+  // An explicit whole-school title export can replace a faculty lockup.
+  // Never let a development-only candidate displace an accepted mark.
+  const exportedTitle = size === "hero" && candidate && "source" in candidate;
+  const local = !mark || exportedTitle || (size === "directory" && candidate?.legacyGeometryCorrection)
+    ? candidate : undefined;
   const displayOverride = process.env.NODE_ENV === "development"
     ? displayOverrides[slug as keyof typeof displayOverrides] : undefined;
-  const darkBacking = Boolean(mark?.[5] || local?.backing === "dark" || displayOverride?.backing === "dark");
-  const [failedSource, setFailedSource] = useState<string>();
   const hero = size === "hero";
+  const backing = local?.backing ?? (hero && mark ? legacyTitleBacking(slug) : undefined);
+  const darkBacking = hero && backing ? backing === "dark"
+    : Boolean(mark?.[5] || local?.backing === "dark" || displayOverride?.backing === "dark");
+  const [failedSource, setFailedSource] = useState<string>();
   const detailed = hero || Boolean(mark?.[6]);
-  const width = mark ? Number(mark[detailed ? 3 : 1]) : 0;
-  const height = mark ? Number(mark[detailed ? 4 : 2]) : 0;
+  const width = local?.width ?? (mark ? Number(mark[detailed ? 3 : 1]) : 0);
+  const height = local?.height ?? (mark ? Number(mark[detailed ? 4 : 2]) : 0);
+  const wide = exportedTitle ? width >= 3 * height : mark?.[6] && !local;
   const source = local ? ("source" in local ? String(local.source) : `/api/local/university-marks/${local.file}`) : mark
     ? `/assets/university-marks/20261013/${mark[0]}/${detailed ? "hero" : "small"}.webp`
     : undefined;
   const imageAvailable = source && source !== failedSource;
+  const status = !local ? "accepted" : !("source" in local) ? "local-candidate"
+    : hero ? "exported-title" : "published-compact";
   const image = useRef<HTMLImageElement>(null);
   useEffect(()=>{const node=image.current;if(source&&node?.complete&&node.naturalWidth===0)setFailedSource(source);},[source]);
   const localStyle = local ? {
@@ -47,14 +57,20 @@ export function UniversityMark({
     "--local-mark-frame-width": local.frameWidth ? `${local.frameWidth}px` : undefined,
     "--local-mark-frame-height": local.frameHeight ? `${local.frameHeight}px` : undefined,
   } as CSSProperties : undefined;
+  // Reserve clear space inside the carrier when the official mark requires it.
+  const titleStyle = exportedTitle && local ? {
+    ...localStyle,
+    minWidth: local.minimumDisplaySlot?.[0] ?? local.minimumWidth + 8,
+    minHeight: local.minimumDisplaySlot?.[1] ?? Math.ceil(local.minimumWidth * height / width) + 8,
+  } : localStyle;
   return (
     <span
-      className={`university-mark university-mark--${size}${mark && !local && imageAvailable ? " university-mark--accepted" : ""}${local && imageAvailable ? " university-mark--local" : ""}${darkBacking && imageAvailable ? " university-mark--reversed" : ""}${mark?.[6] && !local ? " university-mark--wide" : ""}`}
+      className={`university-mark university-mark--${size}${mark && !local && imageAvailable ? " university-mark--accepted" : ""}${local && imageAvailable ? " university-mark--local" : ""}${darkBacking && imageAvailable ? " university-mark--reversed" : ""}${wide ? " university-mark--wide" : ""}`}
       data-university-mark={requestedSlug}
-      data-mark-status={!imageAvailable ? source ? "image-failed" : "unavailable" : local ? ("source" in local ? "published-compact" : "local-candidate") : "accepted"}
+      data-mark-status={imageAvailable ? status : source ? "image-failed" : "unavailable"}
       data-mark-publication-approved={local ? "false" : undefined}
       data-mark-minimum-width={local?.minimumWidth}
-      style={localStyle}
+      style={titleStyle}
       aria-hidden="true"
     >
       {imageAvailable ? (
@@ -62,8 +78,8 @@ export function UniversityMark({
           ref={image}
           src={source}
           alt=""
-          width={local?.width ?? width}
-          height={local?.height ?? height}
+          width={width}
+          height={height}
           loading={hero ? "eager" : "lazy"}
           decoding="async"
           style={local ? undefined : { maxWidth: width, maxHeight: height }}
