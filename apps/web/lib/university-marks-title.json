@@ -450,24 +450,6 @@
       "nativeRasterUpscaleAllowed": false,
       "sourceBacking": "light"
     },
-    "imam-abdulrahman-bin-faisal-university-iau": {
-      "file": "4207cb46a4cb2fda63e5ca9f460ea8c1fe7e0da5579eaf471423003d492ca7ea.webp",
-      "width": 192,
-      "height": 33,
-      "minimumWidth": 48,
-      "maximumWidth": 96,
-      "backing": "light",
-      "role": "title",
-      "identityId": "qs-core:14729",
-      "limitations": [
-        "wordmark_not_compact",
-        "third_party_provenance_requires_official_version_and_identity_review",
-        "actual32_visual_review_pending"
-      ],
-      "publicationApproved": false,
-      "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false
-    },
     "indian-institute-of-technology-guwahati-iitg": {
       "file": "80118ec4cbe5986839dd37a76cc1684a622112ed91b3b0b416346b84615ff8f8.webp",
       "width": 192,
@@ -574,6 +556,29 @@
       "role": "title",
       "identityId": "qs-core:300",
       "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "jilin-university": {
+      "file": "8ab43c7679a5d668bc661cb0aeaedc0073b3cfbdb77d69be360cedce1c2ceba0.webp",
+      "width": 192,
+      "height": 79,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "minimumDisplaySlot": [
+        104,
+        56
+      ],
+      "backing": "dark",
+      "sourceBacking": "light",
+      "role": "title",
+      "identityId": "qs-core:304",
+      "limitations": [
+        "wordmark_not_compact",
+        "opaque_dark_navy_source_002248",
+        "written_authorization_required_per_zcgl_notice"
+      ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
@@ -1607,6 +1612,26 @@
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
     },
+    "universite-laval": {
+      "file": "ac3b4d2ec3dd77322c1e889118b6a93d4de5e5f1047bcb6fe4784449169f2c7b.webp",
+      "width": 192,
+      "height": 79,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "minimumDisplaySlot": [
+        104,
+        56
+      ],
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:337",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
     "universite-paris-cite": {
       "file": "b1ee1e24c06109b429b275a4cbd547ed9aa225760ee8d4dbdd1ef34324ea3588.webp",
       "width": 192,
@@ -1632,6 +1657,26 @@
       "backing": "light",
       "role": "title",
       "identityId": "qs-core:22212",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "universiti-utara-malaysia-uum": {
+      "file": "81d64aa10a7af0ae68b94d64e9dd31dae2128d88bec5310a1a1b9cd7f18fe81b.webp",
+      "width": 192,
+      "height": 73,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "minimumDisplaySlot": [
+        104,
+        56
+      ],
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:388",
       "limitations": [
         "wordmark_not_compact"
       ],
@@ -1700,6 +1745,23 @@
       "identityId": "qs-core:49",
       "limitations": [
         "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-bordeaux": {
+      "file": "41d168ddc74f76c959fe554a9696e15f06b940819bec8f7fd070e602449800b8.webp",
+      "width": 192,
+      "height": 56,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1286",
+      "limitations": [
+        "wordmark_not_compact",
+        "license_policy_url_unknown"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
@@ -1921,6 +1983,26 @@
       "identityId": "qs-core:2231",
       "limitations": [
         "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-kansas": {
+      "file": "438c95848d65d53b7ae6e47e02264e18462436452d63ed08ac51cb61002b6aa1.webp",
+      "width": 172,
+      "height": 110,
+      "minimumWidth": 48,
+      "maximumWidth": 86,
+      "minimumDisplaySlot": [
+        94,
+        63
+      ],
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:309",
+      "limitations": [
+        "standalone_ku_clear_space_half_height_exceeds_header_slot"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
