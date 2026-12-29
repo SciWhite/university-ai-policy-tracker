@@ -1176,21 +1176,26 @@
       "sourceBacking": "light"
     },
     "universitat-de-valencia": {
-      "file": "12343ca790e720e674ce617536fbd198f803916762ca0b95439c95a26193d192.webp",
+      "file": "2df7114b58137426067b07493400dd694f2dcccc90e3ac0fe42d058f16ab15b1.webp",
       "width": 192,
-      "height": 34,
+      "height": 81,
       "minimumWidth": 48,
       "maximumWidth": 96,
-      "backing": "dark",
+      "minimumDisplaySlot": [
+        104,
+        56
+      ],
+      "backing": "light",
       "role": "title",
       "identityId": "qs-core:647",
       "limitations": [
-        "wordmark_not_compact"
+        "wordmark_not_compact",
+        "official_stacked_combination",
+        "emblem_min_20mm_print_advisory"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false,
-      "sourceBacking": "light"
+      "nativeRasterUpscaleAllowed": false
     },
     "universitat-innsbruck": {
       "file": "d1abf04bf4ba8b730196ed9bef35d9c07fbe7b2b4e2cac2eb5f87fed30909ee3.webp",
@@ -1240,23 +1245,6 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
-    },
-    "universitat-ramon-llull": {
-      "file": "b578e1a16546e3523c285379448685d08ac41333d10f95b0b2aafa6e160fa171.webp",
-      "width": 192,
-      "height": 65,
-      "minimumWidth": 48,
-      "maximumWidth": 96,
-      "backing": "dark",
-      "role": "title",
-      "identityId": "qs-core:29442",
-      "limitations": [
-        "wordmark_not_compact"
-      ],
-      "publicationApproved": false,
-      "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false,
-      "sourceBacking": "light"
     },
     "universite-de-liege": {
       "file": "1d5d8c60056336f2a4a286fed18f2031ba8ee7d47ab00b452037faae86047dd5.webp",
@@ -1487,25 +1475,6 @@
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false,
       "sourceBacking": "light"
-    },
-    "university-of-cyprus-ucy": {
-      "file": "24c31b0b25585f62575421a0f3b1782d88e4d09e27431d0acf26f072bf7ec38a.webp",
-      "width": 182,
-      "height": 181,
-      "minimumWidth": 48,
-      "maximumWidth": 91,
-      "backing": "light",
-      "role": "title",
-      "identityId": "qs-core:14238",
-      "limitations": [
-        "third_party_provenance_requires_official_version_and_identity_review",
-        "actual32_visual_review_pending",
-        "symbol_only_check_full_lockup",
-        "written_permission_required_external"
-      ],
-      "publicationApproved": false,
-      "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false
     },
     "university-of-delhi": {
       "file": "1d736a24b48e3adc59f5e5009c80aeb1f6b91e4cb5a4be169d124c365ef6a59c.webp",
