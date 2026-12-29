@@ -8,7 +8,7 @@ export function attachGuideEvidence(
 ): StudentGuideClaim {
   const { scope, scopeZh } = original;
   assert.ok(scope?.trim() && scopeZh && /[㐀-鿿]/.test(scopeZh), original.id + ': missing bilingual guide scope');
-  assert.ok(evidence.length && evidence.every(e => e.retrievedAt && Number.isFinite(Date.parse(e.retrievedAt))),
+  assert.ok(evidence.length && evidence.every(e => e.retrievedAt && /T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(e.retrievedAt) && Number.isFinite(Date.parse(e.retrievedAt))),
     original.id + ': missing evidence retrieval date');
   const checkedAt = evidence.map(e => e.retrievedAt!).reduce((a, b) => Date.parse(a) >= Date.parse(b) ? a : b);
   topic.claims.push({ id: groupId, text: original.text, scope, scopeZh, checkedAt, evidence });

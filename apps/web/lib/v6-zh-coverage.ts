@@ -57,9 +57,9 @@ export function zhCoverageProblems(view: any, translated?: ReadingLookup): strin
   for (const ids of Object.values(guide.procedures ?? {}) as string[][]) for (const id of ids) linked.add(id);
   for (const id of [...linked].sort()) {
     const row = guide.claims?.[id];
-    if (!row) out.push(`linked evidence row missing: ${id}`);
-    else if (row.scopeZh !== undefined && !zh(row.scopeZh)) out.push(`evidence row without Chinese scope: ${id}`);
-    else if (!zh(row.summaryZh) && !tr(row.text)) out.push(`evidence row without summaryZh (English on /zh/): ${id}`);
+    if (!row) { out.push(`linked evidence row missing: ${id}`); continue; }
+    if (row.scopeZh !== undefined && !zh(row.scopeZh)) out.push(`evidence row without Chinese scope: ${id}`);
+    if (!zh(row.summaryZh) && !tr(row.text)) out.push(`evidence row without summaryZh (English on /zh/): ${id}`);
   }
   for (const tool of view.tools ?? []) {
     const prose = TOOL_PROSE.map(field => tool[field]).filter(text);

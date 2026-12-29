@@ -151,6 +151,9 @@ test("a course action and a university appeal keep their own bilingual scopes in
   const source = [{ ...evidence[0], title: "Rules", retrievedAt: "2026-11-01T00:00:00Z" }];
   const bind = (id: string, scope: string, scopeZh: string) => attachGuideEvidence(topic, id,
     { id, scope, scopeZh, text: "Request guidance.", summaryZh: "请咨询。", claimType: "academic_integrity", evidence }, source);
+  source[0].retrievedAt = "2026-11-01T10:03:00";
+  assert.throws(() => bind("local", "Course", "课程"), /retrieval date/);
+  source[0].retrievedAt = "2026-11-01T00:00:00+01:00";
   const act = bind("act", "Biology course", "生物课");
   const appeal = bind("appeal", "All students", "全校学生");
   assert.throws(() => bind("missing", "University", ""), /missing bilingual/);
@@ -170,6 +173,11 @@ test("a course action and a university appeal keep their own bilingual scopes in
     const details = renderToStaticMarkup(createElement(PolicyV6TopicEvidence, { topic, locale }));
     assert.match(details, locale === "zh" ? /生物课/ : /Biology course/);
   }
+  const scoped = (claimIds: string[]) => renderToStaticMarkup(createElement(PolicyV6CompactGuide, {
+    guide: { ...guide, do: [{ ...guide.do[0], claimIds }] }, locale: "zh",
+  }));
+  assert.match(scoped([]), /指南/);
+  assert.match(scoped([act.id, appeal.id]), /生物课；全校学生/);
   act.scope = topic.scope;
   assert.equal(getLocalV6StudentActions(bundle), undefined);
   act.scope = "Biology course";
@@ -183,4 +191,13 @@ test("a course action and a university appeal keep their own bilingual scopes in
   assert.ok(getLocalV6StudentActions(bundle));
   appeal.scope = "tampered";
   assert.equal(getLocalV6StudentActions(bundle), undefined);
+});
+
+test("invalid scope cannot mask an untranslated summary", () => {
+  const v = view();
+  Object.assign(v.studentActions.claims["privacy:b"], {scopeZh: "English", summaryZh: ""});
+  assert.deepEqual(zhCoverageProblems(v), [
+    "evidence row without Chinese scope: privacy:b",
+    "evidence row without summaryZh (English on /zh/): privacy:b",
+  ]);
 });
