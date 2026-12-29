@@ -48,7 +48,7 @@ versioned requirements registry. It does not authorize publication.
 - Do not invoke policy-manager/full orchestration, write production DB, commit,
   push main, deploy, select public pointers, promote candidates or notify search
   engines. Codex acceptance and separate publication authorization remain
-  required. Publication uses fresh contract 2.0.0 candidate and completion
+  required. Publication uses fresh contract 2.1.0 candidate and completion
   receipts; maintenance events cannot substitute for release approval.
 
 Staged candidate bundles and raw evidence belong outside the Git checkout.

@@ -65,7 +65,12 @@ for (const { slug, abbr } of BATCH.schools) {
       assert.ok(typeof text === 'string' && text.trim(), abbr + ' zh.claims missing ' + ref);
       const row = view.studentActions.claims[rid(ref)];
       assert.ok(row, abbr + ' linked claim missing ' + ref);
+      const source = /^p\d+$/.test(ref) ? input.claims[Number(ref.slice(1)) - 1] : input.facts[ref];
+      assert.ok(row.scope?.trim() && row.scope === (source.scope || input.scope), abbr + ' scope drift ' + ref);
       row.summaryZh = text;
+      const scope = zh.claimScopes?.[ref];
+      assert.ok(typeof scope === 'string' && /[㐀-鿿]/.test(scope), abbr + ' zh.claimScopes missing ' + ref);
+      row.scopeZh = scope;
     }
   }
   view.studentActions.recordSha256 = hash(JSON.stringify(view.claims));

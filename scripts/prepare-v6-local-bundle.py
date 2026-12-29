@@ -107,7 +107,8 @@ def prepare(root, mapping):
         if c["draftId"] in extra_evidence_map:
             for extra_eid in extra_evidence_map[c["draftId"]]:
                 evidence_list.extend(evidence_parts(extra_eid))
-        claims.append({"id": c["draftId"], "entitySlug": mapping["slug"], "entityType": "university", "claimType": mapping["claimTypes"][c.get("topic") or c["category"]], "claimText": claim_text, "confidence": 0, "reviewState": c["reviewState"], "evidence": evidence_list})
+        claims.append({"id": c["draftId"], "entitySlug": mapping["slug"], "entityType": "university", "claimType": mapping["claimTypes"][c.get("topic") or c["category"]], "claimText": claim_text, "confidence": 0, "reviewState": c["reviewState"], "evidence": evidence_list,
+                       **({"lastCheckedAt": c["checkedAt"]} if c.get("checkedAt") else {})})
     assert len({c["id"] for c in claims}) == len(claims)
 
     def topic(d, key):

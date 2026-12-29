@@ -1,5 +1,22 @@
 # Removed documents
 
+## Local directory mark exporters (2026-12-28)
+
+These one-off development exporters are preserved in Git. Their frozen selections,
+source manifests, artwork and review records stay in the local provenance store.
+For current marks use [the marks guide](university-marks-current.md).
+
+| Path | Last source commit | Purpose |
+|---|---|---|
+| `scripts/prepare-unified-local-directory-marks.py` | ba543052 | Bound compact roles from the full-library pointer and preserved earlier frontend assignments. |
+| `scripts/prepare-v6-local-directory-marks.py` | ba543052 | Exported a selected subset of the frozen V6 compact package, checking its pinned manifest and display limits. |
+
+## Document history
+
+2026-12-28: The superseded November V4/V5 option comparison
+and school list are in `677422ec:docs/v4-v5-retirement-plan.md`. Use the
+[current retirement checklist](v4-v5-retirement-plan.md) for remaining work.
+
 On 2026-11-22 the repository was cleaned so that agents stop reading outdated
 material (owner approval: "按方案清理"). The files below were deleted, with no
 in-tree archive. Each row gives the last commit on `main` that changed the file.

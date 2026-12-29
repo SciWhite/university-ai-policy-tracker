@@ -99,16 +99,16 @@ def discovery_gate(ws, batch):
             receipt = captured.get(B.norm(url))
             if receipt:
                 # non-200 = access gap; 200 without text (capture.py textError) = text gap; both are typed and resolved
-                resolved['captured' if receipt.get('status') == '200' and not receipt.get('textError') else
+                resolved['captured' if receipt.get('status') == '200' and not B.capture_text_error(receipt) else
                          'textGap' if receipt.get('status') == '200' else 'accessGap'] += 1
             elif _disposed(url, dispositions):
                 resolved['disposed'] += 1
             else:
                 unresolved.append(f'{layer}: {url}')
         problems += [f'lead neither captured nor disposed: {u}' for u in unresolved]
-        text_gaps = sorted(k for k, r in receipts.items() if r.get('textError'))
+        text_gaps = {k: B.capture_text_error(r)['type'] for k, r in receipts.items() if r.get('status') == '200' and B.capture_text_error(r)}
         report[a] = {'layers': layer_state, 'leads': len(dict.fromkeys(leads)), **resolved, 'captures': len(receipts),
-                     'textGaps': text_gaps, 'problems': problems}
+                     'textGaps': sorted(text_gaps), 'textGapTypes': text_gaps, 'problems': problems}
         failures += [f'{a}: {p}' for p in problems]
     return report, failures
 
@@ -140,6 +140,7 @@ def input_locale_problems(inp):
     refs = {r for a in inp.get('do', []) + inp.get('dont', []) for r in a.get('refs', [])} | {r for v in (inp.get('procedures') or {}).values() for r in v}
     claims = zh.get('claims') or {}
     for ref in sorted(refs):
+        if not _zh((zh.get('claimScopes') or {}).get(ref)): out.append('zh.claimScopes missing ' + ref)
         if not _zh(claims.get(ref)): out.append('zh.claims missing ' + ref + ' (the /zh/ evidence row would show English)')
     return out
 
@@ -169,6 +170,7 @@ def view_locale_problems(view):
         row = (guide.get('claims') or {}).get(cid)
         if row is None: out.append('linked evidence row missing: ' + cid)
         elif not _zh(row.get('summaryZh')): out.append('evidence row has no summaryZh (English on /zh/): ' + cid)
+        if row and not _zh(row.get('scopeZh')): out.append('evidence row has no scopeZh: ' + cid)
     copy = ((view.get('toolDisplayCopy') or {}).get('zh') or {})
     for tool in view.get('tools', []):
         if not _text((copy.get(tool.get('rawToolName')) or {}).get('description')): out.append('toolDisplayCopy.zh missing ' + str(tool.get('rawToolName')))

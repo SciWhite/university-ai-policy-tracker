@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { UniversityMarkCredit } from "./university-mark-credit";
 import type { ReactNode } from "react";
 import { AnalyticsEventBridge } from "@/components/analytics-event-bridge";
 import { DocumentLink } from "@/components/document-link";
@@ -115,6 +117,7 @@ interface SiteShellProps {
 }
 
 export function SiteShell({ children, showEnglishFallback = false }: SiteShellProps) {
+  const pathname = usePathname();
   const shell = useShellMessages();
   const footerLabels = shell.footer as Record<string, string>;
   const navigationLabels = shell.navigation as Record<string, string>;
@@ -225,6 +228,7 @@ export function SiteShell({ children, showEnglishFallback = false }: SiteShellPr
           <div className="site-footer__legal">
             <p>© 2026 Jiaxiang Song / University AI Policy Tracker</p>
             <p>{shell.footer.legalNotice}</p>
+            <UniversityMarkCredit pathname={pathname} />
             <p>
               <DocumentLink href="/terms#removal">{shell.footer.legalRemoval}</DocumentLink>
               {" · "}

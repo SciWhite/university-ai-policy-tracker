@@ -1,22 +1,22 @@
 # 快速发布的服务生命周期与容量门禁
 
-2026-10-16 OOM 事故后的强制规则。小规模构建继续使用共享 zone；版本目录用于证据和冷回滚，不能随发布增加常驻服务。本文件与同步合同 2.0.0 同时适用。
+2026-10-16 OOM 事故后的强制规则。纯数据走[内容发布](content-release.md)，程序走[程序发布 §7](program-release.md)，只在 Actions 构建生产产物。版本目录用于证据和冷回滚，不能随发布增加常驻服务。本文件与同步合同 2.1.0 同时适用。
 
 ## 固定角色和过渡依赖
 
-服务器权威登记：`/srv/uapt/operations/release-lifecycle/policy.json`。稳定角色为 main、shared-web、shared-mcp；每次最多临时启动一组固定 web/MCP candidate 槽位。槽位交替使用，不能命名为学校或发布版本。候选 TTL 最长 4 小时，禁止开机并发预热历史页。新建 service 或扩大 legacy allowlist 不属于普通快速发布，必须另行论证、验收。
+服务器权威登记见 `/srv/uapt/operations/release-lifecycle/policy.json`。Web 使用固定双槽 3101/3102，MCP 使用 3161。最多一个候选，运行期限按安装策略冻结（当前规范 8 小时，控制器仅接受 4 或 8 小时），重启不续期。构建与静态计划上限 4 小时。禁止按学校或版本新建服务、扩大 legacy allowlist 或开机并发预热历史页。
 
 事故遗留的动态服务暂列有界 legacyUnits；它们不是下一批发布的模板。其路由、静态资源、内部调用未迁移前不能停止。候选仍须包含旧 active 的历史路由，不能把每次旧 active 再登记成 legacy。完成阶段要求原 active 停止并禁用，legacy 集合不得增长。冷回滚保留目录、unit/env、内容包及 Nginx 配置；不保留旧进程来提供 JS/CSS。
 
 ## 发布入口
 
-禁止再运行私有一次性 `cutover.py` 或旧 publisher 绕过门禁。唯一快速切换入口为 `scripts/uapt-release-lifecycle.py`（`scripts/uapt-release.mjs lifecycle` 包装已于 2026-11-21 删除）。
+禁止再运行私有一次性 `cutover.py` 或旧 publisher 绕过门禁。门禁由服务器安装版 `/usr/local/libexec/uapt-release-lifecycle.py` 执行，以下为控制器内部步骤，禁止绕过发布工具手动切换。源码为 `scripts/uapt-release-lifecycle.py`（`scripts/uapt-release.mjs lifecycle` 包装已于 2026-11-21 删除）。
 
-1. `audit` 保存运行服务、MemAvailable、实际 UAPT 内存和每个服务的 MemoryHigh/Max。计划绑定 policy 的 SHA256、最长 4 小时有效期、冻结代码/BUILD_ID/内容依据和同步事件，列出固定候选、原 active、保留 active、精确 routingFiles、candidateEndpoints、retiredEndpoints、releaseHelper及其SHA256、静态迁移收据、capacityReceipt、候选及公网语义检查。公网 HTTP 200 本身不能验收。
-2. `gate plan.json` 在服务器检查服务集合、内存容量和 candidate 同步门禁。候选最大并存预算不得超过配置值，扣除尚未占用的候选峰值后仍须满足 hostReserveBytes；UAPT 实际内存加剩余候选预算不得超过 uaptPeakMaxBytes。capacityReceipt 绑定实际 build/startup/cold_history/steady 的 peakBytesByStage 及原始采样依据，门禁拒绝缺阶段或低报预算；预算也必须覆盖 OCI build 峰值；build 前先 gate，再在切换前重新 gate，不能把低负载读数当峰值预算。
+1. `audit` 保存运行服务、MemAvailable、实际 UAPT 内存和每个服务的 MemoryHigh/Max。计划绑定 policy 的 SHA256、上述分类有效期、冻结代码/BUILD_ID/内容依据和同步事件，列出固定候选、原 active、保留 active、精确 routingFiles、candidateEndpoints、retiredEndpoints、releaseHelper及其SHA256、静态迁移收据、capacityReceipt、候选及公网语义检查。公网 HTTP 200 本身不能验收。
+2. `gate plan.json` 在服务器检查服务集合、内存容量和 candidate 同步门禁。候选最大并存预算不得超过配置值，扣除尚未占用的候选峰值后仍须满足 hostReserveBytes；UAPT 实际内存加剩余候选预算不得超过 uaptPeakMaxBytes。capacityReceipt 绑定实际 build/startup/cold_history/steady 的 peakBytesByStage 及原始采样依据，门禁拒绝缺阶段或低报预算；历史 OCI 构建的峰值记录只用于回查，当前程序包由 Actions 构建；build 前先 gate，再在切换前重新 gate，不能把低负载读数当峰值预算。
 3. 为固定候选槽位安装生产相同用户/env、健康检查和实测 MemoryHigh/Max；候选配置不接正式路由。`cutover plan.json` 加全局 flock；确认候选已 enable/start 且语义检查通过，保存 fsync 的回滚 journal 后才写精确路由。校验失败立即恢复旧配置。成功选中仍为 selected_pending_acceptance。
 4. 公网独立回读完成后，生成实际 completion ledger，再执行 `complete --completion-ledger event.json`。该阶段重新验证合同、精确公网语义、旧 endpoint 已从完整 `nginx -T` 移除，再 stop/disable 原 active 并核对状态，更新固定槽位登记。未退役不算发布完成。
-5. 中断先执行 `recover`，禁止盲目重跑 cutover。开机 recovery oneshot 在 Nginx 之前检查未完成 journal，启动旧服务、还原全部旧配置和 policy。未完成事务阻止下一次发布。恢复入口与候选 TTL guard 均不删除任何产物。计划有效期最长四小时；每五分钟检查，过期未签收自动回滚未完成事务；无事务但已过期的候选须先核对无路由（由 agent 执行并记录）后停止。
+5. 中断先执行 `recover`，禁止盲目重跑 cutover。开机 recovery oneshot 在 Nginx 之前检查未完成 journal，启动旧服务、还原全部旧配置和 policy。未完成事务阻止下一次发布。恢复入口与候选 TTL guard 均不删除任何产物。计划不得超过对应期限；每五分钟检查，过期未签收自动回滚未完成事务；无事务但已过期的候选须先核对无路由（由 agent 执行并记录）后停止。
 
 计划 JSON 的字段以 Python validator 为准。所有路径须使用实际绝对路径；routingFiles 的 target 仅允许已有 `/etc/nginx/snippets/uapt-*` 文件。receipt 的冻结 hash 不能替代逐文件静态资源和政策语义验收。脚本执行者仍需保存完整 route/public/browser/MCP 凭据，不能只填 contains 标记替代验收。
 
@@ -34,11 +34,11 @@
 
 ## 资源和历史计算
 
-MemoryHigh 用于提前回收，MemoryMax 是最后隔离边界，不能代替容量规划。按主站、共享 zone、MCP 及历史服务实测峰值设置；记录启动/冷历史/稳定请求三个阶段。不能统一设一个低上限造成重启循环。OOM/NRestarts 增长、MemAvailable 跌破保留值、未退役服务或未完成 journal 均阻止快速发布。重启不自动扩大上限。
+MemoryHigh 用于提前回收，MemoryMax 是最后隔离边界，不能代替容量规划。Web 双槽按每槽 MemoryHigh = MemoryMax = 8 GiB、堆 4608 MiB 执行，结合 MCP 及历史服务实测峰值检查；记录启动/冷历史/稳定请求三个阶段。不能统一设一个低上限造成重启循环。OOM/NRestarts 增长、MemAvailable 跌破保留值、未退役服务或未完成 journal 均阻止快速发布。重启不自动扩大上限。
 
 历史查询优先读冻结的按校/修订产物。尚有全发布遍历和进程级 Map 的旧实现不得并发预热；涉及历史 loader 的新发布必须提供冷/热内存和有界缓存证据。有限 LRU 条目数也不等于字节或并发峰值上界。不能把旧代码的高内存直接称为已经证明的对象泄漏。
 
-## 当前实施边界
+## 历史实施记录（2026-10-16）
 
 脚本在 2026-10-16 增加，拒绝场景与中断恢复通过故障注入单测；本次存量退役由单独冻结、加锁的迁移脚本执行，不把这次退役冒充新控制器的完整生产切换演练。首次新发布仍须验收固定槽位完整切换/签收/恢复路径。现行源码和历史页面没有因本次运维治理重新构建或修改政策。
 
@@ -79,7 +79,7 @@ prebuild 继续检查固定槽位、全局容量、同步凭据和未完成事�
 
 2026-10-25 补充：`retention` 为只读检查入口。启用 retentionEnforcement 后，发布收据同时覆盖受控临时材料和首次暂留时钟；超过实际阻断期限、缺行动/时区/期限、擅自重置时钟或未分类临时材料均拒绝新发布。规则详见 [磁盘规范](release-storage-policy.md)。没有自动删除或新增应用服务。
 
-用户明确授权的当前处理窗口：暂留复查到期先提醒，首次登记满 7 天才因超期阻断；原始时钟不重写。引用清单仍需 24 小时内更新，实时磁盘/内存与验收检查继续执行。详见磁盘规范的“复查提醒与七天处理窗口”。
+2026-11-21 前开始暂留的处理窗口（之后的新暂留按末节十四天执行）：暂留复查到期先提醒，首次登记满 7 天才因超期阻断；原始时钟不重写。引用清单仍需 24 小时内更新，实时磁盘/内存与验收检查继续执行。详见磁盘规范的“复查提醒与七天处理窗口”。
 
 ## 2026-11-03 固定构建与运行资源预算
 

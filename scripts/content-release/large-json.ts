@@ -5,28 +5,12 @@
 import { createHash } from "node:crypto";
 import { closeSync, openSync, readSync, writeSync } from "node:fs";
 
+import { jsonPieces } from "../../apps/web/lib/json-pieces";
+export { jsonPieces };
+
 const DEPTH = 4;
 type Json = any;
 const omitted = (value: unknown) => value === undefined || typeof value === "function" || typeof value === "symbol";
-
-/** The text of `JSON.stringify(value)`, piece by piece. */
-export function* jsonPieces(value: Json, depth = DEPTH): Generator<string> {
-  if (depth === 0 || !value || typeof value !== "object" || typeof value.toJSON === "function") { yield JSON.stringify(value) ?? "null"; return; }
-  let first = true;
-  if (Array.isArray(value)) {
-    yield "[";
-    for (const item of value) { if (!first) yield ","; first = false; yield* jsonPieces(item, depth - 1); }
-    yield "]";
-    return;
-  }
-  yield "{";
-  for (const [key, item] of Object.entries(value)) {
-    if (omitted(item)) continue;
-    yield `${first ? "" : ","}${JSON.stringify(key)}:`; first = false;
-    yield* jsonPieces(item, depth - 1);
-  }
-  yield "}";
-}
 
 /** SHA256 of `JSON.stringify(value) + suffix`. */
 export function jsonSha256(value: Json, suffix = ""): string {

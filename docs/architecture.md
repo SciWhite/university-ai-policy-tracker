@@ -1,9 +1,9 @@
-# Architecture (current state, 2026-11-22)
+# Architecture (repository overview, 2026-12-28)
 
 University AI Policy Tracker (`https://eduaipolicy.org`) publishes source-backed
-claims about about 815 universities' AI policies. Each claim carries
+claims about universities' AI policies. Each claim carries
 original-language evidence, citations, change history and machine-readable APIs.
-This page describes what runs today. Binding rules are in `AGENTS.md`; procedures
+Check the active release ledger for deployed versions. Binding rules are in `AGENTS.md`; procedures
 are in the docs listed in [README.md](README.md).
 
 ## Production
@@ -47,7 +47,7 @@ Cloudflare (DNS, WAF, HTML edge cache 7 days, purge after every switch)
 |---|---|
 | `apps/web` | Next.js App Router site and public APIs (`/api/public/v1/...`), V6 school pages, changes/history, reports, search, sitemaps |
 | `apps/mcp` | MCP server, reading the same runtime content |
-| `apps/api`, `apps/worker` | NestJS API and BullMQ worker scaffolds; not part of production |
+| `apps/api`, `apps/worker` | NestJS API scaffold and Worker configuration loader, both outside production |
 | `packages/shared` | Schemas (claims, OpenClaw artifacts, taxonomy, entity aliases) |
 | `packages/db` | Prisma schema and client (analytics and local ingest) |
 | `packages/crawler-core` | Shared crawl helpers |
@@ -70,11 +70,11 @@ lockfile (see `.ignore`). Use `rg -uu` to search them on purpose.
 ```text
 official sources
   → crawl (OpenClaw maintenance scan, or the V6 pipeline: discover → select → capture)
-  → extraction and agent review (quote/hash gates, independent review agent)
+  → extraction and quote/hash gates → review where required by AGENTS.md
   → V6 page input and records (scripts/v6-pipeline, data/public-v6-*)
   → content:build → content:validate → sync event 2.1.0 → content:bundle
-  → host: content-release.py check → activate → complete → classify-content-releases
-  → purge (nginx HTML cache, Cloudflare zone) → public readback → IndexNow (opt-in)
+  → host: check → activate → origin refresh or fallback purge → Cloudflare purge
+  → public readback → complete → classify-content-releases → IndexNow (separate opt-in)
 ```
 
 The evidence model is claims, evidence and citations first
@@ -82,13 +82,12 @@ The evidence model is claims, evidence and citations first
 translations and summaries are for navigation only. Review state `agent_reviewed`
 is publication-ready, and there is no human review step.
 
-## Page generations
+## School pages and languages
 
-V6 is the only school-page template, with full and base tiers. Some V4/V5 modules
-still feed V6: V5 UI strings, V4 procedure supplements, and V5 scene localization on
-zh pages. Their retirement is planned in
-[v4-v5-retirement-plan.md](v4-v5-retirement-plan.md).
+The base and full tiers share the V6 template. The page loader is
+`apps/web/lib/university-page-data.ts`. For remaining assets, historical
+records and the deprecated API, see [V4/V5 retirement](v4-v5-retirement-plan.md).
 
-Locales: content URLs are moving to English and Chinese only, with UI locales
-picked in the browser. That redesign is the render-once work on branch
-`claude/pensive-elion-2fc75f`; until it ships, the older locale routes stay live.
+English, Simplified Chinese and eligible school-language pages follow
+[index-languages.md](index-languages.md). Other UI languages use the English
+content URL with a browser preference. See [render-once.md](render-once.md) §10.

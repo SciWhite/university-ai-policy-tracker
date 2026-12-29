@@ -23,7 +23,7 @@ script takes `--workspace <dir>` (or `UAPT_V6_WORKSPACE`) and reads
 | `englishOnlySlugs` | must stay empty: English-only V6 is on the unmerged branch `codex/v6-english-first-20261117` |
 | `discovery` | extra `keywords`, `contentPattern`, `multiPartSuffixes`, `extraPerSchool`, `parallelSchools` |
 | `changeSummary` {`en`,`zh`}, `pageUpdate` | public change text of the release |
-| `review` {`reviewer`,`method`} | written into the review receipts |
+| `review` {`mode`,`reviewer`,`method`} | New receipts require an explicit `mode`. Use `none` without a reviewer or `independent` with the actual reviewer (§2.2). Older receipts remain readable. |
 | `release` {`opId`,`authorization`,`continuity`,`pagesScope`,`policyScopeMeaning`,`notRequired`} | sync event text; `authorization` quotes the release request |
 | `sourceMetadataFile`, `reviewDir`, `outDir`, `readback.controls` | paths and readback controls |
 | `capture.workers` | capture worker count (default 12, 1–32); the 4 s same-host spacing is fixed |
@@ -46,12 +46,12 @@ S1a, S1b, S1c's lead queueing, S1d and G1 run as one command, `v6:run` (§2.1).
 | **G1 discovery** | `v6:gate discovery` | `gates/discovery.json` |
 | S3 draft | one Sonnet subagent per school with `prompts/DRAFT-BRIEF.md` + `prompts/INPUT-SPEC.md` (§2.2); `v6:build-view`, `v6:finalize` | `inputs/<abbr>.json`, `<slug>/view.json`, `selection.json` |
 | **G3 locale** | `v6:gate locale` | `gates/locale.json` |
-| S4 review | `v6:packets`; ChatGPT reviews each school with `prompts/REVIEW-SPEC.md` (from `v6:chatgpt-brief`), at most two rounds (§2.2); `v6:receipts` | `<reviewDir>/*.json`, `independent-review.json` |
+| S4 packets and receipts | Run `v6:packets` and `v6:receipts` for every batch. Through batch 25 and for batch 27, independently review each school or fingerprint between these steps (§2.2). | `<reviewDir>/*.json`, `independent-review.json` |
 | S5 source metadata | `scripts/v6-source-metadata.py` (two runs + tie-break), `v6:check-meta` | `source-metadata/public-v6-source-metadata.json` |
 | S6 assemble | `v6:assemble` (re-runs the Chinese gate on the assembled pages) | `<outDir>/runtime/releases/<contentId>` |
 | S6 candidate | local preview, `v6:readback` (local), `v6:sync-basis`, `sync-proof.py materialize`, `v6:event candidate` | candidate sync package |
 | S6b index languages | `pnpm content:index-locales --out … --against <parent>` ([index-languages.md](index-languages.md)) | exit 0: no school loses an indexed language |
-| S7 bundle | `pnpm content:bundle` | op dir + bundle SHA256 for the owner |
+| S7 bundle | `pnpm content:bundle` checks [production header marks](policy-v6-mark-integration.md) for every V6 school in the requested candidate and stops before writing the bundle if any are missing. | op dir + bundle SHA256 for the owner |
 | S8 release | `content-release.py remote check/activate` (its `refresh` step: page-store `generation` + `refresh`, fallback `purge-html-cache`; check `receipts/refresh.json`), Cloudflare `purge_everything`, `content-release.py readback`, then `v6:readback` (public, 1 worker, each paced ≤ 5 requests/s, wait out 429), `v6:event complete`, `remote complete` | live release, receipts |
 | **S8b OpenClaw enrollment** | after `remote complete`: `v6:openclaw-enroll --workspace <ws>` (plan: live API + read-only monitor state + payload), `… dry-run`, owner approves the payload SHA256, `… install --approve <sha> --authorization "<quote>"`, `… readback` (§2.4) | `openclaw/<contentId>/receipt.json`, `payload/coverage.json`, `host/*.json` |
 | S9 live check | ChatGPT check of the live pages → findings into the next batch (`update` mode only for high-severity findings). A page-only `update` release that cites new sources runs S8b again under its own contentId (adds only the missing watches and bindings) | `chatgpt-live-check.md` |
@@ -101,7 +101,16 @@ The manual steps between runs: S1c ChatGPT audits (`save-clip.sh`), dispositions
 - Mechanical stages: `v6:run`, one call per round, read the summary only.
 - Drafting (S3): one Sonnet subagent per school, given the brief, the input spec and that school's
   capture list; the coordinating agent does not read captures itself.
-- Review (S4): ChatGPT (online) reviews each school from the `v6:chatgpt-brief` file against
+- **No independent review from batch 26 on except batch 27 (owner, 2026-12-28; QS 2026 row 372 and later, and any school
+  added after that).** The draft goes to release as the drafting agent left it. Set `"review": {"mode": "none"}`,
+  run `v6:packets`, then `v6:receipts`: it checks the packet hashes and the locale gate and writes
+  `decision: not_reviewed` with no reviewer. All automatic gates still run. Never enter a reviewer who did not
+  review, and never call the pages reviewed in `changeSummary` or `release` text. Accepted cost: a misread or
+  missed source can go live. For batches 1–25 and 27 use `independent` with the actual reviewer.
+  The next two rules apply to independent reviews. Use Gemini when the owner requests review, never Claude Sonnet.
+- Review (S4): the reviewer checks each school from the `v6:chatgpt-brief` file (historical command name,
+  independent of the reviewer model). The ChatGPT source audit at S1c and live check at S9 are separate.
+  Review against
   `prompts/REVIEW-SPEC.md`, at most two rounds. Findings still open after round two stay held with a
   reason and a next action. Agent review only; never a human review step (AGENTS.md).
 - **One full review, then changes only (owner, 2026-12-28).** Every school gets one full-page independent

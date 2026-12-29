@@ -78,9 +78,10 @@ server exposes three tools:
 ## How records are reviewed
 
 The tracker links policy claims to short original-language excerpts, official
-URLs, source snapshot hashes and check dates. An independent reviewing agent checks
-what the source supports, including who the rule applies to and under what
-conditions. Quote and hash checks help verify the evidence trail. The
+URLs, source snapshot hashes and check dates. For independently reviewed records, an agent checks what the source
+supports, who the rule applies to and under what conditions. V6 school drafts
+from batch 26 onward normally skip independent review. Batch 27 retains it.
+A draft receipt marked `not_reviewed` records that distinction. Quote and hash checks help verify the evidence trail. The
 `agent_reviewed` label records independent agent review, and `confidence`
 records extraction confidence. Use the official source and your course’s
 instructions when making a decision. [Methodology][methodology] · [Data contract](docs/data-contract.md)

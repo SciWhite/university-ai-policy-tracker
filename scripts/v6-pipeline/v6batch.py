@@ -9,6 +9,7 @@ UAPT_V6_WORKSPACE. Nothing batch-specific is hard-coded in a script any more (20
 import hashlib, json, os, re, sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 SCHEMA = 'uapt-v6-batch-v1'
 REPO = Path(__file__).resolve().parents[2]
@@ -16,6 +17,26 @@ SLUG = re.compile(r'^[a-z0-9][a-z0-9-]{1,120}$')
 ABBR = re.compile(r'^[a-z0-9][a-z0-9-]{0,30}$')
 TOPIC_KEYS = ['coursework', 'exams', 'disclosure', 'privacy_data', 'approved_tools', 'research_publication',
               'academic_integrity', 'teaching_guidance', 'security_procurement']
+
+def capture_text_error(meta):
+    """Classify old receipts too, without rewriting their hashes."""
+    if meta.get('textError'):
+        return meta['textError']
+    path = unquote(urlsplit(meta.get('url', '')).path).lower().rstrip('/')
+    if (meta.get('kind') == 'html' and
+            (path.endswith('.pdf') or meta.get('contentType', '').lower().startswith('application/pdf'))):
+        return {'type': 'pdf_returned_html', 'detail': 'Expected a PDF but received HTML'}
+
+
+def latest_retrieval(timestamps):
+    """Compare actual instants and keep the exact selected receipt value."""
+    def instant(value):
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            raise ValueError('retrievedAt requires a timezone')
+        return dt
+    return max(timestamps, key=instant)
+
 
 # Discovery vocabulary (union of the three 2026-11 batches); batch.json may add more.
 DEFAULT_KEYWORDS = [
@@ -83,6 +104,40 @@ def validate(batch):
     if not set(english_only) <= seen_slug:
         raise BatchError('englishOnlySlugs must be schools of this batch')
     return batch
+
+
+UNREVIEWED_REVIEWER = 'None (not independently reviewed; automatic gates only)'
+UNREVIEWED_METHOD = ('No independent review (owner rule 2026-12-28, AGENTS.md): packet hashes and the quote, hash, locale and '
+                     'assembly gates were checked; nobody compared the meaning with the sources a second time.')
+
+
+def unreviewed(batch):
+    """True for a batch released without independent review: batch.json review.mode "none"."""
+    mode = (batch.get('review') or {}).get('mode', 'independent')
+    if mode not in ('independent', 'none'):
+        raise SystemExit(f'batch.json review.mode must be "independent" or "none", not {mode!r}')
+    return mode == 'none'
+
+
+def receipt_reviewer(batch):
+    """Only new receipts require explicit configuration. Legacy readers still use unreviewed()."""
+    review = batch.get('review')
+    if not isinstance(review, dict) or 'mode' not in review:
+        raise SystemExit('batch.json requires explicit review.mode for new receipts')
+    none = unreviewed(batch)
+    number = re.match(r'^batch[-_]?(\d+)(?:[-_]|$)', batch['batchId'], re.I)
+    if number and batch['mode'] == 'add':
+        n = int(number[1])
+        if none != (n >= 26 and n != 27):
+            raise SystemExit(f'batch{n}: wrong review.mode for school drafts (AGENTS.md)')
+    if none:
+        if 'reviewer' in review:
+            raise SystemExit('review.mode none must omit review.reviewer')
+        return UNREVIEWED_REVIEWER
+    name = review.get('reviewer')
+    if not isinstance(name, str) or not name.strip() or name.strip() == UNREVIEWED_REVIEWER:
+        raise SystemExit('review.mode independent requires an explicit review.reviewer')
+    return name.strip()
 
 
 def schools(batch, only=()):

@@ -19,6 +19,11 @@ from capture import html_lines  # noqa: E402  (same text extraction as plain cap
 CHALLENGE = re.compile(r"just a moment|verify you are human|captcha|access denied|attention required|enable javascript and cookies|prove you are a human|security check|vérification de sécurité", re.I)
 
 
+def rendered_pdf_gap(meta):
+    # The previous attempt's extraction failure says nothing about this new body.
+    return B.capture_text_error({'url': meta['url'], 'contentType': meta.get('contentType', ''), 'kind': 'html'})
+
+
 async def main():
     from crawl4ai import AsyncWebCrawler, BrowserConfig, CrawlerRunConfig, CacheMode
     ws, items = B.workspace_from_argv()
@@ -41,9 +46,13 @@ async def main():
                     outcome = 'challenge' if text and CHALLENGE.search(text[:3000]) else 'no_content'
                     meta['renderAttempt'] = {'at': B.now(), 'statusCode': r.status_code, 'textChars': len(text), 'outcome': outcome}
                     write(path, meta); print(abbr, key, 'still a gap', r.status_code, len(text), flush=True); continue
+                if rendered_pdf_gap(meta):
+                    meta['renderAttempt'] = {'at': B.now(), 'statusCode': r.status_code, 'textChars': len(text), 'outcome': 'pdf_returned_html'}
+                    write(path, meta); continue
                 raw = d / f'{key}.body'; txt = d / f'{key}.txt'
                 raw.write_bytes(html.encode()); txt.write_text(text)
                 meta.pop('renderAttempt', None)
+                meta.pop('textError', None)
                 meta.update(status='200', kind='html', hashKind='rendered_dom', renderer='crawl4ai-chromium', plainHttpStatus=meta['status'],
                             retrievedAt=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'), finalUrl=r.url,
                             rawSha256=hashlib.sha256(raw.read_bytes()).hexdigest(), textSha256=hashlib.sha256(txt.read_bytes()).hexdigest(), textChars=len(text), error='')

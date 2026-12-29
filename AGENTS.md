@@ -7,10 +7,14 @@ do not revive them as guidance.
 ## Authority and review
 - **Agent review only** (owner, 2026-11-18). There is no human review step; never
   wait for one. Any request for human or manual review, confirmation or sign-off
-  means independent agent review: a different (preferably stronger) agent run
+  means independent agent review: a different (preferably stronger) model
   checks the output against the source, the validators and quote/hash gates pass,
   and the decision is recorded with evidence. That decision resolves approval
   flags and held items. Anything unresolved stays held with a reason and a next action.
+- **V6 school drafts are not independently reviewed** (owner, 2026-12-28, from batch 26 on except batch 27). The quote, hash,
+  locale, assembly and sync gates still run. Set `review.mode` to `none` (`docs/v6-pipeline.md` §2.2), so records
+  say "not reviewed"; never invent a reviewer. If the owner asks for a review, use Gemini, not Claude Sonnet.
+  Code, marks, corrections of public claims and earlier batches keep the rule above.
 - `agent_reviewed` is publication-ready. Never assign `human_reviewed`; never
   claim human or institutional review in public copy.
 - Push, merge, deploy, restart, cutover, Cloudflare/DNS changes and search
@@ -27,7 +31,7 @@ do not revive them as guidance.
 - Keep original quotations, scope, language fallbacks, gaps, Claim IDs and held
   decisions. Never relax the quote/hash gates or the validators. A quote match does not prove
   meaning or currency; a failed fetch does not prove a policy is absent.
-- Languages: English, then Simplified Chinese, then the school's country language.
+- Languages: English, then Simplified Chinese, then the school's own language (see Locales).
 - Crawl, review and repair follow `docs/policy-evidence-integration-runbook.md`. Check
   the private inventory first (`scripts/policy-inventory-status.py`); a host without it
   records `inventory_not_available_on_host` and cannot complete an audit.
@@ -40,8 +44,8 @@ do not revive them as guidance.
 ## V6 schools and marks
 - Schools go through `scripts/v6-pipeline/` with the V6 guide, templates and
   prompt. Use the shared composition; no per-school JSX/CSS, no pages rebuilt from screenshots.
-  Each school or fingerprint gets its own review. V4/V5 code still backs V6: change it only
-  via `docs/v4-v5-retirement-plan.md`.
+  Through batch 25 and for batch 27, review each school or fingerprint. V6 still uses remaining V4/V5 code.
+  Follow `docs/v4-v5-retirement-plan.md` for both changes and retirement.
 - Marks: start at `docs/university-marks-current.md` and the main checkout's
   `.local/university-marks/current.json`. Verify hashes, keep every size and use limit,
   and record an agent review of source and licence before public use.
@@ -67,9 +71,11 @@ is-active`) and MCP on 3161.
 - Keep only active + previous accepted rollback + one bounded candidate. Packages carry
   only runtime files. Accept cold renders, not just warm hits.
 - Memory: MemoryHigh = MemoryMax = 8 GiB per slot, heap 4608 MiB, no swap. Raise only with the owner.
-- After a switch: `purge-html-cache`, then purge the whole Cloudflare zone (HTML is
-  cached at the edge for 7 days), then do public readback. Content releases run all of it with
-  `content-release.py finish`; program releases run `content-release.py cloudflare-purge` right after `cutover`.
+- Content: activation normally refreshes the page store (generation + refresh);
+  check `receipts/refresh.json` for the outcome or fallback origin purge. Use
+  `finish` for the standard flow, or the staged V6 readbacks in `docs/v6-pipeline.md`.
+  Program: purge origin HTML at cutover, then run `content-release.py cloudflare-purge`. Both require a whole-zone Cloudflare
+  purge before public readback (HTML edge TTL 7 days).
 - **Retention:** holds keep their first `heldSince`/`reviewBefore`/`nextAction`. A hold blocks
   after 14 days (7 if it started before 2026-11-21). Read `hold-status.json` (the early warning) first; `rescan`
   refreshes only a stale receipt. Delete only by exact allowlist, after a hash-verified off-server archive.
@@ -90,9 +96,7 @@ is-active`) and MCP on 3161.
   not cover. Moving a school to V6, or rewriting its page, must never drop an indexed language: run
   `pnpm content:index-locales --against <parent>` on every candidate. Other UI locales redirect to the
   English page with `#ui=<locale>`: no per-locale URLs, hreflang or sitemap entries for them.
-- The render-once page store is installed (nginx 1.18: no `min_free`); until
-  `content-release.py` calls `uapt-render-once.py generation` + `refresh`, a content switch keeps
-  `purge-html-cache` + the Cloudflare purge.
+- The render-once page store uses nginx 1.18 (no `min_free`). See `docs/render-once.md`.
 - Local gates: `pnpm check`, the affected tests, `git diff --check`. Integrate on the latest
   main and never overwrite other sessions' uncommitted work.
 

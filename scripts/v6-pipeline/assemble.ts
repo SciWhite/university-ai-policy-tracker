@@ -66,7 +66,8 @@ async function main() {
   const expected=read(reviewRoot+'/manifest.json');
   const approval=read(reviewRoot+'/independent-review.json');
   assert.equal(expected.parentContentId,manifest.contentId);
-  assert.equal(approval.decision,'accepted');
+  // review.mode "none" (owner rule 2026-12-28): the receipt must say so, and only for a batch that declares it.
+  assert.equal(approval.decision,BATCH.review?.mode==='none'?'not_reviewed':'accepted');
   assert.ok(approval.reviewer&&Number.isFinite(Date.parse(approval.reviewedAt)));
   assert.deepEqual(approval.packetSha256,expected.schoolPacketSha256);
   const slugs=Object.keys(expected.schoolPacketSha256);
@@ -261,7 +262,10 @@ async function main() {
   }
   await buildContentRelease({contentRoot:runtime,contentId:CONTENT_ID,source:parentRoot,overlay,
     parentContentId:manifest.contentId,mcpCatalog:out+'/catalog.json'});
-  write(out+'/assembly-receipt.json',{revision,mode:BATCH.mode,batchId:BATCH.batchId,coverage,changeRef,overviewRef,claimScope:slugs,reviewer:approval.reviewer,parentId:manifest.contentId,zhCoverage:'passed',productionChanged:false});
+  const receiptFile=out+'/assembly-receipt.json';
+  write(receiptFile,{revision,mode:BATCH.mode,batchId:BATCH.batchId,coverage,changeRef,overviewRef,claimScope:slugs,
+    decision:approval.decision,reviewer:approval.reviewer,parentId:manifest.contentId,zhCoverage:'passed',productionChanged:false});
+  assert.equal(read(receiptFile).decision,approval.decision,'Assembly receipt must preserve the packet review decision');
   console.log('Candidate built and validated',revision);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

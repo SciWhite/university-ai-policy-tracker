@@ -1,7 +1,7 @@
 ---
 title: QS 2026 Coverage
 authoritativeLevel: derived_snapshot
-generatedAt: 2026-07-26T19:43:21.780Z
+generatedAt: 2026-12-29T00:54:20.367Z
 sourceFiles:
   - data/rankings/qs-world-university-rankings-2026-top-100.json
   - data/public-releases/current.json

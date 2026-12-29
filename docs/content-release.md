@@ -353,7 +353,7 @@ uses the same paced reader. Run the two one after the other, never at the same t
 itself, not the other).
 
 **Completion.** Public readback of the changed URLs (L1/L2 in full, L3
-sampled, per `docs/release-acceptance-tiers.md`) happens after the refresh and
+sampled, with the applicable sync evidence) happens after the refresh and
 the purge. Then `python3 scripts/policy-inventory.py sync-gate <event.json>
 --phase complete`. IndexNow stays a separate, opt-in step (`pnpm indexnow:latest
 --content-root "$UAPT_CONTENT_ROOT" --sync-ledger <complete event.json> --authorization

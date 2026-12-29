@@ -61,10 +61,10 @@ files["sitemap"] = receipt("sitemap", ["affectedUrlsValidated", "indexabilityVal
 surfaces = {k: {"status": "updated", "evidence": [ref(v)]} for k, v in files.items()}
 nr = lambda r: {"status": "not_required_with_reason", "reason": r}
 surfaces.update({k: nr(v) for k, v in {
-    "inventory": "No policy inventory change; the private inventory stays separate. Presentations and source metadata come from private agent-reviewed packets.",
+    "inventory": "No policy inventory change; the private inventory stays separate. " + ("Presentations come from frozen agent-drafted packets that were not independently reviewed." if Bt.unreviewed(BATCH) else "Presentations and source metadata come from private agent-reviewed packets."),
     "knowledge": "No change to public claims; presentation only.",
-    "review_cache": "No private review inputs are published; the public file carries only agent-reviewed public fields.",
-    "tools": "The published tool records are unchanged; tool cards are presentation of the same records plus reviewed local display copy.",
+    "review_cache": "No private review inputs are published; " + ("this batch had no independent review." if Bt.unreviewed(BATCH) else "the public file carries only agent-reviewed public fields."),
+    "tools": "The published tool records are unchanged; tool cards are presentation of the same records plus " + ("agent-drafted" if Bt.unreviewed(BATCH) else "reviewed") + " local display copy.",
     "student_snapshot": "No student summary re-pin or approval.",
     "search_coverage": "No change to university identities or search mapping.",
     "notifications": "Search notifications (IndexNow) are not authorized for this release.",

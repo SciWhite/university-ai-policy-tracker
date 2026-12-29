@@ -1,22 +1,25 @@
 import registry from "./university-marks-local.json";
 import published from "./university-marks-published.json";
+import titles from "./university-marks-title.json";
 
 export type UniversityMarkSize = "hero" | "small" | "chip" | "directory";
 
-interface LocalCompactMark {
+interface MarkEntry {
   file: string;
   width: number;
   height: number;
   minimumWidth: number;
   maximumWidth: number | null;
   minimumDisplaySlot?: number[] | null;
-  actual32Accepted: boolean;
   backing: string;
   role: string;
   limitations: string[];
   publicationApproved: boolean;
   publicUseReviewRequired: boolean;
   legacyGeometryCorrection?: boolean;
+}
+interface LocalCompactMark extends MarkEntry {
+  actual32Accepted: boolean;
 }
 
 /** Explicit local preview; this registry never supplies a production mark. */
@@ -28,10 +31,24 @@ export function getLocalCompactMark(slug: string, size: UniversityMarkSize) {
 /** Two explicitly selected local title candidates; never read by production. */
 export function getLocalTitleMark(slug: string, size: UniversityMarkSize) {
   if (process.env.NODE_ENV !== "development" || size !== "hero") return undefined;
-  const mark = (registry.titleEntries as Record<string, LocalCompactMark>)[slug];
+  return selectTitleMark(registry.titleEntries, slug);
+}
+
+/** Only explicitly exported title variants may fill a missing production hero. */
+export function getExportedTitleMark(slug: string) {
+  const mark = selectTitleMark(titles.entries, slug);
+  return mark ? {...mark, source: `${titles.assetPrefix}/${mark.file}`} : undefined;
+}
+
+export function legacyTitleBacking(slug: string) {
+  return (titles.legacyBacking as Record<string, string>)[slug];
+}
+
+function selectTitleMark(entries: Record<string, MarkEntry>, slug: string) {
+  const mark = entries[slug];
   if (!mark || mark.role !== "title") return undefined;
   const scale = Math.min(1, (mark.maximumWidth ?? 96) / mark.width);
-  if (mark.width * scale < mark.minimumWidth) return undefined;
+  if (mark.width * scale < mark.minimumWidth - 0.01) return undefined;
   return {...mark, displayWidth:mark.width * scale, displayHeight:mark.height * scale,
     frameWidth:undefined, frameHeight:undefined};
 }

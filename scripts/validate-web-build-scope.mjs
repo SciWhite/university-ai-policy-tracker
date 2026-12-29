@@ -69,7 +69,7 @@ function validateRenderAttempts(root) {
   const file = source(root, "apps/web/next.config.ts");
   const experimental = property(declaration(file, "nextConfig"), "experimental");
   const attempts = property(experimental, "staticGenerationRetryCount");
-  // Next 16.4.2 passes this value as maxAttempts, not additional retries.
+  // Next 16.4.5 passes this value as maxAttempts, not additional retries.
   // Zero skips rendering entirely, including the framework error pages.
   if (!attempts || !ts.isNumericLiteral(attempts) || attempts.text !== "1" ||
       experimental.properties.some(item => ts.isSpreadAssignment(item))) {

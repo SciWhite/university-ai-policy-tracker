@@ -21,7 +21,8 @@ The scope is S0–G1 plus coverage. Drafting, review and release are separate pi
 Take the next QS ranks not yet V6, 9–10 per batch. Check both lists live (one request each):
 
 ```bash
-curl -s https://eduaipolicy.org/api/public/v1/policy-pages/v6.json        # live V6 slugs (223 on 2026-11-28)
+# One change entry per current V6 school, including schools unchanged in this release.
+curl -fsS https://eduaipolicy.org/api/public/v1/policy-pages/v6/changes/latest.json | jq -er '.changes[].slug'
 curl -s https://eduaipolicy.org/api/public/v1/universities.json           # summary text has "QS 2026 rank =NNN"
 ```
 
@@ -46,12 +47,11 @@ Make sure no other session or workspace already holds them (`ls …/.local/polic
 
 ## 3. Launch prompt
 
-Copy the latest template and change only the batch block:
-`/Users/newvolume/Library/Application Support/Claude/side-session-notes/local_be50215b-312e-4db1-8466-a320e4f5e687/opencode-batch11-launch-prompt.md`.
+Prepare the launch prompt from [the crawl spec](opencode-crawl-spec.md) and the assigned batch. Do not rely on a prior session’s private notes.
 It must contain:
 - the spec path to read first (it is binding);
 - batchId `batchNN-oc-YYYYMMDD`, revision, placeholder contentId, mode `add`;
-- the workspace `/Users/newvolume/Documents/uapt-v6-source-metadata/.local/policy-v6/<batchId>/`;
+- the workspace `<assigned-checkout>/.local/policy-v6/<batchId>/`;
 - the school table (slug, rank, abbr, language);
 - the model per task (spec §4.4) and "ChatGPT first" (spec §4.2);
 - the hard limits;

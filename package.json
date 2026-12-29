@@ -25,7 +25,7 @@
     "dev:worker": "pnpm --filter @uapt/worker dev",
     "build": "node scripts/program-build.mjs build --local --sha HEAD",
     "lint": "pnpm -r lint",
-    "check": "pnpm db:generate && pnpm validate:i18n && pnpm validate:entity-aliases && pnpm validate:public-contract && pnpm validate:tool-records && pnpm validate:analysis-contract && pnpm validate:policy-snapshot && pnpm audit:policy-analysis && pnpm smoke:analysis-pages && pnpm smoke:entity-search && pnpm smoke:source-diffs && pnpm validate:openclaw-artifacts && pnpm validate:dataset-release && pnpm validate:v6-shards && pnpm validate:v6-release && pnpm validate:v6-source-metadata && pnpm audit:public-data && pnpm typecheck && pnpm lint",
+    "check": "pnpm db:generate && pnpm validate:i18n && pnpm validate:entity-aliases && pnpm validate:public-contract && pnpm validate:tool-records && pnpm validate:analysis-contract && pnpm validate:policy-snapshot && pnpm audit:policy-analysis && pnpm smoke:analysis-pages && pnpm smoke:entity-search && pnpm smoke:source-diffs && pnpm validate:openclaw-artifacts && pnpm validate:dataset-release && pnpm validate:v6-shards && pnpm validate:v6-release && pnpm test:v6-title-marks && pnpm validate:v6-source-metadata && pnpm audit:public-data && pnpm typecheck",
     "smoke:universities-index": "tsx scripts/smoke-universities-index.ts",
     "smoke:reference-pages": "tsx scripts/smoke-reference-pages.ts",
     "smoke:pilot-pages": "tsx --tsconfig apps/web/tsconfig.json scripts/smoke-pilot-pages-http.ts",
@@ -59,6 +59,7 @@
     "test:policy-snapshot": "tsx --test tests/policy-snapshot.test.ts",
     "test:policy-snapshot-review": "tsx --test tests/policy-snapshot-independent-review.test.ts",
     "test:index-recovery-pilot": "tsx --tsconfig apps/web/tsconfig.json --test tests/index-recovery-pilot.test.ts",
+    "test:v6-title-marks": "tsx --tsconfig apps/web/tsconfig.json --test tests/v6-title-marks.test.ts",
     "test:visual-assets": "tsx --test tests/visual-assets.test.ts",
     "test:indexnow": "tsx --tsconfig apps/web/tsconfig.json --test tests/indexnow.test.ts",
     "indexnow:dry-run": "tsx --tsconfig apps/web/tsconfig.json scripts/submit-indexnow.ts --latest --dry-run",
@@ -91,6 +92,9 @@
     "test:v6-source-metadata": "python3 -m unittest tests/test_v6_source_metadata.py",
     "validate:mcp-export": "tsc --noEmit -p scripts/tsconfig.mcp-export.json && tsx --tsconfig apps/web/tsconfig.json scripts/validate-mcp-export.ts",
     "test:mcp-acceptance": "pnpm mcp:export && pnpm validate:mcp-export && pnpm test:mcp",
+    "test:v6-shared-template": "NODE_PATH=./apps/web/node_modules tsx --tsconfig apps/web/tsconfig.json --test tests/policy-v6-shared-template.test.tsx",
+    "test:v6-published-compat": "NODE_PATH=./apps/web/node_modules NEXT_PUBLIC_UAPT_V6_PUBLISHED_PAGES=1 UAPT_V6_PUBLISHED_PAGES=1 tsx --tsconfig apps/web/tsconfig.json --test tests/fullweb-published-zone-compat.test.ts",
+    "test:v6-private-compat": "NODE_PATH=./apps/web/node_modules NEXT_PUBLIC_UAPT_V6_PUBLISHED_PAGES=0 UAPT_V6_PUBLISHED_PAGES=0 tsx --tsconfig apps/web/tsconfig.json --test tests/policy-v6-bundle.test.ts tests/policy-bidi-text.test.tsx",
     "test:v6-reading-preview": "tsx --tsconfig apps/web/tsconfig.json --test tests/policy-v6-reading-preview.test.tsx",
     "content:build": "tsx --tsconfig apps/web/tsconfig.json scripts/content-release/build.ts",
     "content:validate": "tsx --tsconfig apps/web/tsconfig.json scripts/content-release/validate.ts",
@@ -123,11 +127,12 @@
     "content:host-release": "python3 scripts/release/content-release.py",
     "content:sync-proof": "python3 scripts/content-release/sync-proof.py",
     "content:index-locales": "tsx --tsconfig apps/web/tsconfig.json scripts/content-release/index-locales.ts",
-    "test:content-release": "tsc --noEmit -p scripts/tsconfig.content-release.json && tsx --tsconfig apps/web/tsconfig.json --test tests/content-release.test.ts tests/content-correct.test.ts tests/reading-record-delta.test.ts tests/content-bundle.test.ts tests/content-index-locales.test.ts tests/r1-index-coverage.test.ts tests/policy-v6-base-tier.test.ts tests/v6-zh-coverage.test.ts"
+    "test:content-release": "tsc --noEmit -p scripts/tsconfig.content-release.json && tsx --tsconfig apps/web/tsconfig.json --test tests/v6-pages-response.test.ts tests/content-release.test.ts tests/content-correct.test.ts tests/reading-record-delta.test.ts tests/content-bundle.test.ts tests/content-index-locales.test.ts tests/r1-index-coverage.test.ts tests/policy-v6-base-tier.test.ts tests/v6-zh-coverage.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "esbuild": "0.27.7",
+    "linkedom": "^0.18.15",
     "tsx": "^4.19.0",
     "typescript": "^5.9.0"
   },

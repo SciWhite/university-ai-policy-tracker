@@ -1,6 +1,6 @@
 """scripts/v6-pipeline: batch config, the discovery gate (G1), the locale gate (G3) and stage refusals.
 Runs on temporary workspaces only; no network, no Crawl4AI, no Firecrawl."""
-import io, json, os, subprocess, sys, tempfile, unittest, zipfile
+import hashlib, io, json, os, subprocess, sys, tempfile, unittest, zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -29,7 +29,7 @@ def zh_input():
     return {'do': [{'text': 'Ask', 'refs': ['p1']}], 'dont': [{'text': 'Paste', 'refs': ['exam']}], 'procedures': {'appeal': ['appeal']},
             'tools': [{'rawToolName': 'Copilot'}],
             'zh': {'hero': ['阿尔法大学的 AI 使用指引', '范围'], 'topics': [['标签', '摘要', '范围']] * 9, 'do': ['先询问'], 'dont': ['不要粘贴'],
-                   'tools': {'Copilot': ['说明', '获取', '费用']}, 'claims': {'p1': '证据一', 'exam': '考试规定', 'appeal': '申诉'}}}
+                   'tools': {'Copilot': ['说明', '获取', '费用']}, 'claimScopes': {'p1': '一门课', 'exam': '考试', 'appeal': '全校'}, 'claims': {'p1': '证据一', 'exam': '考试规定', 'appeal': '申诉'}}}
 
 
 class Workspace(unittest.TestCase):
@@ -62,6 +62,42 @@ class DiscoveryGateTest(Workspace):
         write(self.ws / 'discovery/alpha.json', {'pages': []})
         write(self.ws / 'firecrawl/alpha/leads.json', [{'url': 'https://alpha.edu/rules', 'candidate': True}, {'url': 'https://alpha.edu/news', 'candidate': False}])
         write(self.ws / 'chatgpt-audit/alpha.json', {'documents': [{'url': 'https://www.alpha.edu/policy.pdf'}, {'url': 'https://elsewhere.org/x'}], 'omissions': []})
+
+    def test_pdf_redirect_to_homepage_is_a_gap_even_for_old_receipts(self):
+        self.complete_layers()
+        self.receipt('f01', 'https://alpha.edu/rules')
+        meta = dict(url='https://www.alpha.edu/policy.pdf', finalUrl='https://www.alpha.edu/',
+                    contentType='text/html', status='200', kind='html')
+        write(self.ws / 'captures/alpha/c01.json', meta)
+        report, failures = gates.discovery_gate(self.ws, self.batch)
+        self.assertFalse(failures)  # a typed gap resolves discovery, never counts as usable evidence
+        self.assertEqual(report['alpha']['captured'], 1)
+        self.assertEqual(report['alpha']['textGap'], 1)
+        self.assertEqual(report['alpha']['textGaps'], ['c01'])
+        raw = write(self.ws / 'c01.body', '<html>University homepage</html>')
+        meta['url'] = 'https://alpha.edu/Policy.PDF?download=1'
+        txt = self.ws / 'c01.txt'
+        capture.extract(meta, raw, txt, 'text/html')
+        self.assertEqual(meta['textError']['type'], 'pdf_returned_html')
+        self.assertFalse(txt.exists())
+        self.assertIsNone(B.capture_text_error(dict(url=meta['url'], kind='pdf', status='200')))
+        self.assertIsNone(B.capture_text_error(dict(url='https://alpha.edu/?q=a.pdf', kind='html', status='200')))
+
+    def test_rendered_html_does_not_inherit_an_unrelated_pdf_gap(self):
+        import render_capture
+        old = {'url': 'https://alpha.edu/rules', 'textError': {'type': 'empty_text'}}
+        self.assertIsNone(render_capture.rendered_pdf_gap(old))
+        self.assertEqual(old['textError']['type'], 'empty_text')
+        for pdf in [dict(old, url='https://alpha.edu/Rules.PDF?x=1'), dict(old, contentType='application/pdf')]:
+            self.assertEqual(render_capture.rendered_pdf_gap(pdf)['type'], 'pdf_returned_html')
+
+    def test_checked_at_from_cited_receipts_only(self):
+        dates = ['2026-11-01T12:00:00+02:00', '2026-11-01T10:01:00.010Z']
+        self.assertEqual(B.latest_retrieval(dates), dates[1])
+        with self.assertRaises(ValueError):
+            B.latest_retrieval(['2026-11-01'])
+        with self.assertRaises(ValueError):
+            B.latest_retrieval([])
 
     def test_missing_layer_fails_until_gap_recorded(self):
         report, failures = gates.discovery_gate(self.ws, self.batch)
@@ -105,6 +141,14 @@ class DiscoveryGateTest(Workspace):
 
 
 class LocaleGateTest(Workspace):
+    def test_linked_scopes_are_required_in_chinese(self):
+        inp = zh_input()
+        del inp['zh']['claimScopes']['appeal']
+        self.assertIn('zh.claimScopes missing appeal', gates.input_locale_problems(inp))
+        view = {'studentActions': {'procedures': {'appeal': ['x']}, 'claims': {'x': {'summaryZh': '申请'}}}}
+        self.assertIn('evidence row has no scopeZh: x', gates.view_locale_problems(view))
+
+
     def test_complete_input_passes(self):
         self.assertEqual(gates.input_locale_problems(zh_input()), [])
 
@@ -171,6 +215,54 @@ class StageTest(Workspace):
         report = status.status(self.ws, self.batch)
         self.assertIn('G0 alpha: alpha-university/public-tools.json missing', report['problems'])
         self.assertTrue(report['next'].startswith('Provide the G0 inputs'))
+
+
+class NoReviewReceiptTest(Workspace):
+    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None, batch_id="b-test"):
+        write(self.ws / 'batch.json', batch_json(batchId=batch_id, review=review, changeSummary={'en': change, 'zh': '新增页面。'}))
+        packet = json.dumps({'requiredAcceptance': {'scope': 'presentation_only'}})
+        write(self.ws / 'review/alpha-university.json', packet + (' ' if tamper else ''))
+        write(self.ws / 'review/manifest.json', {'revision': 'v6-test', 'schoolPacketSha256': {
+            'alpha-university': hashlib.sha256(packet.encode()).hexdigest()}})
+        if findings: write(self.ws / 'review/findings/alpha-university.json', findings)
+        code = ("import sys,runpy; sys.path.insert(0, %r); import gates; gates.require=lambda *a, **k: None; "
+                "sys.argv=['receipts.py','--workspace',%r]; runpy.run_path(%r, run_name='__main__')"
+                % (str(PIPE), str(self.ws), str(PIPE / 'receipts.py')))
+        return subprocess.run([sys.executable, '-c', code], capture_output=True, text=True)
+
+    def test_none_mode_says_not_reviewed(self):
+        run = self.receipts({'mode': 'none'})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        out = json.loads((self.ws / 'review/independent-review.json').read_text())
+        self.assertEqual(out['decision'], 'not_reviewed')
+        self.assertEqual(out['receipts']['alpha-university']['reviewer'], B.UNREVIEWED_REVIEWER)
+
+    def test_none_mode_refuses_changed_packets_review_claims_and_open_findings(self):
+        self.assertNotEqual(self.receipts({'mode': 'none'}, tamper=True).returncode, 0)
+        self.assertNotEqual(self.receipts({'mode': 'none'}, change='Added agent-reviewed pages.').returncode, 0)
+        self.assertNotEqual(self.receipts({'mode': 'none'}, findings={'decision': 'reject'}).returncode, 0)
+
+    def test_new_receipts_require_a_mode_and_an_actual_reviewer_only_when_reviewed(self):
+        self.assertFalse(B.unreviewed(batch_json()), 'old packages read as before')
+        for config in [None, {}, {'reviewer': 'Gemini'}, {'mode': 'skip'}, {'mode': 'none', 'reviewer': 'Gemini'},
+                       {'mode': 'independent'}, {'mode': 'independent', 'reviewer': ' '},
+                       {'mode': 'independent', 'reviewer': B.UNREVIEWED_REVIEWER}]:
+            with self.subTest(config=config):
+                self.assertIn('review.mode', self.receipts(config).stderr)
+        self.assertIn('no final findings', self.receipts({'mode': 'independent', 'reviewer': 'Gemini'}).stderr)
+
+    def test_batch_27_is_reviewed_unlike_batches_26_and_28(self):
+        none, reviewed = {'mode': 'none'}, {'mode': 'independent', 'reviewer': 'Gemini'}
+        for number in (26, 28):
+            batch_id = f'batch{number}-20261228'
+            self.assertIn('wrong review.mode', self.receipts(reviewed, batch_id=batch_id).stderr)
+            self.assertEqual(self.receipts(none, batch_id=batch_id).returncode, 0)
+        for number in (25, 27):
+            self.assertIn('wrong review.mode', self.receipts(none, batch_id=f'batch{number}').stderr)
+        run = self.receipts(reviewed, batch_id='batch27-20261228', findings={'decision': 'accept'})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        out = json.loads((self.ws / 'review/independent-review.json').read_text())
+        self.assertEqual((out['decision'], out['reviewer']), ('accepted', 'Gemini'))
 
 
 class ReadbackSourceMetadataTest(unittest.TestCase):
