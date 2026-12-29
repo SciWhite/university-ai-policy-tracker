@@ -2,7 +2,7 @@
 """Write bilingual school briefs from frozen packets for independent presentation review.
 Usage: chatgpt_brief.py --workspace <dir> [review-dir] [out-dir]. The command name is historical.
 """
-import json, pathlib, sys
+import hashlib, json, pathlib, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import v6batch as Bt  # noqa: E402
@@ -10,18 +10,21 @@ import v6batch as Bt  # noqa: E402
 P, args = Bt.workspace_from_argv()
 BATCH = Bt.load(P)
 R = P / (args[0] if len(args) > 0 else BATCH.get('reviewDir', 'review'))
-OUT = P / (args[1] if len(args) > 1 else 'review-brief' if Bt.light_review(BATCH) else 'chatgpt-prerelease')
+light = Bt.light_review(BATCH)
+OUT = P / (args[1] if len(args) > 1 else 'review-brief' if light else 'chatgpt-prerelease')
 OUT.mkdir(exist_ok=True)
 EDITION = BATCH.get('rankingEdition', 'QS 2026')
 allmd = []
 for school in BATCH['schools']:
     slug, rank, abbr = school['slug'], school['rank'], school['abbr']
-    f = R / f'{slug}.json'
-    t = json.loads(f.read_text())['target']
+    raw = (R / f'{slug}.json').read_bytes()
+    t = json.loads(raw)['target']
     s = t['school']
     L = [f"# {s['name']} ({EDITION} {rank}) — page text to check", '',
          f"**Title:** {t['hero']['title']['en']}  ", f"**Overall scope:** {t['hero']['scope']['en']}  ",
          f"**Chinese scope:** {t['hero']['scope']['zh']}", '']
+    if light:
+        L += [f'Copy into findings: `"packetSha256":"{hashlib.sha256(raw).hexdigest()}"`', '']
     L.append('## Topics')
     for tp in s['topics'] + s['additionalTopics']:
         zh = t['topicSummaries'].get(tp['key'], {})

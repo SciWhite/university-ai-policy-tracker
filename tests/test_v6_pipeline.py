@@ -218,9 +218,17 @@ class StageTest(Workspace):
 
 
 class ReviewReceiptTest(Workspace):
-    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None, batch_id="batch26-20261228"):
+    packet = json.dumps({'requiredAcceptance': {'scope': 'presentation_only'}, 'target': {
+        'school': {'name': 'Alpha', 'topics': [], 'additionalTopics': []},
+        'hero': {'title': {'en': 'Guide'}, 'scope': {'en': 'Students', 'zh': '学生'}},
+        'studentActions': {'do': [], 'dont': []}}})
+    light = {'mode': 'independent', 'reviewer': 'claude-sonnet-5-6 medium'}
+    accepted = dict(slug='alpha-university', reviewer=light['reviewer'], decision='accept',
+                    packetSha256=hashlib.sha256(packet.encode()).hexdigest(),
+                    reviewedAt='2026-12-29T11:00:00Z', findings=[{'severity': 'minor', 'problem': 'Two topic gaps'}])
+
+    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None, batch_id="batch26-20261228", packet=packet):
         write(self.ws / 'batch.json', batch_json(batchId=batch_id, review=review, changeSummary={'en': change, 'zh': '新增页面。'}))
-        packet = json.dumps({'requiredAcceptance': {'scope': 'presentation_only'}})
         write(self.ws / 'review/alpha-university.json', packet + (' ' if tamper else ''))
         write(self.ws / 'review/manifest.json', {'revision': 'v6-test', 'schoolPacketSha256': {
             'alpha-university': hashlib.sha256(packet.encode()).hexdigest()}})
@@ -264,10 +272,31 @@ class ReviewReceiptTest(Workspace):
         self.assertEqual((out['decision'], out['reviewer']), ('accepted', 'Gemini'))
 
 
+    def test_light_review_rejects_accept_after_packet_and_manifest_regenerated(self):
+        changed = self.packet.replace('Students', 'Staff')
+        run = self.receipts(self.light, batch_id='batch28', findings=self.accepted, packet=changed)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('packetSha256', run.stderr)
+        self.assertFalse((self.ws / 'review/independent-review.json').exists())
+
+    def test_light_review_rejects_findings_without_packet_hash(self):
+        findings = self.accepted.copy()
+        del findings['packetSha256']
+        run = self.receipts(self.light, batch_id='batch28', findings=findings)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('packetSha256', run.stderr)
+        self.assertFalse((self.ws / 'review/independent-review.json').exists())
+
+    def test_light_review_brief_shows_frozen_packet_hash(self):
+        write(self.ws / 'batch.json', batch_json(batchId='batch28', review=self.light))
+        write(self.ws / 'review/alpha-university.json', self.packet)
+        subprocess.run([sys.executable, PIPE / 'chatgpt_brief.py', '--workspace', self.ws], check=True, capture_output=True)
+        line = f'"packetSha256":"{self.accepted["packetSha256"]}"'
+        for name in ('alpha.md', 'ALL.md'):
+            self.assertIn(line, (self.ws / 'review-brief' / name).read_text())
+
     def test_light_review_requires_school_reviewer_and_no_blockers(self):
-        config = {'mode': 'independent', 'reviewer': 'claude-sonnet-5-6 medium'}
-        accepted = dict(slug='alpha-university', reviewer=config['reviewer'], decision='accept',
-                        reviewedAt='2026-12-29T11:00:00Z', findings=[{'severity': 'minor', 'problem': 'Two topic gaps'}])
+        config, accepted = self.light, self.accepted
         for change in [dict(slug='wrong-school'), dict(reviewer=''), dict(reviewer='other-model'),
                        dict(reviewedAt='not a date'), dict(decision='reject'), dict(findings=None),
                        *[dict(findings=[{'severity': severity}]) for severity in ('blocker','fix','unknown')]]:

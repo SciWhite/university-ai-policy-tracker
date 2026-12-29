@@ -40,8 +40,11 @@ for slug, sha in man['schoolPacketSha256'].items():
     f = R / 'findings' / f'{slug}.json'
     if not f.exists():
         problems.append(f'{slug}: no final findings'); continue
-    fd = json.loads(f.read_text())
+    findings_bytes = f.read_bytes()
+    fd = json.loads(findings_bytes)
     if light:
+        if fd.get('packetSha256') != sha:
+            problems.append(f'{slug}: findings packetSha256 must match the frozen packet'); continue
         if fd.get('slug') != slug or fd.get('reviewer') != reviewer:
             problems.append(f'{slug}: findings must identify this school and the actual reviewer'); continue
         try:
@@ -59,7 +62,7 @@ for slug, sha in man['schoolPacketSha256'].items():
         continue
     req = json.loads(raw)['requiredAcceptance']
     receipts[slug] = {**req, 'reviewer': reviewer, 'reviewedAt': now}
-    rounds[slug] = {'findingsSha256': hashlib.sha256(f.read_bytes()).hexdigest(), 'minorOpen': sum(1 for x in fd.get('findings', []) if x.get('severity') == 'minor')}
+    rounds[slug] = {'findingsSha256': hashlib.sha256(findings_bytes).hexdigest(), 'minorOpen': sum(1 for x in fd.get('findings', []) if x.get('severity') == 'minor')}
 if problems:
     sys.exit('Not issuing receipts:\n' + '\n'.join(problems))
 if UNREVIEWED:

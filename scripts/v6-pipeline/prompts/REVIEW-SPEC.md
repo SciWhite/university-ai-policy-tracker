@@ -15,9 +15,10 @@ Do not block for missing topics or gaps (one or two missing items still pass), s
 sources, or a caveat you would have liked. Note at most 3 of these per school as `minor`, or none.
 
 Write `<batch>/review/findings/<slug>.json` (use the configured reviewDir). Record your actual model and effort.
+Copy `packetSha256` exactly from the school brief you read. If the packet changes, review the updated brief before issuing new findings.
 
 ```json
-{"slug":"...","decision":"accept|reject","reviewedAt":"<current UTC ISO time from `date -u`>","reviewer":"claude-sonnet-5-6 medium","method":"light review 2026-12-29",
+{"slug":"...","packetSha256":"<64 hex characters from this school's brief>","decision":"accept|reject","reviewedAt":"<current UTC ISO time from `date -u`>","reviewer":"claude-sonnet-5-6 medium","method":"light review 2026-12-29",
  "findings":[{"severity":"blocker|minor","where":"topic:exams.summary.zh","problem":"...","evidence":"quote or capture:line","suggestedText":"exact EN and/or ZH replacement"}]}
 ```
 
