@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { UniversityHomepageMark } from "../apps/web/components/university-homepage-mark";
+import credits from "../apps/web/lib/university-mark-attributions.json";
 import titles from "../apps/web/lib/university-marks-title.json";
 
 const web = createRequire(new URL("../apps/web/package.json", import.meta.url));
@@ -11,6 +12,12 @@ const { renderToStaticMarkup } = web("react-dom/server");
 export function checkV6TitleMarks(slugs: readonly string[]) {
   assert.notEqual(process.env.NODE_ENV, "development", "Run the export check without private development marks");
   assert.ok(slugs.length, "No V6 schools found in the active content pointer");
+  const required = Object.entries(titles.entries).filter(([, mark]) => mark.limitations.includes("attribution_required"));
+  assert.deepEqual(Object.keys(credits).sort(), required.map(([slug]) => slug).sort(), "Title mark credits must match attribution requirements");
+  for (const credit of Object.values(credits)) {
+    assert.ok(credit.name.trim());
+    assert.equal(new URL(credit.url).protocol, "https:");
+  }
   const missing: string[] = [];
   for (const slug of slugs) {
     const html = renderToStaticMarkup(UniversityHomepageMark({ slug, name: slug }));
