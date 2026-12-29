@@ -83,6 +83,14 @@ class DiscoveryGateTest(Workspace):
         self.assertIsNone(B.capture_text_error(dict(url=meta['url'], kind='pdf', status='200')))
         self.assertIsNone(B.capture_text_error(dict(url='https://alpha.edu/?q=a.pdf', kind='html', status='200')))
 
+    def test_rendered_html_does_not_inherit_an_unrelated_pdf_gap(self):
+        import render_capture
+        old = {'url': 'https://alpha.edu/rules', 'textError': {'type': 'empty_text'}}
+        self.assertIsNone(render_capture.rendered_pdf_gap(old))
+        self.assertEqual(old['textError']['type'], 'empty_text')
+        for pdf in [dict(old, url='https://alpha.edu/Rules.PDF?x=1'), dict(old, contentType='application/pdf')]:
+            self.assertEqual(render_capture.rendered_pdf_gap(pdf)['type'], 'pdf_returned_html')
+
     def test_checked_at_from_cited_receipts_only(self):
         dates = ['2026-11-01T12:00:00+02:00', '2026-11-01T10:01:00.010Z']
         self.assertEqual(B.latest_retrieval(dates), dates[1])
