@@ -9,6 +9,7 @@ UAPT_V6_WORKSPACE. Nothing batch-specific is hard-coded in a script any more (20
 import hashlib, json, os, re, sys
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 SCHEMA = 'uapt-v6-batch-v1'
 REPO = Path(__file__).resolve().parents[2]
@@ -16,6 +17,26 @@ SLUG = re.compile(r'^[a-z0-9][a-z0-9-]{1,120}$')
 ABBR = re.compile(r'^[a-z0-9][a-z0-9-]{0,30}$')
 TOPIC_KEYS = ['coursework', 'exams', 'disclosure', 'privacy_data', 'approved_tools', 'research_publication',
               'academic_integrity', 'teaching_guidance', 'security_procurement']
+
+def capture_text_error(meta):
+    """Classify old receipts too, without rewriting their hashes."""
+    if meta.get('textError'):
+        return meta['textError']
+    path = unquote(urlsplit(meta.get('url', '')).path).lower().rstrip('/')
+    if (meta.get('kind') == 'html' and
+            (path.endswith('.pdf') or meta.get('contentType', '').lower().startswith('application/pdf'))):
+        return {'type': 'pdf_returned_html', 'detail': 'Expected a PDF but received HTML'}
+
+
+def latest_retrieval(timestamps):
+    """Compare actual instants and keep the exact selected receipt value."""
+    def instant(value):
+        dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            raise ValueError('retrievedAt requires a timezone')
+        return dt
+    return max(timestamps, key=instant)
+
 
 # Discovery vocabulary (union of the three 2026-11 batches); batch.json may add more.
 DEFAULT_KEYWORDS = [

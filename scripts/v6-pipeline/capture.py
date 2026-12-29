@@ -132,7 +132,12 @@ def extract(meta, raw, txt, content):
             else:
                 txt.write_text(text); meta['kind'] = 'docx'
     elif 'html' in content or b.lstrip()[:1] == b'<':
-        txt.write_text(html_lines(b)); meta['kind'] = 'html'
+        meta['kind'] = 'html'
+        error = B.capture_text_error(meta)
+        if error:
+            meta['textError'] = error
+        else:
+            txt.write_text(html_lines(b))
 
 
 def write_receipt(path, meta):

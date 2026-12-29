@@ -74,7 +74,13 @@ export function getLocalV6StudentActions(view: LocalV6Bundle): V6StudentActions 
       if ((row.basisObjectType === "private_evidence" ? Boolean(view.publication) : !acceptedPresentationEvidence(view)) || !row.basisRef || row.id !== `${row.basisRef.topicKey}:${row.basisRef.groupId}`) return undefined;
       const topic = [...view.school.topics, ...view.school.additionalTopics].find(t => t.key === row.basisRef!.topicKey);
       const group = topic?.claims.find(c => c.id === row.basisRef!.groupId);
-      if (!group || !topic || row.text !== group.text || row.scope !== (topic.evidenceScope ?? topic.scope) ||
+      if (!group || !topic || row.text !== group.text) return undefined;
+      // Frozen legacy groups have no scope of their own. Keep their original topic binding.
+      if (group.scope === undefined && group.scopeZh === undefined) {
+        if (row.scopeZh !== undefined || row.scope !== (topic.evidenceScope ?? topic.scope)) return undefined;
+      } else if (!group.scope?.trim() || !/[㐀-鿿]/.test(group.scopeZh ?? '') ||
+                 row.scope !== group.scope || row.scopeZh !== group.scopeZh) return undefined;
+      if (
         group.evidence.some(e => !e.hash || !/^[a-f0-9]{64}$/.test(e.hash)) ||
         JSON.stringify(row.evidence) !== JSON.stringify(group.evidence.map(e => ({quote:e.quote,url:e.url,language:e.language,hash:e.hash,location:e.location ?? ""})))) return undefined;
       continue;

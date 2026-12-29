@@ -15,6 +15,7 @@ import { acceptV6SchoolInput } from '../../apps/web/lib/policy-v6-input';
 import { validateV6Completeness } from '../../apps/web/lib/policy-v6-completeness';
 import { selectTree } from '../../scripts/content-release/lib';
 import { loadSelected } from '../../scripts/content-release/correct';
+import { attachGuideEvidence } from './guide-evidence';
 import { loadBatch, requireGatePassed, workspaceFromArgv } from './batch';
 
 const { ws: P } = workspaceFromArgv();
@@ -78,6 +79,7 @@ async function main() {
     const reviewedClaims = view.claims;
     view.claims = canonical.claims;
     view.sources = canonical.officialSources;
+    const localScopes = view.claimScopes;
     view.claimScopes = Object.fromEntries(decisions.map((x: any) => [x.claimId, x.scope]));
     view.claimDispositions = decisions;
     view.school.fingerprint = canonicalHash;
@@ -98,6 +100,7 @@ async function main() {
     for (const id of needed) {
       const original = guide.claims[id];
       assert.ok(original?.evidence.length, slug + ' ' + id);
+      assert.equal(original.scope, localScopes[id], slug + ': original claim scope changed ' + id);
       const options = topics(view);
       const score = (t: any) => original.evidence.filter((e: any) => t.claims.some((group: any) => group.evidence.some((r: any) => e.url === r.url && e.hash === r.hash && (r.quote.includes(e.quote) || e.quote.includes(r.quote))))).length;
       const best = options.reduce((a: any, b: any) => score(a) >= score(b) ? a : b);
@@ -112,10 +115,9 @@ async function main() {
         const source = topics(view).flatMap((t: any) => t.claims.flatMap((g: any) => g.evidence)).find((x: any) => x.url === e.url && x.hash === e.hash);
         return { ...e, title: source?.title ?? attribution?.citationTitle ?? new URL(e.url).hostname, retrievedAt: source?.retrievedAt ?? attribution?.retrievedAt };
       });
-      topic.claims.push({ id: groupId, text: original.text, evidence: sourceEvidence });
-      const publicId = topic.key + ':' + groupId;
-      copy[publicId] = { ...original, id: publicId, basisObjectType: 'private_evidence', basisRef: { topicKey: topic.key, groupId }, scope: topic.scope };
-      remapped[id] = publicId;
+      const row = attachGuideEvidence(topic, groupId, original, sourceEvidence);
+      copy[row.id] = row;
+      remapped[id] = row.id;
     }
     guide.claims = copy;
     for (const a of [...guide.do, ...guide.dont]) a.claimIds = a.claimIds.map((id: string) => remapped[id]);

@@ -64,6 +64,7 @@ selector is re-checked against the captured text, so a wrong line number fails t
     "do": ["与 do 一一对应的中文"],
     "dont": ["与 dont 一一对应的中文"],
     "tools": {"<rawToolName>": ["中文说明", "中文获取方式", "中文费用"]},
+    "claimScopes": {"<every ref used in do/dont/procedures>": "该条证据的适用范围，不能用主题范围替代"},
     "claims": {"<every ref used in do/dont/procedures: pN or fact key>": "该证据行所显示英文的忠实中文译文"}
   }
 }
@@ -84,6 +85,8 @@ selector is re-checked against the captured text, so a wrong line number fails t
   `public-tools.json` and map it to a tool `key` (or to `null` with status `UNVERIFIED` and a reason).
 - `historical`: optional. Map a historical record (by id suffix) to the current claim/fact/tool that covers it; anything
   unmapped is kept as HELD automatically. Do not force mappings.
+- `zh.claimScopes`: translate each linked claim or fact's own scope, keyed by the same refs as `zh.claims`.
+  Set the English scope explicitly when it differs from the overall guide. The topic does not determine the scope.
 - `zh.claims` (required since batch 3; the locale gate fails without it): one entry per distinct ref used in `do`, `dont` and `procedures`. It is shown on /zh/ instead of the
   English evidence-row text. Translate exactly the English the row shows: for a fact key that is the fact's `text`; for
   `pN` it is your reviewed `claims[N-1].text` (check `<slug>/view.json` → `studentActions.claims[<id>].text` after building). Same meaning, scope, modality, numbers and deadline units/start events.

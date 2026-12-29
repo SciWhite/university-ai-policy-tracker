@@ -63,7 +63,7 @@ for school in Bt.schools(BATCH, args):
     def source(k):
         if k in source_map: return source_map[k]
         m = source_data[k]; raw = captures / (k + '.body'); txt = captures / (k + '.txt')
-        assert m['status'] == '200' and raw.exists() and txt.exists(), (abbr, k, m.get('status'))
+        assert m['status'] == '200' and not Bt.capture_text_error(m) and raw.exists() and txt.exists(), (abbr, k, m.get('status'))
         assert h(raw) == m['rawSha256'] and h(txt) == m['textSha256'], (abbr, k)
         sid = 'source-' + sha(m['url'])[:16]
         rawrel = 'sources/' + raw.name; textrel = 'sources/' + txt.name
@@ -72,7 +72,7 @@ for school in Bt.schools(BATCH, args):
             dest = bundle / rel
             if not dest.exists(): dest.hardlink_to(r)
         s = dict(sourceId=sid, url=m['url'], title=cfg['titles'].get(k, k), rawFile=rawrel, textFile=textrel, rawSha256=h(raw), textSha256=h(txt),
-                 language=m['language'], retrievedAt=m['retrievedAt'], publisher=name, documentKind=m['kind'])
+                 language=cfg.get('sourceLanguages', {}).get(k, m['language']), retrievedAt=m['retrievedAt'], publisher=name, documentKind=m['kind'])
         source_map[k] = s
         return s
 
@@ -104,6 +104,11 @@ for school in Bt.schools(BATCH, args):
         return eid
 
     def ids(seq): return list(dict.fromkeys(bind(e) for e in seq))
+    def checked_at(evidence_ids):
+        cited = set(evidence_ids)
+        return Bt.latest_retrieval(source_map[key[0]]['retrievedAt'] for key, binding in bindings.items()
+                                   if binding['evidenceId'] in cited)
+
     publicclaims = []; facts = []; record_audit = {}; project = {}; decisions = {}; held = []
     for idx, (c, ci) in enumerate(zip(current, cfg['claims'], strict=True), 1):
         rid = c['id']; obj = bypublic[rid]; key = obj['recordKey']; ee = ids(ci.get('evidence', []))
@@ -115,10 +120,10 @@ for school in Bt.schools(BATCH, args):
         display = 'VERIFIED' if ee and status not in ['UNVERIFIED', 'BROKEN_SOURCE', 'STALE', 'CONTRADICTED'] else 'UNVERIFIED'
         if display == 'UNVERIFIED': held.append(rid)
         publicclaims.append(dict(claimId=rid, claimType=c['claimType'], auditStatus=display, sourceAuditStatus=status, useReviewedReplacement=True,
-                                 originalClaimText=c['claimText'], suggestedClaimEn=new, evidenceIds=ee, scope=scope, checkedAt=NOW))
+                                 originalClaimText=c['claimText'], suggestedClaimEn=new, evidenceIds=ee, scope=scope, checkedAt=checked_at(ee) if ee else None))
     for k, f in cfg.get('facts', {}).items():
         rid = 'local-' + abbr + '-v6-' + k; ee = ids(f['evidence']); project[k] = (rid, f['scope'], ee)
-        facts.append(dict(draftId=rid, statement=f['text'], auditStatus='VERIFIED', reviewState='agent_reviewed', topic=f['topic'], scope=f['scope'], evidenceIds=ee))
+        facts.append(dict(draftId=rid, statement=f['text'], auditStatus='VERIFIED', reviewState='agent_reviewed', topic=f['topic'], scope=f['scope'], evidenceIds=ee, checkedAt=checked_at(ee)))
     tools = []; toolbasis = {}
     for t0 in cfg.get('tools', []):
         t = copy.deepcopy(t0); key = t.pop('key'); t['evidenceIds'] = ids(t.pop('evidence')); toolbasis[key] = t; tools.append(t)
@@ -168,7 +173,8 @@ for school in Bt.schools(BATCH, args):
     put(out / 'bundle.json', rawbundle)
     put(out / 'manifest.json', dict(schemaVersion='uapt-private-audit-repaired-candidate-v1', files={str(f.relative_to(bundle)): dict(sha256=h(f), bytes=f.stat().st_size) for f in sorted(bundle.rglob('*')) if f.is_file()}))
     rev = LOCAL_PREFIX + '-' + abbr + '-local-' + BATCH['batchId']
-    mapping = dict(slug=slug, name=name, revision=rev, checkedAt=NOW, sourceBundleSha256=h(out / 'bundle.json'), claimTypes={t: t for t in ['academic_integrity', 'privacy', 'research', 'teaching']},
+    checked = Bt.latest_retrieval(s['retrievedAt'] for s in source_map.values())
+    mapping = dict(slug=slug, name=name, revision=rev, checkedAt=checked, sourceBundleSha256=h(out / 'bundle.json'), claimTypes={t: t for t in ['academic_integrity', 'privacy', 'research', 'teaching']},
                    additionalTopicKeys=keys[6:], topics=ml, topicSummaries=summaries, topicScopes=scopes, sourceTitles={}, tools=tools,
                    hero=dict(title=bl('Using AI at ' + name), scope=bl(cfg['scope']), images={'hero': '', 'do': '', 'dont': ''}, actions={'do': [], 'dont': []}), heldClaimIds=held)
     put(d / 'mapping.json', mapping)
@@ -176,7 +182,7 @@ for school in Bt.schools(BATCH, args):
     view = get(d / 'view-adapted.json'); view['localPreviewLanguage'] = 'en'; view['candidateOnly'] = True
     for topic in view['school']['topics'] + view['school']['additionalTopics']:
         for group in topic['claims']:
-            group['checkedAt'] = NOW
+            group['checkedAt'] = Bt.latest_retrieval(e['retrievedAt'] for e in group['evidence'])
             for e in group['evidence']:
                 s = next(s for s in source_map.values() if s['sourceId'] == group['id'])
                 assert e['quote'] in (bundle / s['textFile']).read_text() and s['url'] == e['url']
@@ -200,7 +206,7 @@ for school in Bt.schools(BATCH, args):
         return keys[0]
     for side in ['do', 'dont']: view['hero']['actions'][side] = [dict(key=akey(a), en=a['en'], zh='') for a in locact[side]]
     put(d / 'view-prehash.json', view)
-    put(d / 'audit.json', dict(schemaVersion='uapt-private-v6-school-audit-v1', slug=slug, name=name, rankYear=2026, rank=rank, language='en', institutionAuditStatus='PARTIAL', publicationApproved=False, verifiedOn=NOW,
+    put(d / 'audit.json', dict(schemaVersion='uapt-private-v6-school-audit-v1', slug=slug, name=name, rankYear=2026, rank=rank, language='en', institutionAuditStatus='PARTIAL', publicationApproved=False, verifiedOn=checked,
                                basis=dict(publicRecordSha256=h(d / 'public.json'), publicToolsSha256=h(d / 'public-tools.json'), historicManifestSha256=history['parentManifestSha256'], historicSubsetSha256=h(d / 'historical-inventory.json'), registrySha256=h(W / 'docs/policy-audit-requirements-v1.1.json')),
                                historicalSourceObjectGaps=archive_gaps, publicClaimIdsNewerThanInventory=newer_public, publicClaimIds=list(decisions), preservedRecordKeys=list(record_audit), recordAudit=list(record_audit.values()), publicToolAudit=tool_audit,
                                verifiedNamedLocalTools=[t['rawToolName'] for t in tools], unresolvedHistoricalRecordKeys=workflow_holds, excludedClaimIds=held, sourceReadbacks=list(source_data.values()), gaps=gaps,

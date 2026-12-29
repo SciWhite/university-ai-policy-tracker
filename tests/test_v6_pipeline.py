@@ -29,7 +29,7 @@ def zh_input():
     return {'do': [{'text': 'Ask', 'refs': ['p1']}], 'dont': [{'text': 'Paste', 'refs': ['exam']}], 'procedures': {'appeal': ['appeal']},
             'tools': [{'rawToolName': 'Copilot'}],
             'zh': {'hero': ['阿尔法大学的 AI 使用指引', '范围'], 'topics': [['标签', '摘要', '范围']] * 9, 'do': ['先询问'], 'dont': ['不要粘贴'],
-                   'tools': {'Copilot': ['说明', '获取', '费用']}, 'claims': {'p1': '证据一', 'exam': '考试规定', 'appeal': '申诉'}}}
+                   'tools': {'Copilot': ['说明', '获取', '费用']}, 'claimScopes': {'p1': '一门课', 'exam': '考试', 'appeal': '全校'}, 'claims': {'p1': '证据一', 'exam': '考试规定', 'appeal': '申诉'}}}
 
 
 class Workspace(unittest.TestCase):
@@ -62,6 +62,34 @@ class DiscoveryGateTest(Workspace):
         write(self.ws / 'discovery/alpha.json', {'pages': []})
         write(self.ws / 'firecrawl/alpha/leads.json', [{'url': 'https://alpha.edu/rules', 'candidate': True}, {'url': 'https://alpha.edu/news', 'candidate': False}])
         write(self.ws / 'chatgpt-audit/alpha.json', {'documents': [{'url': 'https://www.alpha.edu/policy.pdf'}, {'url': 'https://elsewhere.org/x'}], 'omissions': []})
+
+    def test_pdf_redirect_to_homepage_is_a_gap_even_for_old_receipts(self):
+        self.complete_layers()
+        self.receipt('f01', 'https://alpha.edu/rules')
+        meta = dict(url='https://www.alpha.edu/policy.pdf', finalUrl='https://www.alpha.edu/',
+                    contentType='text/html', status='200', kind='html')
+        write(self.ws / 'captures/alpha/c01.json', meta)
+        report, failures = gates.discovery_gate(self.ws, self.batch)
+        self.assertFalse(failures)  # a typed gap resolves discovery, never counts as usable evidence
+        self.assertEqual(report['alpha']['captured'], 1)
+        self.assertEqual(report['alpha']['textGap'], 1)
+        self.assertEqual(report['alpha']['textGaps'], ['c01'])
+        raw = write(self.ws / 'c01.body', '<html>University homepage</html>')
+        meta['url'] = 'https://alpha.edu/Policy.PDF?download=1'
+        txt = self.ws / 'c01.txt'
+        capture.extract(meta, raw, txt, 'text/html')
+        self.assertEqual(meta['textError']['type'], 'pdf_returned_html')
+        self.assertFalse(txt.exists())
+        self.assertIsNone(B.capture_text_error(dict(url=meta['url'], kind='pdf', status='200')))
+        self.assertIsNone(B.capture_text_error(dict(url='https://alpha.edu/?q=a.pdf', kind='html', status='200')))
+
+    def test_checked_at_from_cited_receipts_only(self):
+        dates = ['2026-11-01T12:00:00+02:00', '2026-11-01T10:01:00.010Z']
+        self.assertEqual(B.latest_retrieval(dates), dates[1])
+        with self.assertRaises(ValueError):
+            B.latest_retrieval(['2026-11-01'])
+        with self.assertRaises(ValueError):
+            B.latest_retrieval([])
 
     def test_missing_layer_fails_until_gap_recorded(self):
         report, failures = gates.discovery_gate(self.ws, self.batch)
@@ -105,6 +133,14 @@ class DiscoveryGateTest(Workspace):
 
 
 class LocaleGateTest(Workspace):
+    def test_linked_scopes_are_required_in_chinese(self):
+        inp = zh_input()
+        del inp['zh']['claimScopes']['appeal']
+        self.assertIn('zh.claimScopes missing appeal', gates.input_locale_problems(inp))
+        view = {'studentActions': {'procedures': {'appeal': ['x']}, 'claims': {'x': {'summaryZh': '申请'}}}}
+        self.assertIn('evidence row has no scopeZh: x', gates.view_locale_problems(view))
+
+
     def test_complete_input_passes(self):
         self.assertEqual(gates.input_locale_problems(zh_input()), [])
 

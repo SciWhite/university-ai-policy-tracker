@@ -43,6 +43,9 @@ export interface LabTopic {
     id: string;
     text: string;
     checkedAt?: string;
+    /** Action and procedure groups can have narrower or broader scope than their topic. */
+    scope?: string;
+    scopeZh?: string;
     basisObjectType?: "source";
     evidence: {
       quote: string;
