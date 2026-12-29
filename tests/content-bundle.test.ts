@@ -52,8 +52,16 @@ test("buildBundle writes the delta, a dehydrated sync package and a bound bundle
     writeFileSync(path.join(syncDir, "event.json"), JSON.stringify({ basisSha256: sha(manifestBytes), syncContractVersion: "2.1.0", phase: "candidate" }));
     writeFileSync(path.join(syncDir, "proof/public-change-history/objects/x.json"), shared);
     const out = path.join(root, "op");
-    const result = buildBundle({ contentRoot: store, contentId: "c-new", opId: "content-new", syncDir, schools: ["alpha-university"], changesRevision: "v6-rev",
-      authorization: 'User: "publish"', holdReason: "test", out });
+    const options = { contentRoot: store, contentId: "c-new", opId: "content-new", syncDir, schools: ["alpha-university"], changesRevision: "v6-rev",
+      authorization: 'User: "publish"', holdReason: "test", out };
+    const pages = path.join(store, "releases/c-new/tree/data/public-v6-pages");
+    mkdirSync(pages, { recursive: true });
+    const pointer = path.join(pages, "current.json");
+    writeFileSync(pointer, JSON.stringify({ slugs: ["tilburg-university", "missing-v6-title"] }));
+    assert.throws(() => buildBundle(options), /Export a title mark.*missing-v6-title/);
+    assert.ok(!existsSync(out), "reject a missing candidate mark before creating any output");
+    writeFileSync(pointer, JSON.stringify({ slugs: ["tilburg-university"] }));
+    const result = buildBundle(options);
     assert.equal(result.objects, 1);
     const bundleRaw = readFileSync(path.join(out, "bundle.json"));
     assert.equal(result.bundleSha256, sha(bundleRaw));

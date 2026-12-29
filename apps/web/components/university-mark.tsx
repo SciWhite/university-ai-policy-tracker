@@ -42,7 +42,7 @@ export function UniversityMark({
   const detailed = hero || Boolean(mark?.[6]);
   const width = local?.width ?? (mark ? Number(mark[detailed ? 3 : 1]) : 0);
   const height = local?.height ?? (mark ? Number(mark[detailed ? 4 : 2]) : 0);
-  const wide = hero ? width >= 3 * height && height > 0 : mark?.[6] && !local;
+  const wide = exportedTitle ? width >= 3 * height : mark?.[6] && !local;
   const source = local ? ("source" in local ? String(local.source) : `/api/local/university-marks/${local.file}`) : mark
     ? `/assets/university-marks/20261013/${mark[0]}/${detailed ? "hero" : "small"}.webp`
     : undefined;
@@ -57,6 +57,12 @@ export function UniversityMark({
     "--local-mark-frame-width": local.frameWidth ? `${local.frameWidth}px` : undefined,
     "--local-mark-frame-height": local.frameHeight ? `${local.frameHeight}px` : undefined,
   } as CSSProperties : undefined;
+  // Reserve clear space inside the carrier when the official mark requires it.
+  const titleStyle = exportedTitle && local ? {
+    ...localStyle,
+    minWidth: local.minimumDisplaySlot?.[0] ?? local.minimumWidth + 8,
+    minHeight: local.minimumDisplaySlot?.[1] ?? Math.ceil(local.minimumWidth * height / width) + 8,
+  } : localStyle;
   return (
     <span
       className={`university-mark university-mark--${size}${mark && !local && imageAvailable ? " university-mark--accepted" : ""}${local && imageAvailable ? " university-mark--local" : ""}${darkBacking && imageAvailable ? " university-mark--reversed" : ""}${wide ? " university-mark--wide" : ""}`}
@@ -64,9 +70,7 @@ export function UniversityMark({
       data-mark-status={imageAvailable ? status : source ? "image-failed" : "unavailable"}
       data-mark-publication-approved={local ? "false" : undefined}
       data-mark-minimum-width={local?.minimumWidth}
-      style={hero && height > width && width > 0
-        ? { ...localStyle, minHeight: Math.ceil((local?.minimumWidth ?? 48) * height / width) + 8 }
-        : localStyle}
+      style={titleStyle}
       aria-hidden="true"
     >
       {imageAvailable ? (

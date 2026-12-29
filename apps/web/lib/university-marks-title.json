@@ -156,15 +156,18 @@
       "nativeRasterUpscaleAllowed": false
     },
     "daegu-gyeongbuk-institute-of-science-and-technology-dgist": {
-      "file": "2644c440161ca8288086b78f9fc160ed33edb2b49200eaad9dd1ab34c6da02a5.webp",
+      "file": "98163cef195412712838a78b1dc0f4fdcc3caa90b5103dac96d93d086415c526.webp",
       "width": 192,
-      "height": 191,
+      "height": 192,
       "minimumWidth": 48,
       "maximumWidth": 96,
       "backing": "light",
       "role": "title",
       "identityId": "qs-core:24904",
-      "limitations": [],
+      "limitations": [
+        "official_emblem",
+        "complete_colour_variant"
+      ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
@@ -363,33 +366,18 @@
       "nativeRasterUpscaleAllowed": false
     },
     "indiana-university-bloomington": {
-      "file": "8721e9a4c65bbe9c2538ee15424092bc18440886cbd286227ada8a1cecdb238a.webp",
-      "width": 192,
-      "height": 192,
+      "file": "f2a6dd977a03d344372e0f8a22a434da5161a179c98144d48a3156d4537b575b.webp",
+      "width": 144,
+      "height": 176,
       "minimumWidth": 48,
-      "maximumWidth": 96,
+      "maximumWidth": 72,
       "backing": "light",
       "role": "title",
       "identityId": "qs-core:289",
       "limitations": [
-        "third_party_provenance_requires_official_version_and_identity_review",
-        "actual32_visual_review_pending"
-      ],
-      "publicationApproved": false,
-      "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false
-    },
-    "institut-national-des-sciences-appliquees-de-lyon-insa": {
-      "file": "5bb9ebc03c41d4e553c897949f93941e9f84f5890132f27f1945a0747a2ceafc.webp",
-      "width": 192,
-      "height": 52,
-      "minimumWidth": 48,
-      "maximumWidth": 96,
-      "backing": "light",
-      "role": "title",
-      "identityId": "qs-core:2461",
-      "limitations": [
-        "wordmark_not_compact"
+        "trident_tab",
+        "permission_required_noncommercial",
+        "adjacent_full_school_name_required"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
@@ -572,15 +560,20 @@
       "nativeRasterUpscaleAllowed": false
     },
     "national-university-of-sciences-and-technology-nust-islamabad": {
-      "file": "8446e8ab1fdd0a7c8d4d6fafe5df3ce370545f9b6812cea2e5daeecdeafac306.webp",
-      "width": 192,
-      "height": 192,
-      "minimumWidth": 48,
-      "maximumWidth": 96,
+      "file": "4526706efda50e1bbf012a5e3dbf1cf39a6961094b3447b74b4c367bd8724f2b.webp",
+      "width": 178,
+      "height": 134,
+      "minimumWidth": 112,
+      "maximumWidth": 112,
       "backing": "light",
       "role": "title",
       "identityId": "qs-core:698",
-      "limitations": [],
+      "limitations": [
+        "nust_blue_signature",
+        "rising_sun_clear_space",
+        "prior_written_approval_required",
+        "native_1x"
+      ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
@@ -747,21 +740,26 @@
       "sourceBacking": "light"
     },
     "stellenbosch-university": {
-      "file": "1785f061dcd5d151321ff69bdcb0d4af5e6b3b095b83ff9af4ee57841ee6389c.webp",
-      "width": 124,
-      "height": 192,
-      "minimumWidth": 48,
-      "maximumWidth": 62,
-      "backing": "light",
+      "file": "0d1c2f42940f19ed8a82eabcc20aa11f08a7060adcbdc6d89efc7775491547a8.webp",
+      "width": 192,
+      "height": 71,
+      "minimumWidth": 95,
+      "maximumWidth": 96,
+      "backing": "dark",
       "role": "title",
       "identityId": "qs-core:574",
       "limitations": [
-        "third_party_provenance_requires_official_version_and_identity_review",
-        "actual32_visual_review_pending"
+        "third_party_restricted",
+        "horizontal_logo_min_95px",
+        "clear_space_two_S"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        136,
+        76
+      ]
     },
     "sultan-qaboos-university": {
       "file": "40142b22b1723dbab17c825ab0e87d26d1c24f509fb512aae5ef624a17b1408d.webp",
@@ -1148,36 +1146,44 @@
       "sourceBacking": "light"
     },
     "university-of-california-irvine": {
-      "file": "c719ce6eac141378bd9e492f88e3af6ffcc67f02e04729b67c001aef871a2c41.webp",
-      "width": 192,
-      "height": 128,
-      "minimumWidth": 48,
-      "maximumWidth": 96,
-      "backing": "light",
+      "file": "3e042f2a7bd67baecbcb6fbf01615b6191a5985a19dd2d19abd0fa209594f2c7.webp",
+      "width": 216,
+      "height": 37,
+      "minimumWidth": 108,
+      "maximumWidth": 108,
+      "backing": "dark",
       "role": "title",
       "identityId": "qs-core:86",
       "limitations": [
-        "light_backing_required",
-        "whole_original_padding_retained"
+        "primary_logo",
+        "white_on_dark",
+        "minimum_height_18_css_px",
+        "clear_zone_one_U"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        148,
+        60
+      ]
+    },
+    "university-of-chinese-academy-of-sciences-ucas": {
+      "file": "fd4b968b7d4bcfecccecc8aeceac20e54408e7ab52ef74d651a0fa10943a6d6e.webp",
+      "width": 192,
+      "height": 41,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:30221",
+      "limitations": [
+        "white_on_dark",
+        "complete_bilingual_lockup"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
-    },
-    "university-of-chinese-academy-of-sciences-ucas": {
-      "file": "f69d7b77f53e93c3ffaa509308aee163303be3c8e1118996993b6fb7e9531755.webp",
-      "width": 182,
-      "height": 192,
-      "minimumWidth": 48,
-      "maximumWidth": 91,
-      "backing": "dark",
-      "role": "title",
-      "identityId": "qs-core:30221",
-      "limitations": [],
-      "publicationApproved": false,
-      "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false,
-      "sourceBacking": "light"
     },
     "university-of-cologne": {
       "file": "ec538ee1dcd94cd5fe61ae24c6e6628d9100ab6cb6674f9f4a7d4b3019916be8.webp",
@@ -1342,21 +1348,26 @@
       "sourceBacking": "light"
     },
     "university-of-luxembourg": {
-      "file": "81f8aa8c0f51847b2d2340eabd849546466abebe3b1cc97084a888c61508c761.webp",
-      "width": 192,
-      "height": 162,
-      "minimumWidth": 48,
-      "maximumWidth": 96,
+      "file": "4b8bdbfb8f7f1c501004192f455f63b94a486ea5e163504ebdde0d11c96b043c.webp",
+      "width": 144,
+      "height": 65,
+      "minimumWidth": 52,
+      "maximumWidth": 54,
       "backing": "light",
       "role": "title",
       "identityId": "qs-core:726",
       "limitations": [
-        "third_party_provenance_requires_official_version_and_identity_review",
-        "actual32_visual_review_pending"
+        "prior_authorisation_required",
+        "no_baseline_min_height_23px",
+        "clear_space_three_dots"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
-      "nativeRasterUpscaleAllowed": false
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        84,
+        56
+      ]
     },
     "university-of-macau": {
       "file": "b8f110bdd13d00f1f498a354b4513ac7b547112cce39b47c0f6e05611c030794.webp",
@@ -1373,18 +1384,17 @@
       "nativeRasterUpscaleAllowed": false
     },
     "university-of-massachusetts-amherst": {
-      "file": "9ef7c3e105451798749db6de89299a2205e06b47bff273dfde0877205a195e23.webp",
-      "width": 140,
-      "height": 140,
+      "file": "7971f8b5e7b55af0330b4a13ab61f60fb625ffa9b3d964454d19608fbbaf861a.webp",
+      "width": 192,
+      "height": 192,
       "minimumWidth": 48,
-      "maximumWidth": 70,
+      "maximumWidth": 96,
       "backing": "light",
       "role": "title",
       "identityId": "qs-core:394",
       "limitations": [
-        "native_resolution_below_hero_2x",
-        "third_party_provenance_requires_official_version_and_identity_review",
-        "actual32_visual_review_pending"
+        "collegiate_m_lockup",
+        "keep_original_spacing_and_colours"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
@@ -1527,7 +1537,7 @@
       "nativeRasterUpscaleAllowed": false
     },
     "university-of-tasmania": {
-      "file": "eae51761b1aed08b1dfaad4927df9ced28cadb0893dd9d739494dfe60a797837.webp",
+      "file": "ab824624513174e991a9477686da40d9fe62d478997c722a5667f32b33b70335.webp",
       "width": 192,
       "height": 40,
       "minimumWidth": 48,
@@ -1536,7 +1546,8 @@
       "role": "title",
       "identityId": "qs-core:593",
       "limitations": [
-        "wordmark_not_compact"
+        "attribution_required",
+        "unchanged_artwork"
       ],
       "publicationApproved": false,
       "publicUseReviewRequired": true,
