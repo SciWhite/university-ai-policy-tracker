@@ -12,7 +12,7 @@ const { renderToStaticMarkup } = web("react-dom/server");
 export function checkV6TitleMarks(slugs: readonly string[]) {
   assert.notEqual(process.env.NODE_ENV, "development", "Run the export check without private development marks");
   assert.ok(slugs.length, "No V6 schools found in the active content pointer");
-  const required = Object.entries(titles.entries).filter(([, mark]) => mark.limitations.includes("attribution_required"));
+  const required = Object.entries(titles.entries).filter(([, mark]) => mark.limitations.some(limit => limit === "attribution_required"));
   assert.deepEqual(Object.keys(credits).sort(), required.map(([slug]) => slug).sort(), "Title mark credits must match attribution requirements");
   for (const credit of Object.values(credits)) {
     assert.ok(credit.name.trim());
