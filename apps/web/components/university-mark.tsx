@@ -42,7 +42,7 @@ export function UniversityMark({
   const detailed = hero || Boolean(mark?.[6]);
   const width = local?.width ?? (mark ? Number(mark[detailed ? 3 : 1]) : 0);
   const height = local?.height ?? (mark ? Number(mark[detailed ? 4 : 2]) : 0);
-  const wide = exportedTitle ? width >= 3 * height : mark?.[6] && !local;
+  const wide = exportedTitle ? height > 0 && width >= 3 * height : mark?.[6] && !local;
   const source = local ? ("source" in local ? String(local.source) : `/api/local/university-marks/${local.file}`) : mark
     ? `/assets/university-marks/20261013/${mark[0]}/${detailed ? "hero" : "small"}.webp`
     : undefined;
