@@ -33,5 +33,6 @@ export function v6PagesResponse(data: PublishedV6Package, signal: AbortSignal, h
       pieces.return(undefined);
     }
   }, { highWaterMark: 0 });
-  return new Response(body, { headers: { "Content-Type": "application/json", ...headers } });
+  // ~700 MB: without this nginx spools the response to a temp file on the host's disk for slow clients.
+  return new Response(body, { headers: { "Content-Type": "application/json", "X-Accel-Buffering": "no", ...headers } });
 }
