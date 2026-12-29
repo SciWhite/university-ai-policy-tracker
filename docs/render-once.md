@@ -1,12 +1,14 @@
 # Render once per release, keep pages on disk (audit 2026-11-21, phase 2) + content-language URLs (2026-11-22)
 
 Status (2026-11-22 04:47Z): **R0–R2 are live** (owner: "批准 R0–R2"); the rollout record is in §8.
-Program `6edae12c` (BUILD_ID `J4x3ToOXY2hYWYVS4SpfX`) is active on 3102, with page-store routing and
+Program `6edae12c` (BUILD_ID `J4x3ToOXY2hYWYVS4SpfX`) was then active on 3102, with page-store routing and
 content-language URLs. R3 (pre-rendered tree) is not done. `content-release.py refresh` calls
 `render-once.py generation` and `refresh` (§6) once a program release ships the updated release
 helper; until then a content release still runs `purge-html-cache` (correct, but the whole store
 goes cold). `purge-html-cache` stays the fallback when either step fails.
 The owner approved the locale redesign on 2026-11-22: "按新结构改" (§10).
+
+For current operation see [content-release.md](content-release.md). The repository helper now calls generation and refresh. Verify the installed version and `receipts/refresh.json` before interpreting a switch.
 
 A page is a pure function of (program build, content release, path). Content changes only at a
 content release, which already lists the changed URLs (`switch-<time>.json`). So pages are

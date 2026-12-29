@@ -1,4 +1,4 @@
-> **Superseded (2026-11-06).** Historical method for per-zone releases before R1. New releases use `docs/program-release.md` (code) and `docs/content-release.md` (content); see `AGENTS.md`, "Website Release Method".
+> **Superseded (2026-11-06).** Historical method for per-zone releases before R1. New releases use `docs/program-release.md` (code) and `docs/content-release.md` (content); see `AGENTS.md`, "Releases".
 
 # 小规模发布：运行时内容包与有界页面服务
 

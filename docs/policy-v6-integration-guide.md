@@ -1,6 +1,10 @@
 # V6 大学页接入规范
 
-更新：2026-10-26。适用：V6 本地适配及已发布数据接入；保留六校历史基准、UCL 和三校试点凭据。页面接入、政策语义审核、学生摘要资格及发布验收分别成立。生产操作另遵循 release-routing-policy.md。
+新批次按 [V6 流程](v6-pipeline.md) 操作。下文保留本地适配、六校基准及试点记录，不能据此恢复旧路由或发布方式。生产操作按[内容发布](content-release.md)和[程序发布](program-release.md)分流。
+
+V6 学校草稿按 [AGENTS.md](../AGENTS.md) 执行。第 26 批起默认 `review.mode=none`，回执写 `not_reviewed`，由脚本写入未复核占位值，不填写模型名。第 27 批及前 25 批仍逐校或逐指纹复核。业主指定复核时用 Gemini。引文、哈希、语言、组装与同步门禁照常执行，公开主张更正、代码和校徽仍须独立复核。
+
+`scripts/v6-pipeline/batch.example.json` 是有复核的样例。未复核批次须同时替换 `review` 和双语 `changeSummary`，避免沿用示例中的复核人及已审核表述。
 
 ## 先读这一段
 
@@ -11,7 +15,7 @@
 - **V6 完整档**：学校在当前内容发布的已发布 V6 包（`data/public-v6-pages/current.json` 的 `slugs`）中。显示全部模块；阅读语言沿用已有的 33 种语言登记。
 - **V6 基础档**：其余目录学校。主题、FAQ、Claim、来源、相关大学和记录信息只取该校公开记录与分析画像（`getPolicyV6Data` 的基础档分支）；不读任何私有本地 bundle 或 evidence，不继承其他学校的 V6 审核标记。隐藏 Do/Don't 学生指引、V6 场景图和编辑性摘要；已有的公开模块（V4 场景与快速指南、补充信息、工具、学生快照、排名、置信度、完整 Claim 卡片）照常保留，基础档页面内容不得少于切换前的记录页。页首显示“本页根据公开政策记录自动整理，尚未经过逐页人工审核。”（`messages/public-ui`，33 种语言）。
 - **升级条件**：只能通过内容发布把该校加入已发布 V6 包，且该包通过 `pnpm content:validate`（完整 Claim ID 集、held、引文与父版本核对、同步合同）。`candidateOnly`、`publicationApproved: false` 的本地候选（例如 2026-11-03 closeout 中的 10 所）不能直接升级，也不能借用其他学校的审核结论。
-- **语言**：基础档学校的语言切换、hreflang 和 sitemap 只考虑英文、简体中文和所在国家/地区语言（`apps/web/lib/school-languages.ts`）。hreflang 与 sitemap 仍要求该语言的阅读包完整覆盖页面文字（含基础档主题文字）；国家/地区语言只有在有完整译文后才出现在切换列表中，简体中文始终可选。其他语言的地址仍可访问，但不出现、不索引。
+- **语言**：按[索引语言规则](index-languages.md)逐校核实英文、简体中文与学校自身语言的覆盖。其他 UI 语言跳转英文内容页并携带 `#ui=<locale>`，不单列 hreflang 或 sitemap URL。
 
 ### 来源元数据合同（2026-11-19）
 
@@ -43,7 +47,7 @@ V6 完整档的完整数据 = 已发布 V6 页面输入（`CompleteV6Bundle` 及
 - Ctrl/Cmd+F 命中关闭面板的原文时展开对应阅读器并保留选区；同时处理原生 `beforematch`。打印和禁用 JS 必须保留完整原文与关联。真实 Safari/iOS、读屏和菜单查找仍要候选阶段人工验收；自动化不代替这些结果。
 - `?layout=v6` 为共享入口；旧 Harvard `?layout=harvard-ui-lab` 只保留已有开发入口兼容，分享、对比和语言切换统一输出 `layout=v6`。非 V6 学校及 V4/V5 不接入阅读标记或新 CSS。
 
-通用接入不得复制 Harvard 的 HLS/HMS 规则或工具表。来源数据仍使用各校通过原合同的输入；改正文/状态/范围等内容仍须走 2026-10-25 完整性及独立审核合同。只改共享展示不重写 frozen 包或重算内容批准 hash。
+通用接入不得复制 Harvard 的 HLS/HMS 规则或工具表。来源数据仍使用各校通过原合同的输入；更正已公开的正文/状态/范围仍须走完整性及独立审核合同。只改共享展示不重写 frozen 包或重算内容批准 hash。
 
 
 ### 校徽合同的增量整合（2026-10-26）
@@ -62,7 +66,7 @@ V6 metadata 使用 `lib/policy-v6-seo-title.ts` 的统一生成器；默认仅�
 
 SEO 名称映射附学校官方身份页面，正文 H1、catalog/API identity、引用标题不随之缩短。已有语言别名仅用于 SEO 标题；不要修改 `getLocalizedInstitutionName` 的 canonical 展示合同。可选来源说明及正式品牌 `University AI Policy Tracker` 在 70 字符内部预算内才使用；先去可选文字再考虑明确登记的短名，不发明新的品牌或机械截断校名。未知超长校名保留全名，由发布矩阵报错并补核实映射。
 
-`<title>`、OG、Twitter 及 JSON-LD `WebPage.name` 使用同一生成结果；`WebSite.name`、Dataset citation name、description、H1、canonical/hreflang、Claim IDs、政策/审核/快照/历史不变。共享函数仅在 V6 分支调用；实际线上全部 V6 学校×七语言检查标题预算、语言、唯一性、字段同步和正文/链接一致，加非 V6 与旧历史对照。只构建共享 zone，通过生命周期和同步合同后上线；元数据修复不制造大学政策修订或刷新取证日期。
+`<title>`、OG、Twitter 及 JSON-LD `WebPage.name` 使用同一生成结果；`WebSite.name`、Dataset citation name、description、H1、canonical/hreflang、Claim IDs、政策/审核/快照/历史不变。共享函数仅在 V6 分支调用；实际线上全部 V6 学校×七语言检查标题预算、语言、唯一性、字段同步和正文/链接一致，加非 V6 与旧历史对照。共享代码走程序发布，通过生命周期和同步合同后上线；元数据修复不制造大学政策修订或刷新取证日期。
 
 新增学校采用 **已审核资料 → 显式字段映射 → 脚本生成本地 view → 共享 V6 组件 → 验收**。不要让 AI 对照 Harvard 截图重新写 JSX/CSS，也不要复制一份学校专用页面。AI 的职责是核对范围、状态、关键例外、翻译和图文对应；脚本负责重复转换、哈希、证据引用及格式检查。
 
@@ -80,7 +84,7 @@ V6 已有发布实现；早期 `policy-v6-local` 是历史开发位置。进入�
 `lib/university-policy-seo.ts`。Harvard 的 HMS 工具表等有依据的模块保留；
 工具完整性核对包含普通工具和独立表格，不只比较卡片数量。
 
-新公开包统一使用 `pnpm v6:pack`，输入、验收文件、同步事件均绑定实际字节哈希。
+批次按照 [V6 流程](v6-pipeline.md) S6 使用 `pnpm v6:assemble`。单独按 manifest 打包的入口为 `pnpm v6:pack`。输入、验收文件、同步事件均绑定实际字节哈希。
 见 [统一打包与来源哈希合同](v6-input-hash-seo-contract.md)。
 `pnpm validate:v6-release` 已进入 `pnpm check`，对当前配对包检查全部学校、启用语言、
 Claim、工具、held 与记录指纹。新增已发布 V6 学校的工具模块从当前发布指针派生，
@@ -140,7 +144,7 @@ Claim、工具、held 与记录指纹。新增已发布 V6 学校的工具模块
 
 显式 mapping 必须提供：slug/name、sourceBundleSha256、revision、checkedAt、topic 原 status → 展示 status / EN-ZH label、补充主题名单、draft topic → 真实 claimType、缺标题 source ID → 标题、工具获取文案、Hero 标题/范围/三图/Do-Don't 行动。来源标题回退是编辑标签，不是捏造文件内容。状态映射需核对含义：`assessment_specific` 不能自动变成 blocked；历史 Copilot 数据说明不能变成当前 tenant 设置已验证。
 
-原主张 VERIFIED 才复用原文；OVERSTATED/UNDERSTATED 只采用已经验收的 suggestedClaimEn，原表述保留在冻结包。新增 draft VERIFIED 且不在 heldDraftIds 才进入本地展示。拒绝把 machine/needs_review/矛盾项统标已审核。六校旧用户确认不能自动授权新学校或新指纹，每所新学校/新指纹各自做独立 Agent 审核（本项目没有人工审核环节，见 AGENTS.md）；页面 Agent 审核、完整 QS 审计、公开 strong snapshot 和发布授权各自独立。
+原主张 VERIFIED 才复用原文；OVERSTATED/UNDERSTATED 只采用已经验收的 suggestedClaimEn，原表述保留在冻结包。新增 draft VERIFIED 且不在 heldDraftIds 才进入本地展示。拒绝把 machine/needs_review/矛盾项统标已审核。六校旧用户确认不能自动授权新学校或新指纹，此类私有修复包逐校或逐指纹做独立 Agent 审核（本项目没有人工审核环节，见 AGENTS.md）；页面 Agent 审核、完整 QS 审计、公开 strong snapshot 和发布授权各自独立。
 
 修复包的 topic evidenceIds 未必等于原 claim 的证据集。**用实际 evidenceIds 取原文**，不要只按 claimIds 展示旧引文，导致新增 CLIE/博士条件丢失。主题内来源分组的 ID 是 source ID，不制造新的公开 Claim ID。已审核条款则保留原公开 ID 和真实 draft ID；draft 仍未公开提升。
 
@@ -167,7 +171,7 @@ python3 scripts/prepare-v6-local-bundle.py \
   --output "$V6_NEW_VIEW_JSON"
 
 pnpm --filter @uapt/web typecheck
-pnpm test:v6-template
+UAPT_V6_PUBLISHED_PAGES=1 pnpm exec tsx --tsconfig apps/web/tsconfig.json --test tests/policy-v6-shared-template.test.tsx
 pnpm exec tsx --tsconfig apps/web/tsconfig.json --test tests/policy-v6-bundle.test.ts
 pnpm check
 git diff --check
@@ -193,10 +197,10 @@ git diff --check
 | V4 的指南布局与路由 | 保留现有页面、共享 PolicyReference 组件、回退开关与历史验收；新获准试点优先用 V6 |
 | V4 视觉开发文件/skill | 当前只作为维护旧页的参考；不要让新线程默认重新做 reference-v4；暂不删除 |
 | V5 内容合同 | **继续保留**：触发、回应、机构与可能结果、复核/申诉、支持、证据限制，以及期限主体/起算/例外 |
-| V5 展示代码/历史数据 | 保留到对应学校迁入新呈现并完成证据和公开验收；不能因 V6 更紧凑就删纪律内容或偷偷接回未审旧模块 |
+| V5 历史数据 | 保留原始证据和公开验收凭据；不能因 V6 更紧凑就删纪律内容或偷偷接回未审旧模块 |
 | V6 | 统一新前端和交互；不替代证据/学生摘要审核合同，也不宣称已覆盖 V5 全功能 |
 
-`docs/v4-v5-site-development-plan-20261006.md` 是旧布局/内容规划；其中“全站先落 V4”作为历史阶段策略。对新的 **已获准 V6 学校任务**，本指南决定前端呈现；内容质量、证据和发布仍遵循当前 runbook。代码中 `policy-reference-preview.ts` 和 `enforcement-v4-refresh.tsx` 仍被普通路由引用，所以现在删除会破坏功能。并未重新验收公网，因此不以源码 allowlist 断言当前线上 cohort 数量。
+旧 V4/V5 执法页面和首页预览已经移除。现有路由仍使用 `policy-reference-preview.ts` 中的共享判断。资产、历史记录和 API 的处理见[退役清单](v4-v5-retirement-plan.md)。
 
 删除条件：逐校默认/别名/语言路由和数据迁完；V5有价值内容保留；旧 hash/claim 深链、打印、正常页及候选/公网对照通过；发布回退窗口结束；最后才移除无调用的旧组件。现在只调整新开发入口，不删除历史标准。
 
@@ -282,7 +286,7 @@ PDF 从同一保存原件完成文件类型检查、原始哈希、文本提取�
 
 ## 2026-10-15 已验收帝国理工布局推广为共享模板
 
-本节取代上面历史试点关于“仅 MIT/Imperial”、保留情境插画和重复勾选清单的当前展示约定；历史政策数据、图片文件、审核 pin 和验收凭据不删除。以公开页面包 `slugs` 为 V6 范围，`v5Slugs` 不自动转换。当前实际为 13 所 V6，北大维持 V5；以后以指针实际值重新计算。
+本节取代上面历史试点关于“仅 MIT/Imperial”、保留情境插画和重复勾选清单的当前展示约定；历史政策数据、图片文件、审核 pin 和验收凭据不删除。以公开页面包 `slugs` 为 V6 范围，`v5Slugs` 不自动转换。该阶段为 13 所 V6，北大维持 V5；以后以指针实际值重新计算。
 
 - 唯一共享实现：`policy-v6-compact-guide.tsx`、`policy-v6-record-topics.tsx` 与 `policy-v6.css`；`data-ui-experience=compact-evidence`。不得复制帝国理工的学校规则、期限或 JSX 给其他学校。历史 Imperial import 路径仅作兼容导出。
 - 身份标题后只保留低调的“独立整理 · 免费开放 · 非学校官方页面”；不恢复已移除的翻译免责声明、开发解释、额外 Banner、无意义分隔线。
@@ -292,10 +296,10 @@ PDF 从同一保存原件完成文件类型检查、原始哈希、文本提取�
 - 疑虑详情支持 `?guide=concerns`、关闭返回、复制链接、打印；手机全屏。各组只呈现本校已发布的适用程序；无已核实程序/期限显示证据缺口，禁止复制 MIT COD、Imperial D17 或其他学校期限。MIT 原有补充对象维持 `published_supplement` 身份和 scope/deadline 全文。
 - `data/policy-v6-student-actions.json` 保留原 MIT/Imperial 已验收投影；其他学校及 MIT 中文主题导读由 `data/policy-v6-compact-projections.json` 显式映射。绑定学校 fingerprint、记录 hash、准确 Claim/evidence 与英文主题摘要；不一致时拒绝使用，不自动刷新批准。导读不建立正式 student snapshot 或新校规。
 - 所有启用语言核查 SSR、原文与链接；EN/ZH 逐校手机/平板/桌面交互，明暗、打印、键盘焦点及分享代表性核查。其余语言导读按现行英文回退，不宣称政策译文完整审核。
-- 每所变更学校更新其 changes 的 presentation note；保持政策修订、政策日期及 RSS 不变，不把 UI 发布说成大学改规。最小发布采用同一个有界共享 zone、冻结 SHA/BUILD_ID、精确路径和独立资源前缀；不动主站框架、数据库或 V5 路由。
+- 每所变更学校更新其 changes 的 presentation note；保持政策修订、政策日期及 RSS 不变，不把 UI 发布说成大学改规。上述历史试点的发布边界仅用于回查。当前程序发布冻结 SHA 和 BUILD_ID。
 
 ## 2026-10-15 北大接入与校徽首页导航
 
-北京大学现在接入共享 compact-evidence V6，公开 V6 名单为 14 校；此前 13 校/V5 北大说明是历史状态，以新页面指针为准。北大 63 Claim、33 工具、48 来源和政策修订 `pku-v5-20261014-r3` 均不因此改号或刷新核查日期。新页面版本独立于政策版本。纪律申诉 10 日、校内处理 15 日及复杂案件延长、外部申诉 15 日、学位复核处理 30 日分别保留完整范围与起算条件，不合并成通用申诉期限。
+北京大学在该阶段接入共享 compact-evidence V6，公开 V6 名单为 14 校；此前 13 校/V5 北大说明是历史状态，以新页面指针为准。北大 63 Claim、33 工具、48 来源和政策修订 `pku-v5-20261014-r3` 均不因此改号或刷新核查日期。新页面版本独立于政策版本。纪律申诉 10 日、校内处理 15 日及复杂案件延长、外部申诉 15 日、学位复核处理 30 日分别保留完整范围与起算条件，不合并成通用申诉期限。
 
 所有 V6 标题校徽由 `UniversityHomepageMark` 共享组件链接大学正式首页，URL 取自 `lib/university-homepages.json` 的逐校显式映射。不能直接继承 catalog.website（现有部分值为 IT/图书馆/政策单位）。仅标题校徽添加链接，不把对比按钮内部的校徽做成嵌套链接。默认同标签页，保留 Ctrl/Cmd 点击原生行为、明确无障碍名称及可见焦点；无正式首页映射时保持普通校徽，不猜 URL。新增学校应联网核对正式根站并加入映射及浏览器 href/点击验收。政策、原文、日期和审核状态不因导航变化修改。

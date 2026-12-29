@@ -1,6 +1,7 @@
 # Program release: content-free build, artifact, install
 
-Status: draft for R1-d (2026-11-04). It describes how the program (code only)
+For current operations use §7 and the installed controller. The R1 launch
+notes in §§4–6 record the original rollout. §6.2 also documents the current slot limits. This guide describes how the program (code only)
 is built in GitHub Actions and installed on the host. Content ships separately
 as runtime content releases (`docs/content-release.md`). This document does not
 authorize a push, workflow run, download to the server, deployment, restart,
@@ -96,7 +97,7 @@ The packager fails on: prerendered residue, private or content paths
 tree, setuid bits, more than 1 GiB unpacked, or any content pointer identity
 (release ID, revision, hash) found in a text file.
 
-## 4. Install on the host (not run yet)
+## 4. Original R1 host installation (historical)
 
 `scripts/program-artifact-install.py` (Python standard library):
 
@@ -188,7 +189,7 @@ Not done by R1-d; each item is a launch step under the lifecycle controller.
     release (rollback) and nothing else per role; old full-workspace release
     directories follow the archive rules.
 
-## 6. Minimal nginx routing (prepared 2026-11-06, not installed)
+## 6. Minimal nginx routing (original proposal, 2026-11-06)
 
 **Old routing.** The live site config holds about 135k lines. It has:
 - about 19,800 exact `location =` entries;

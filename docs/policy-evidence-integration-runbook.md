@@ -1,6 +1,6 @@
 # Evidence inventory and audit workflow
 
-本流程实现私有材料整合、单校审计包、范围校验及同步凭据检查。原始材料登记不等于当前政策审核；字符匹配不等于语义核实；发布和上线继续遵守 `release-routing-policy.md`。
+本流程实现私有材料整合、单校审计包、范围校验及同步凭据检查。原始材料登记不等于当前政策审核；字符匹配不等于语义核实；发布按[内容发布](content-release.md)和[程序发布](program-release.md)分流。
 
 ## 1. 查找当前材料
 
@@ -137,9 +137,9 @@ pnpm exec tsx scripts/promote-maintenance-release-candidate.ts \
 
 这是受明确发布授权时的操作示例，本整合任务不执行它。切换后再保存完成凭据与回滚标识。
 
-### 新操作使用同步合同 2.0.0
+### 新操作使用同步合同 2.1.0（包含 2.0 的检查）
 
-历史 A/B 事件保留原格式和原批准状态。当前维护提升、摘要实际 re-pin、IndexNow 实际提交及旧脚本适配器要求 `syncContractVersion: "2.0.0"`，不得用旧版仅哈希凭据绕过新门禁。
+历史 A/B 事件保留原格式和原批准状态。当前维护提升、摘要实际 re-pin、IndexNow 实际提交及旧脚本适配器要求 `syncContractVersion: "2.1.0"`，不得用旧版仅哈希凭据绕过新门禁。
 
 事件另外绑定 `scopeArtifact: {path, sha256, basisSha256}`。scope 文件的 schemaVersion 为 `uapt-policy-sync-scope-v1`，包含 `universities: [{slug, publicClaimIds}]` 的完整受影响学校 Claim ID 集合及 `changedUrls`；旧脚本适配还需 `mutationEntry: {sha256, runner}`。相应 proof 路径都相对事件目录，不能越界。
 

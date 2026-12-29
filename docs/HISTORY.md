@@ -1,5 +1,9 @@
 # Removed documents
 
+2026-12-28: No files removed. The superseded November V4/V5 option comparison
+and school list are in `677422ec:docs/v4-v5-retirement-plan.md`. Use the
+[current retirement checklist](v4-v5-retirement-plan.md) for remaining work.
+
 On 2026-11-22 the repository was cleaned so that agents stop reading outdated
 material (owner approval: "按方案清理"). The files below were deleted, with no
 in-tree archive. Each row gives the last commit on `main` that changed the file.

@@ -1,7 +1,7 @@
 ---
 title: Unpromoted Staging Runs
 authoritativeLevel: derived_snapshot
-generatedAt: 2026-07-26T19:43:21.780Z
+generatedAt: 2026-12-29T00:54:20.367Z
 sourceFiles:
   - data/public-releases/current.json
   - staging/uapt-runs/
@@ -21,8 +21,8 @@ to the public release manifest, and re-audited.
 
 | Category | Count |
 | --- | ---: |
-| Staging directories checked | 832 |
-| Manifest-promoted staging directories | 807 |
+| Staging directories checked | 851 |
+| Manifest-promoted staging directories | 826 |
 | Unpromoted staging directories | 25 |
 
 ## Unpromoted Directories

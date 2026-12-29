@@ -31,7 +31,7 @@ Not in scope: drafting (S3), review (S4), source metadata (S5), assembly, bundle
 | What | Path |
 |---|---|
 | Code checkout (run every command from here) | `/Users/newvolume/Documents/university-ai-policy-tracker` (main, read-only for you) |
-| Batch workspace | `/Users/newvolume/Documents/uapt-v6-source-metadata/.local/policy-v6/<batchId>/` |
+| Batch workspace | `<assigned-checkout>/.local/policy-v6/<batchId>/` |
 | Crawl4AI interpreter | `UAPT_CRAWL4AI_PYTHON=/Users/newvolume/Documents/university-ai-policy-tracker/.local/tools/crawl4ai-venv/bin/python` |
 | Firecrawl CLI | `~/.local/bin/firecrawl` (default `FIRECRAWL_BIN`) |
 | Private inventory (read-only) | `.local/policy-inventory/revisions/20261011-integration-v5/` (pointer `.local/policy-inventory/current.json`) |
@@ -40,6 +40,8 @@ Not in scope: drafting (S3), review (S4), source metadata (S5), assembly, bundle
 Read before you start: `AGENTS.md`, `docs/v6-pipeline.md` §1–§3, `docs/crawler-policy.md`,
 `scripts/v6-pipeline/prompts/CHATGPT-AUDIT.txt`, `scripts/v6-pipeline/prompts/DRAFT-BRIEF.md` ("Quality rules": it lists
 what the drafter needs, so it tells you what to find), `scripts/v6-pipeline/batch.example.json`.
+
+Use the workspace path assigned in the dispatch. Do not recreate the old metadata worktree or move an existing batch.
 
 ## 3. S0: workspace and inputs (G0)
 

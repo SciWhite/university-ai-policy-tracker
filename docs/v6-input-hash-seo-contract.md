@@ -1,6 +1,6 @@
 # V6 输入、来源哈希与 SEO 合同
 
-状态：本地实现，尚未发布。基于 `9166c421e0aec585b85763371f58896adb79f3b5`。
+原始验收记录（2026-10-16，限当时本地实现）。基于 `9166c421e0aec585b85763371f58896adb79f3b5`。
 未改政策内容、公开指针、历史原包、Claim ID、held、审核指纹或语言批准范围。
 
 ## 一个入口，三种适配器
@@ -63,7 +63,7 @@ pnpm v6:pack --input <manifest.json> --sha256 <manifest-byte-sha256> \
 ## 来源哈希口径
 
 公开大学 JSON 增加 `sourceHashContract`，保留原有字段与记录序列化指纹。
-主站与共享 zone、zone 的历史记录响应共用同一解释器：
+以下口径同时用于当前和历史记录：
 
 | 类型 | 对应字节 | 不能据此推断 |
 | --- | --- | --- |
@@ -87,7 +87,9 @@ unknown_legacy；这是保留缺口，不是断定它们的哈希错误。来源
 V6 页面的 metadata 和 WebPage/Dataset JSON-LD 使用同一个 helper，提前返回的
 bundle/evidence 分支也输出 JSON-LD。中文 title/description 使用中文 UI 描述，
 不宣称正式学生快照已批准。canonical、description、公开 JSON 链接共同校验。
-Harvard 的英文-only hreflang 限制保留；中文 UI 不构成政策译文审核。
+当时的 Harvard 英文限定仅作历史记录。当前 hreflang 按[索引语言规则](index-languages.md)核验。中文 UI 不构成政策译文审核。
+
+### 2026-10-16 历史验收
 
 本地结果：22 项相关回归、pnpm check、zone typecheck 通过；全部 16 校七语言共
 112 页，加 MIT 对照和三条当前/历史 JSON，共 116 HTTP 回读通过。浏览器实际展开

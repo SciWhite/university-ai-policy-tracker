@@ -6,10 +6,12 @@ Do not follow a doc that is not on this page.
 
 ## Start here
 
+For V6 school drafts, follow [AGENTS.md](../AGENTS.md) for the batch 27 exception and reviewer choice. The pipeline’s S4 table still describes the earlier review flow.
+
 - [architecture.md](architecture.md): what runs in production and how the repository is laid out.
-- [audit-20261121/REPORT.md](audit-20261121/REPORT.md): the full 2026-11-21 audit (in Chinese, with an English agent appendix). Its
-  [incidents](audit-20261121/incidents.md), [tooling inventory](audit-20261121/tooling-inventory.md)
-  and [phase 1 record](audit-20261121/PHASE1.md) are in the same folder.
+- [audit-20261121/REPORT.md](audit-20261121/REPORT.md): the historical 2026-11-21 audit (in Chinese, with an English agent appendix). Its
+  [incidents](audit-20261121/incidents.md), [tooling inventory](audit-20261121/tooling-inventory.md),
+  [phase 1 record](audit-20261121/PHASE1.md) and [Chinese coverage](audit-20261121/ZH-COVERAGE.md) are in the same folder.
 
 ## Releases and operations
 
@@ -38,7 +40,8 @@ Do not follow a doc that is not on this page.
 | [v6-input-hash-seo-contract.md](v6-input-hash-seo-contract.md) | V6 input adapters, source hashes, the SEO contract and `validate:v6-release` |
 | [university-marks-current.md](university-marks-current.md) | Looking up a university mark (current full library) |
 | [policy-v6-mark-integration.md](policy-v6-mark-integration.md) | Mark roles and limits; also covers the historical 211-role delta |
-| [v4-v5-retirement-plan.md](v4-v5-retirement-plan.md) | Before you touch any remaining V4/V5 name or `v5.json` |
+| [v4-v5-retirement-plan.md](v4-v5-retirement-plan.md) | Completed migrations and remaining asset checks before changing a V4/V5 name or `v5.json` |
+| [Harvard procedure review](audits/harvard-v6-procedures-20261217/REVIEW.md) | Evidence and limits of the V6 migration (2026-12-17) |
 | [public-api-deprecations.md](public-api-deprecations.md) | Deprecated public API endpoints, their headers and sunset dates |
 
 ## Evidence, data contracts and maintenance
