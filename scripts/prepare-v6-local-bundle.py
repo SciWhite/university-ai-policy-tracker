@@ -30,7 +30,9 @@ def prepare(root, mapping):
     assert bundle["slug"] == mapping["slug"] and bundle["publicationApproved"] is False
     fingerprint = digest(bundle_raw)
     assert mapping["sourceBundleSha256"] == fingerprint
-    assert bundle["agentReviewStatus"] == "agent_reviewed"
+    state = bundle["agentReviewStatus"]
+    assert state in ("needs_review", "agent_reviewed")
+    draft = state == "needs_review"
     sources = {s["sourceId"]: {**s, "title": s.get("title") or mapping["sourceTitles"][s["sourceId"]]} for s in bundle["sources"]}
     bindings = {b["evidenceId"]: b for b in bundle["evidenceBindings"]}
     for b in mapping.get("additionalBindings", []):
@@ -87,15 +89,15 @@ def prepare(root, mapping):
     for c in bundle["publicClaims"]:
         if c["auditStatus"] not in allowed:
             continue
-        correction = c.get("suggestedClaimEn") if c["auditStatus"] != "VERIFIED" or c.get("useReviewedReplacement") else None
+        correction = c.get("suggestedClaimEn") if c["auditStatus"] != "VERIFIED" or c.get("useReviewedReplacement") or (draft and c.get("useDraftReplacement")) else None
         assert c["auditStatus"] == "VERIFIED" or correction, c["claimId"]
         claim_text = claim_text_overrides.get(c["claimId"]) or correction or c["originalClaimText"]
         evidence_list = [part for eid in c["evidenceIds"] for part in evidence_parts(eid)]
         if c["claimId"] in extra_evidence_map:
             for extra_eid in extra_evidence_map[c["claimId"]]:
                 evidence_list.extend(evidence_parts(extra_eid))
-        claims.append({"id": c["claimId"], "entitySlug": mapping["slug"], "entityType": "university", "claimType": c["claimType"], "claimText": claim_text, "confidence": originals.get(c["claimId"], {}).get("confidence", 0), "reviewState": "agent_reviewed", "lastCheckedAt": c["checkedAt"].replace("+00:00", "Z"), "evidence": evidence_list})
-        decisions.append({"id": c["claimId"], "auditStatus": c["auditStatus"], "usesReviewedCorrection": bool(correction), "publicPromotion": False})
+        claims.append({"id": c["claimId"], "entitySlug": mapping["slug"], "entityType": "university", "claimType": c["claimType"], "claimText": claim_text, "confidence": originals.get(c["claimId"], {}).get("confidence", 0), "reviewState": state, "lastCheckedAt": c["checkedAt"].replace("+00:00", "Z"), "evidence": evidence_list})
+        decisions.append({"id": c["claimId"], "auditStatus": c["auditStatus"], "usesReviewedCorrection": bool(correction) and not draft, "publicPromotion": False})
     source_held = bundle.get("heldDraftIds", [])
     extra_held = mapping.get("heldDraftIds", [])
     held_draft_ids = sorted(set(source_held).union(extra_held))
@@ -107,16 +109,18 @@ def prepare(root, mapping):
         if c["draftId"] in extra_evidence_map:
             for extra_eid in extra_evidence_map[c["draftId"]]:
                 evidence_list.extend(evidence_parts(extra_eid))
-        claims.append({"id": c["draftId"], "entitySlug": mapping["slug"], "entityType": "university", "claimType": mapping["claimTypes"][c.get("topic") or c["category"]], "claimText": claim_text, "confidence": 0, "reviewState": c["reviewState"], "evidence": evidence_list,
+        claims.append({"id": c["draftId"], "entitySlug": mapping["slug"], "entityType": "university", "claimType": mapping["claimTypes"][c.get("topic") or c["category"]], "claimText": claim_text, "confidence": 0, "reviewState": state if draft else c["reviewState"], "evidence": evidence_list,
                        **({"lastCheckedAt": c["checkedAt"]} if c.get("checkedAt") else {})})
     assert len({c["id"] for c in claims}) == len(claims)
 
     def topic(d, key):
         m = mapping["topics"][key]
         assert d["status"] == m["sourceStatus"], "unreviewed status mapping " + key
-        raw_ids = mapping.get("topicEvidenceIds", {}).get(key) or d.get("evidenceIds") or d["basis"]["evidenceIds"]
+        raw_ids = mapping.get("topicEvidenceIds", {}).get(key) or d.get("evidenceIds") or d.get("basis", {}).get("evidenceIds", [])
+        gap = d.get("evidenceGap", "").strip() if draft and not raw_ids else ""
         ids = list(dict.fromkeys(raw_ids))
-        assert ids and all(eid in bindings for eid in ids)
+        assert ids or (gap and m["displayStatus"] == d["status"] == "unclear" and not d.get("actions"))
+        assert all(eid in bindings for eid in ids)
         grouped = {}
         for eid in ids:
             b = bindings[eid]
@@ -134,7 +138,7 @@ def prepare(root, mapping):
             scope = scope_val.get("en") or d.get("scope", "")
         else:
             scope = scope_val or d.get("scope", "")
-        return {"key": key, "title": m["title"]["en"], "status": m["displayStatus"], "statusLabel": m["statusLabel"]["en"], "summary": summary, "scope": scope, "basisKind": "local_reviewed_bundle", "actions": actions if isinstance(actions, list) else actions.get("do", []), "sources": [{"url": sources[sid]["url"], "hash": sources[sid]["textSha256"]} for sid in grouped], "claims": quote_groups}
+        return {"key": key, "title": m["title"]["en"], "status": m["displayStatus"], "statusLabel": m["statusLabel"]["en"], "summary": summary, "scope": scope, "basisKind": "local_reviewed_bundle", "actions": actions if isinstance(actions, list) else actions.get("do", []), "sources": [{"url": sources[sid]["url"], "hash": sources[sid]["textSha256"]} for sid in grouped], "claims": quote_groups, **({"evidenceGap": gap} if gap else {})}
 
     canonical_order = ["coursework", "exams", "disclosure", "privacy_data", "approved_tools", "research_publication"]
     dim_map = {d["key"]: d for d in bundle["studentDimensions"]}
@@ -153,12 +157,17 @@ def prepare(root, mapping):
         description = tm.get("description", tool.get("description", ""))
         how_to_obtain = tm.get("howToObtain", tool.get("howToObtain", ""))
         cost_to_user = tm.get("costToUser", tool.get("costToUser", "Not verified in the reviewed evidence."))
-        tool_evidence = [{"sourceUrl": part["sourceUrl"], "evidenceSnippet": part["evidenceSnippet"], "snapshotHash": part["sourceSnapshotHash"], "reviewState": "agent_reviewed"} for eid in tool["evidenceIds"] for part in evidence_parts(eid)]
+        evidence_ids = list(tool["evidenceIds"])
         for claim_key, extra_eids in extra_evidence_map.items():
             if code == "microsoft_copilot" and "microsoft-copilot" in claim_key:
-                for extra_eid in extra_eids:
-                    tool_evidence.extend([{"sourceUrl": part["sourceUrl"], "evidenceSnippet": part["evidenceSnippet"], "snapshotHash": part["sourceSnapshotHash"], "reviewState": "agent_reviewed"} for part in evidence_parts(extra_eid)])
-        tools.append({"universitySlug": mapping["slug"], "universityName": mapping["name"], "tool": code, "rawToolName": raw_name, "availability": availability, "endorsementType": endorsement, "reviewState": "agent_reviewed", "description": description, "howToObtain": how_to_obtain, "costToUser": cost_to_user, "sourceLanguage": "en", "evidence": tool_evidence})
+                evidence_ids.extend(extra_eids)
+        assert evidence_ids, "Tool evidence required"
+        parts = [part for eid in evidence_ids for part in evidence_parts(eid)]
+        tool_evidence = [{"sourceUrl": part["sourceUrl"], "evidenceSnippet": part["evidenceSnippet"],
+                          "snapshotHash": part["sourceSnapshotHash"], "reviewState": state} for part in parts]
+        # The display record has a single language field, for the first cited source.
+        language = sources[bindings[evidence_ids[0]]["sourceId"]].get("language") or "und"
+        tools.append({"universitySlug": mapping["slug"], "universityName": mapping["name"], "tool": code, "rawToolName": raw_name, "availability": availability, "endorsementType": endorsement, "reviewState": state, "description": description, "howToObtain": how_to_obtain, "costToUser": cost_to_user, "sourceLanguage": language, "evidence": tool_evidence})
     assert len(tools) == len(bundle["tools"]) == len(mapping["tools"])
     labels = {}
     for key, tm in mapping["topics"].items():
@@ -179,7 +188,7 @@ def prepare(root, mapping):
     if held_claims_list is None:
         held_claims_list = [k for k in bundle["remainingRecordKeys"] if not k.startswith("gap-") and not k.startswith("draft-")]
     return {"schemaVersion": "uapt-v6-local-view-v1", "publicationApproved": False, "sourceBundleSha256": fingerprint,
-            "school": {"slug": mapping["slug"], "name": mapping["name"], "checkedAt": mapping["checkedAt"], "fingerprint": fingerprint, "revision": mapping["revision"], "snapshotStatus": "local_reviewed_bundle_not_public_snapshot", "newReviewPending": bool(bundle["remainingRecordKeys"]), "reviewedClaimCount": len(claims), "heldClaims": [{"id": key, "text": "Retained for separate review; not promoted."} for key in held_claims_list], "topics": topics, "additionalTopics": additional},
+            "school": {"slug": mapping["slug"], "name": mapping["name"], "checkedAt": mapping["checkedAt"], "fingerprint": fingerprint, "revision": mapping["revision"], "snapshotStatus": "local_draft" if draft else "local_reviewed_bundle_not_public_snapshot", "newReviewPending": draft or bool(bundle["remainingRecordKeys"]), "reviewedClaimCount": 0 if draft else len(claims), "heldClaims": [{"id": key, "text": "Retained for separate review; not promoted."} for key in held_claims_list], "topics": topics, "additionalTopics": additional},
             "claims": claims, "sources": [source(sid) for sid in sources], "tools": tools,
             "gaps": gaps, "remainingRecordKeys": bundle["remainingRecordKeys"], "heldDraftIds": held_draft_ids, "workflowHolds": bundle.get("workflowHolds", []), "topicLabels": labels, "topicSummaries": mapping.get("topicSummaries", {}), "topicScopes": mapping.get("topicScopes", {}), "hero": hero,
             "claimScopes": {c["claimId"]: c.get("scope", "") for c in bundle["publicClaims"]} | {c["draftId"]: c.get("scope", "") for c in bundle["draftRules"]},

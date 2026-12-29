@@ -26,6 +26,7 @@ import { loadSelected,MergedTree } from '../../scripts/content-release/correct';
 import { selectTree } from '../../scripts/content-release/lib';
 import { buildContentRelease } from '../../scripts/content-release/build';
 import { loadBatch, requireGatePassed, workspaceFromArgv } from './batch';
+import { acceptDraftTools, checkDraftReceipt } from './draft-review';
 import { pagesZhProblems } from './locale-gate';
 
 const {ws:P}=workspaceFromArgv();
@@ -66,8 +67,7 @@ async function main() {
   const expected=read(reviewRoot+'/manifest.json');
   const approval=read(reviewRoot+'/independent-review.json');
   assert.equal(expected.parentContentId,manifest.contentId);
-  // review.mode "none" (owner rule 2026-12-28): the receipt must say so, and only for a batch that declares it.
-  assert.equal(approval.decision,BATCH.review?.mode==='none'?'not_reviewed':'accepted');
+  checkDraftReceipt(BATCH,approval);
   assert.ok(approval.reviewer&&Number.isFinite(Date.parse(approval.reviewedAt)));
   assert.deepEqual(approval.packetSha256,expected.schoolPacketSha256);
   const slugs=Object.keys(expected.schoolPacketSha256);
@@ -92,6 +92,7 @@ async function main() {
     assert.equal(receipt.reviewedAt,approval.reviewedAt);
     assert.equal(pages.slugs.includes(slug),UPDATE,slug+(UPDATE?': update mode needs a V6 school of the parent':': add mode needs a school that is not V6 yet'));
     const accepted=acceptPresentationEvidence(packet.candidate,revision,receipt);
+    if(approval.decision==='accepted')acceptDraftTools(accepted);
     assert.deepEqual(accepted.claims,packet.canonical.claims);
     assert.deepEqual(accepted.sources,packet.canonical.officialSources);
     const englishOnly=expected.englishOnlySlugs.includes(slug);

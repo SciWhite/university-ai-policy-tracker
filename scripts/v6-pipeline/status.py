@@ -41,8 +41,9 @@ def status(ws, batch):
     elif not all(r['view'] for r in rows): step = 'S3 drafting (prompts/DRAFT-BRIEF.md) -> build_view.py -> finalize.ts.'
     elif gates['locale'] != 'pass': step = 'gates.py locale (Chinese on every /zh/ row).'
     elif not all(r['packet'] for r in rows): step = 'finalize.ts (full run, writes selection.json) -> packets.ts.'
-    elif not receipts and B.unreviewed(batch): step = 'No S4 review for this batch (review.mode none): run receipts.py.'
-    elif not receipts: step = 'S4 independent review rounds (prompts/REVIEW-SPEC.md) until accept, then receipts.py.'
+    elif B.light_review(batch) and B.unreviewed(batch): step = 'Set review.mode independent and the actual reviewer, then review each school.'
+    elif not receipts and B.unreviewed(batch): step = 'Historical batch 26 only: run receipts.py.'
+    elif not receipts: step = 'S4 independent review per school (prompts/REVIEW-SPEC.md), then receipts.py after acceptance.'
     elif not assembled: step = 'S5 check-meta.ts, then S6 assemble.ts.'
     else: step = 'S6 readback.py (local candidate) + sync-basis.ts + make_event.py candidate -> pnpm content:bundle -> owner approval of the bundle SHA256.'
     return {'batchId': batch['batchId'], 'mode': batch['mode'], 'schools': rows, 'gates': gates, 'receipts': receipts, 'assembled': assembled, 'problems': problems, 'next': step}

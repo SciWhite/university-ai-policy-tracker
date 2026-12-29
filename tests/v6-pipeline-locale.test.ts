@@ -201,3 +201,53 @@ test("invalid scope cannot mask an untranslated summary", () => {
     "evidence row without summaryZh (English on /zh/): privacy:b",
   ]);
 });
+
+import type { Batch } from "../scripts/v6-pipeline/batch";
+import { acceptDraftTools, checkDraftReceipt, loaderCheckBytes } from "../scripts/v6-pipeline/draft-review";
+
+test("assembly rejects obsolete unreviewed drafts and mismatched reviewers, preserving batch 26 and 27", () => {
+  const batch = { batchId: "batch26-20261228", mode: "add", review: { mode: "none" } } as Batch;
+  const old = { decision: "not_reviewed", reviewer: "None (not independently reviewed; automatic gates only)" };
+  checkDraftReceipt(batch, old);
+  for (const batchId of ["batch28", "batch-36-20261229", "combined"]) {
+    assert.throws(() => checkDraftReceipt({ ...batch, batchId }, old), /independent/);
+    assert.throws(() => checkDraftReceipt({ ...batch, batchId, review: { mode: "independent" } },
+      { decision: "accepted", reviewer: "unknown" }), /actual reviewer/);
+  }
+  for (const batchId of ["batch27", "batch28"]) {
+    const reviewed = { ...batch, batchId, review: { mode: "independent" as const, reviewer: "model-a" } };
+    const receipt = { decision: "accepted", reviewer: "model-a" };
+    checkDraftReceipt(reviewed, receipt);
+    assert.throws(() => checkDraftReceipt(reviewed, old));
+    assert.throws(() => checkDraftReceipt(reviewed, { ...receipt, reviewer: "model-b" }));
+  }
+});
+
+test("loader checks leave the frozen draft pending and detect changed claim bindings", () => {
+  const claims = [{ reviewState: "needs_review" }];
+  const recordSha256 = createHash("sha256").update(JSON.stringify(claims)).digest("hex");
+  const draft = { claims, school: { snapshotStatus: "local_draft" }, studentActions: { recordSha256 }, candidateOnly: true };
+  const bytes = Buffer.from(JSON.stringify(draft));
+  const checked = JSON.parse(loaderCheckBytes(bytes).toString());
+  assert.equal(checked.claims[0].reviewState, "agent_reviewed");
+  assert.deepEqual(JSON.parse(bytes.toString()), draft);
+  claims[0].reviewState = "rejected";
+  assert.throws(() => loaderCheckBytes(Buffer.from(JSON.stringify(draft))));
+});
+
+test("only an accepted presentation can promote draft tools and rebind exact Chinese copy", () => {
+  const digest = (x: unknown) => createHash("sha256").update(JSON.stringify(x)).digest("hex");
+  const tool = { rawToolName: "Test", reviewState: "needs_review", evidence: [{ reviewState: "needs_review" }] };
+  const draft = { school: { snapshotStatus: "local_draft" }, tools: [tool],
+    toolDisplayCopy: { zh: { Test: { basisSha256: digest(tool) } } },
+    editorialProjection: { reviewState: "pending_independent_presentation_review" } } as unknown as LocalV6Bundle;
+  assert.throws(() => acceptDraftTools(draft));
+  draft.editorialProjection!.reviewState = "accepted_presentation";
+  const tampered = structuredClone(draft);
+  tampered.tools[0].description = "Changed";
+  assert.throws(() => acceptDraftTools(tampered), /Unbound/);
+  acceptDraftTools(draft);
+  assert.equal(tool.reviewState, "agent_reviewed");
+  assert.equal(tool.evidence[0].reviewState, "agent_reviewed");
+  assert.equal(draft.toolDisplayCopy!.zh.Test.basisSha256, digest(tool));
+});

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { parseLocalV6Bundle, getLocalV6StudentActions } from '../../apps/web/lib/policy-v6-bundle';
 import { acceptV6SchoolInput } from '../../apps/web/lib/policy-v6-input';
 import { validateV6Completeness } from '../../apps/web/lib/policy-v6-completeness';
+import { loaderCheckBytes } from './draft-review';
 import { loadBatch, workspaceFromArgv } from './batch';
 
 const { ws: P, args } = workspaceFromArgv();
@@ -78,8 +79,10 @@ for (const { slug, abbr } of BATCH.schools) {
   writeFileSync(`${P}/${rel}`, JSON.stringify(view, null, 2) + '\n', { mode: 0o600 });
   const bytes = readFileSync(`${P}/${rel}`);
   const entry = { path: rel, sha256: hash(bytes), sourceBundleSha256: view.sourceBundleSha256 };
+  const validationBytes = loaderCheckBytes(bytes);
+  const validationEntry = { ...entry, sha256: hash(validationBytes) };
   for (const locale of ['en', 'zh'] as const) {
-    const v = parseLocalV6Bundle(bytes, slug, entry, locale);
+    const v = parseLocalV6Bundle(validationBytes, slug, validationEntry, locale);
     const accepted = acceptV6SchoolInput({ school: v.school, bundle: v }, undefined, undefined, { locale, allowFrozenLegacy: false });
     assert.equal(accepted.kind, 'bundle');
     validateV6Completeness(accepted, locale, false);

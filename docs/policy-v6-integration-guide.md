@@ -2,9 +2,9 @@
 
 新批次按 [V6 流程](v6-pipeline.md) 操作。下文保留本地适配、六校基准及试点记录，不能据此恢复旧路由或发布方式。生产操作按[内容发布](content-release.md)和[程序发布](program-release.md)分流。
 
-V6 学校草稿按 [AGENTS.md](../AGENTS.md) 执行。第 26 批起默认 `review.mode=none`，回执写 `not_reviewed`，由脚本写入未复核占位值，不填写模型名。第 27 批及前 25 批仍逐校或逐指纹复核。业主指定复核时用 Gemini。引文、哈希、语言、组装与同步门禁照常执行，公开主张更正、代码和校徽仍须独立复核。
+按 [AGENTS.md](../AGENTS.md)（业主 2026-12-29），第 28 批起每所新校做一次简单独立复核，默认 Claude Sonnet 5.6 medium，写审须用不同模型。只拦会误导学生的无据或过强规定、范围错误、误译及错误归属。缺一两项主题证据或文风问题可以通过，保留九主题结构并写明缺口。自动门禁不变，线上主张更正、代码和校徽仍按原规则。
 
-`scripts/v6-pipeline/batch.example.json` 是未复核样例。新回执必须显式写明 `review.mode`。有复核的批次填 `independent` 和实际的 `review.reviewer`，未复核批次填 `none` 并省略复核人。
+按 `scripts/v6-pipeline/batch.example.json` 设置 `review.mode=independent`，填写实际复核模型和档位。第 26 批保留历史 `none`，第 27 批保留原独立复核记录。
 
 ## 先读这一段
 
