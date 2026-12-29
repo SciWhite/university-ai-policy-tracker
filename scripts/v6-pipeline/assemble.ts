@@ -66,7 +66,8 @@ async function main() {
   const expected=read(reviewRoot+'/manifest.json');
   const approval=read(reviewRoot+'/independent-review.json');
   assert.equal(expected.parentContentId,manifest.contentId);
-  assert.equal(approval.decision,'accepted');
+  // review.mode "none" (owner rule 2026-12-28): the receipt must say so, and only for a batch that declares it.
+  assert.equal(approval.decision,BATCH.review?.mode==='none'?'not_reviewed':'accepted');
   assert.ok(approval.reviewer&&Number.isFinite(Date.parse(approval.reviewedAt)));
   assert.deepEqual(approval.packetSha256,expected.schoolPacketSha256);
   const slugs=Object.keys(expected.schoolPacketSha256);

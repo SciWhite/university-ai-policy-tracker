@@ -85,6 +85,19 @@ def validate(batch):
     return batch
 
 
+UNREVIEWED_REVIEWER = 'None (not independently reviewed; automatic gates only)'
+UNREVIEWED_METHOD = ('No independent review (owner rule 2026-12-28, AGENTS.md): packet hashes and the quote, hash, locale and '
+                     'assembly gates were checked; nobody compared the meaning with the sources a second time.')
+
+
+def unreviewed(batch):
+    """True for a batch released without independent review: batch.json review.mode "none"."""
+    mode = (batch.get('review') or {}).get('mode', 'independent')
+    if mode not in ('independent', 'none'):
+        raise SystemExit(f'batch.json review.mode must be "independent" or "none", not {mode!r}')
+    return mode == 'none'
+
+
 def schools(batch, only=()):
     only = set(only)
     return [s for s in batch['schools'] if not only or s['abbr'] in only or s['slug'] in only]

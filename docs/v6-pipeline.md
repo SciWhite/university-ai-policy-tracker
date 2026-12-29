@@ -23,7 +23,7 @@ script takes `--workspace <dir>` (or `UAPT_V6_WORKSPACE`) and reads
 | `englishOnlySlugs` | must stay empty: English-only V6 is on the unmerged branch `codex/v6-english-first-20261117` |
 | `discovery` | extra `keywords`, `contentPattern`, `multiPartSuffixes`, `extraPerSchool`, `parallelSchools` |
 | `changeSummary` {`en`,`zh`}, `pageUpdate` | public change text of the release |
-| `review` {`reviewer`,`method`} | written into the review receipts |
+| `review` {`mode`,`reviewer`,`method`} | `mode` `none` = no independent review (§2.2; the rule from batch 26 on); otherwise `reviewer` and `method` go into the review receipts |
 | `release` {`opId`,`authorization`,`continuity`,`pagesScope`,`policyScopeMeaning`,`notRequired`} | sync event text; `authorization` quotes the release request |
 | `sourceMetadataFile`, `reviewDir`, `outDir`, `readback.controls` | paths and readback controls |
 | `capture.workers` | capture worker count (default 12, 1–32); the 4 s same-host spacing is fixed |
@@ -46,7 +46,7 @@ S1a, S1b, S1c's lead queueing, S1d and G1 run as one command, `v6:run` (§2.1).
 | **G1 discovery** | `v6:gate discovery` | `gates/discovery.json` |
 | S3 draft | one Sonnet subagent per school with `prompts/DRAFT-BRIEF.md` + `prompts/INPUT-SPEC.md` (§2.2); `v6:build-view`, `v6:finalize` | `inputs/<abbr>.json`, `<slug>/view.json`, `selection.json` |
 | **G3 locale** | `v6:gate locale` | `gates/locale.json` |
-| S4 review | `v6:packets`; ChatGPT reviews each school with `prompts/REVIEW-SPEC.md` (from `v6:chatgpt-brief`), at most two rounds (§2.2); `v6:receipts` | `<reviewDir>/*.json`, `independent-review.json` |
+| S4 review (skipped from batch 26 on, §2.2) | `v6:packets`; ChatGPT reviews each school with `prompts/REVIEW-SPEC.md` (from `v6:chatgpt-brief`), at most two rounds (§2.2); `v6:receipts` | `<reviewDir>/*.json`, `independent-review.json` |
 | S5 source metadata | `scripts/v6-source-metadata.py` (two runs + tie-break), `v6:check-meta` | `source-metadata/public-v6-source-metadata.json` |
 | S6 assemble | `v6:assemble` (re-runs the Chinese gate on the assembled pages) | `<outDir>/runtime/releases/<contentId>` |
 | S6 candidate | local preview, `v6:readback` (local), `v6:sync-basis`, `sync-proof.py materialize`, `v6:event candidate` | candidate sync package |
@@ -101,6 +101,13 @@ The manual steps between runs: S1c ChatGPT audits (`save-clip.sh`), dispositions
 - Mechanical stages: `v6:run`, one call per round, read the summary only.
 - Drafting (S3): one Sonnet subagent per school, given the brief, the input spec and that school's
   capture list; the coordinating agent does not read captures itself.
+- **No independent review from batch 26 on (owner, 2026-12-28; QS 2026 row 372 and later, and any school
+  added after that).** The draft goes to release as the drafting agent left it. Set `"review": {"mode": "none"}`,
+  run `v6:packets`, then `v6:receipts`: it checks the packet hashes and the locale gate and writes
+  `decision: not_reviewed` with no reviewer. All automatic gates still run. Never enter a reviewer who did not
+  review, and never call the pages reviewed in `changeSummary` or `release` text. Accepted cost: a misread or
+  missed source can go live. The two rules below apply only when the owner asks for a review; use Gemini for it,
+  not Claude Sonnet.
 - Review (S4): ChatGPT (online) reviews each school from the `v6:chatgpt-brief` file against
   `prompts/REVIEW-SPEC.md`, at most two rounds. Findings still open after round two stay held with a
   reason and a next action. Agent review only; never a human review step (AGENTS.md).

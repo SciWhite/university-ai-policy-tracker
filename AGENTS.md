@@ -11,6 +11,10 @@ do not revive them as guidance.
   checks the output against the source, the validators and quote/hash gates pass,
   and the decision is recorded with evidence. That decision resolves approval
   flags and held items. Anything unresolved stays held with a reason and a next action.
+- **V6 school drafts are not independently reviewed** (owner, 2026-12-28, from batch 26 on). The quote, hash,
+  locale, assembly and sync gates still run. Set `review.mode` to `none` (`docs/v6-pipeline.md` §2.2), so records
+  say "not reviewed"; never invent a reviewer. If the owner asks for a review, use Gemini, not Claude Sonnet.
+  Code, marks, corrections of public claims and earlier batches keep the rule above.
 - `agent_reviewed` is publication-ready. Never assign `human_reviewed`; never
   claim human or institutional review in public copy.
 - Push, merge, deploy, restart, cutover, Cloudflare/DNS changes and search
@@ -40,7 +44,7 @@ do not revive them as guidance.
 ## V6 schools and marks
 - Schools go through `scripts/v6-pipeline/` with the V6 guide, templates and
   prompt. Use the shared composition; no per-school JSX/CSS, no pages rebuilt from screenshots.
-  Each school or fingerprint gets its own review. V4/V5 code still backs V6: change it only
+  Up to batch 25, and batch 27, each school or fingerprint gets its own review. V4/V5 code still backs V6: change it only
   via `docs/v4-v5-retirement-plan.md`.
 - Marks: start at `docs/university-marks-current.md` and the main checkout's
   `.local/university-marks/current.json`. Verify hashes, keep every size and use limit,

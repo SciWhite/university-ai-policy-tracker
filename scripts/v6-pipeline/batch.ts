@@ -6,7 +6,7 @@ import path from "node:path";
 export interface BatchSchool { slug: string; rank: string | number; abbr: string; language: string }
 export interface Batch {
   schemaVersion: "uapt-v6-batch-v1"; batchId: string; mode: "add" | "update"; revision: string; contentId?: string;
-  parentRelease: string; schools: BatchSchool[]; englishOnlySlugs?: string[]; reviewDir?: string; outDir?: string;
+  parentRelease: string; schools: BatchSchool[]; englishOnlySlugs?: string[]; reviewDir?: string; review?: {mode?: 'independent' | 'none'; reviewer?: string; method?: string}; outDir?: string;
   sourceMetadataFile?: string; changeSummary?: { en: string; zh: string }; pageUpdate?: string;
   deploymentAuthorizedBy?: string | null; deploymentNote?: string; rankingEdition?: string;
 }

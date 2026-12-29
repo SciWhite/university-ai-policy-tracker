@@ -1,6 +1,6 @@
 """scripts/v6-pipeline: batch config, the discovery gate (G1), the locale gate (G3) and stage refusals.
 Runs on temporary workspaces only; no network, no Crawl4AI, no Firecrawl."""
-import io, json, os, subprocess, sys, tempfile, unittest, zipfile
+import hashlib, io, json, os, subprocess, sys, tempfile, unittest, zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -171,6 +171,36 @@ class StageTest(Workspace):
         report = status.status(self.ws, self.batch)
         self.assertIn('G0 alpha: alpha-university/public-tools.json missing', report['problems'])
         self.assertTrue(report['next'].startswith('Provide the G0 inputs'))
+
+
+class NoReviewReceiptTest(Workspace):
+    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None):
+        write(self.ws / 'batch.json', batch_json(review=review, changeSummary={'en': change, 'zh': '新增页面。'}))
+        packet = json.dumps({'requiredAcceptance': {'scope': 'presentation_only'}})
+        write(self.ws / 'review/alpha-university.json', packet + (' ' if tamper else ''))
+        write(self.ws / 'review/manifest.json', {'revision': 'v6-test', 'schoolPacketSha256': {
+            'alpha-university': hashlib.sha256(packet.encode()).hexdigest()}})
+        if findings: write(self.ws / 'review/findings/alpha-university.json', findings)
+        code = ("import sys,runpy; sys.path.insert(0, %r); import gates; gates.require=lambda *a, **k: None; "
+                "sys.argv=['receipts.py','--workspace',%r]; runpy.run_path(%r, run_name='__main__')"
+                % (str(PIPE), str(self.ws), str(PIPE / 'receipts.py')))
+        return subprocess.run([sys.executable, '-c', code], capture_output=True, text=True)
+
+    def test_none_mode_says_not_reviewed(self):
+        run = self.receipts({'mode': 'none'})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        out = json.loads((self.ws / 'review/independent-review.json').read_text())
+        self.assertEqual(out['decision'], 'not_reviewed')
+        self.assertEqual(out['receipts']['alpha-university']['reviewer'], B.UNREVIEWED_REVIEWER)
+
+    def test_none_mode_refuses_changed_packets_review_claims_and_open_findings(self):
+        self.assertNotEqual(self.receipts({'mode': 'none'}, tamper=True).returncode, 0)
+        self.assertNotEqual(self.receipts({'mode': 'none'}, change='Added agent-reviewed pages.').returncode, 0)
+        self.assertNotEqual(self.receipts({'mode': 'none'}, findings={'decision': 'reject'}).returncode, 0)
+
+    def test_default_mode_still_needs_findings(self):
+        self.assertIn('no final findings', self.receipts({}).stderr)
+        self.assertNotEqual(self.receipts({'mode': 'skip'}).returncode, 0)
 
 
 class ReadbackSourceMetadataTest(unittest.TestCase):
