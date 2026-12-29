@@ -1,12 +1,13 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
+import { parseHTML } from "linkedom";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { policySnapshotSchema } from "@uapt/shared";
 import { PolicyV6Provider, PolicyV6Intro } from "../apps/web/components/policy-v6";
 import { PolicyV6RecordTopics } from "../apps/web/components/policy-v6-record-topics";
-import { PolicyV6TopicEvidence, groupPolicyV6ReadingEvidence } from "../apps/web/components/policy-v6-topic-evidence";
+import { PolicyV6TopicEvidence, groupPolicyV6ReadingEvidence, policyV6ReadingSourceVersion } from "../apps/web/components/policy-v6-topic-evidence";
 import { StudentPolicySnapshot } from "../apps/web/components/student-policy-snapshot";
 import { getPolicyV6Data, type PolicyV6Data } from "../apps/web/lib/policy-v6";
 import { bindPolicyV6ReadingEvidence } from "../apps/web/lib/policy-v6-reading-evidence";
@@ -21,6 +22,57 @@ before(() => { process.env.UAPT_V6_PUBLISHED_PAGES = "1"; });
 after(() => { if (flag === undefined) delete process.env.UAPT_V6_PUBLISHED_PAGES; else process.env.UAPT_V6_PUBLISHED_PAGES = flag; });
 const textHtml = (s: string) => renderToStaticMarkup(<p>{s}</p>).slice(3, -4);
 
+type Topic = Parameters<typeof PolicyV6TopicEvidence>[0]["topic"];
+function checkReader(document: Document, topic: Topic, context: string) {
+  // Establish first-seen order directly from claims, independently of the renderer.
+  type Quote = { text: string; language: string; claims: string[] };
+  const expected: { title: string; url: string; version: string; quotes: Quote[] }[] = [];
+  for (const claim of topic.claims) for (const evidence of claim.evidence) {
+    const { url, title, language, quote: text } = evidence;
+    const version = policyV6ReadingSourceVersion(evidence) ?? "unknown";
+    let source = expected.find(s => s.url === url && s.version === version);
+    if (!source) expected.push(source = { title: title ?? "", url, version, quotes: [] });
+    let quote = version === "unknown" ? undefined : source.quotes.find(q => q.text === text && q.language === language);
+    if (!quote) source.quotes.push(quote = { text, language, claims: [] });
+    quote.claims.push(claim.id);
+  }
+  const sections = document.querySelectorAll(`section.policy-v6-readerSource[id^="reader-${topic.key}-source-"]`);
+  const actual = Array.from(sections, (section, index) => {
+    assert.equal(section.id, `reader-${topic.key}-source-${index}`, context);
+    const quotes = Array.from(section.querySelectorAll("article"), article => {
+      const claims = Array.from(article.querySelectorAll("[data-reader-claim-id]"), el => el.getAttribute("data-reader-claim-id"));
+      assert.equal(article.getAttribute("data-evidence-binding-count"), String(claims.length), context);
+      const paragraphs = article.querySelectorAll("blockquote p");
+      assert.equal(paragraphs.length, 1, context);
+      return { text: paragraphs[0].textContent, language: paragraphs[0].getAttribute("lang"), claims };
+    });
+    return { title: section.querySelector("h4")?.textContent, url: section.querySelector("a.policy-v6-readerSourceLink")?.getAttribute("href"),
+      version: section.querySelector("[data-source-version]")?.getAttribute("data-source-version"), quotes };
+  });
+  assert.deepEqual(actual, expected, context);
+}
+
+test("reader rejects missing, misquoted, misbound and reordered evidence despite duplicate text elsewhere", async () => {
+  const topic = structuredClone((await getPolicyV6Data("en", "purdue-university")).schools[0].topics[0]);
+  const claim = topic.claims[0], evidence = claim.evidence[0];
+  topic.claims = [{ ...claim, evidence: ["ChatGPT & AI", "Second"].map(quote => ({ ...evidence, quote })) }];
+  const html = renderToStaticMarkup(<PolicyV6TopicEvidence topic={topic} locale="en" />);
+  const parse = () => parseHTML(html + "<p>ChatGPT &amp; AI</p>").document;
+  checkReader(parse(), topic, "original");
+  for (const mutate of [
+    (doc: Document) => doc.querySelector("article")!.remove(),
+    (doc: Document) => { doc.querySelector("blockquote p")!.textContent = "ChatGPT or AI"; },
+    (doc: Document) => doc.querySelector("[data-reader-claim-id]")!.setAttribute("data-reader-claim-id", "wrong"),
+    (doc: Document) => doc.querySelector(".policy-v6-readerSourceLink")!.setAttribute("href", "https://wrong.invalid/"),
+    (doc: Document) => doc.querySelector("[data-source-version]")!.setAttribute("data-source-version", "wrong"),
+    (doc: Document) => doc.querySelectorAll("article")[1].after(doc.querySelector("article")!)
+  ]) {
+    const doc = parse();
+    mutate(doc);
+    assert.throws(() => checkReader(doc, topic, "mutation"), { name: "AssertionError" });
+  }
+});
+
 test("all published V6 schools and enabled locales share the default reading presentation without changing content", async () => {
   const kinds = new Set<string>();
   for (const slug of publishedV6Slugs()) for (const locale of ["en", "zh", "fr", "pl", "es", "nl", "ms"] as const) {
@@ -31,6 +83,7 @@ test("all published V6 schools and enabled locales share the default reading pre
     const data = bindPolicyV6ReadingEvidence(source, originalClaims);
     const school = data.schools.find(s => s.slug === slug)!;
     const html = renderToStaticMarkup(<PolicyV6Provider data={data}><PolicyV6Intro /><PolicyV6RecordTopics data={data} /></PolicyV6Provider>);
+    const { document } = parseHTML(html);
     assert(html.includes('data-v6-reading-layout="true"'), `${slug}/${locale}`);
     for (const key of ["coursework", "disclosure", "privacy_data", "approved_tools"]) assert(html.includes(`href="#snapshot-${key}"`));
     for (const topic of [...school.topics, ...school.additionalTopics]) {
@@ -45,7 +98,7 @@ test("all published V6 schools and enabled locales share the default reading pre
       const original = topic.claims.flatMap(claim => claim.evidence.map((evidence, index) => ({ claim, evidence, index })));
       const id = (v: typeof original[number]) => JSON.stringify([v.claim.id, v.claim.text, v.claim.checkedAt, v.index, v.evidence]);
       assert.deepEqual(actual.map(id).sort(), original.map(id).sort());
-      for (const claim of topic.claims) for (const evidence of claim.evidence) assert(html.includes(textHtml(evidence.quote)));
+      checkReader(document, topic, `${slug}/${locale}/${topic.key}`);
       const oldTopic = [...source.schools[0].topics, ...source.schools[0].additionalTopics].find(t => t.key === topic.key)!;
       oldTopic.claims.forEach((claim, ci) => claim.evidence.forEach((e, ei) => {
         if (e.hash) assert.equal(topic.claims[ci].evidence[ei].hash, e.hash, "Bound source versions must never be repinned");

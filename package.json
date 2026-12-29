@@ -129,6 +129,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "esbuild": "0.27.7",
+    "linkedom": "^0.18.15",
     "tsx": "^4.19.0",
     "typescript": "^5.9.0"
   },
