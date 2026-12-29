@@ -41,6 +41,9 @@ async def main():
                     outcome = 'challenge' if text and CHALLENGE.search(text[:3000]) else 'no_content'
                     meta['renderAttempt'] = {'at': B.now(), 'statusCode': r.status_code, 'textChars': len(text), 'outcome': outcome}
                     write(path, meta); print(abbr, key, 'still a gap', r.status_code, len(text), flush=True); continue
+                if B.capture_text_error({**meta, 'kind': 'html'}):
+                    meta['renderAttempt'] = {'at': B.now(), 'statusCode': r.status_code, 'textChars': len(text), 'outcome': 'pdf_returned_html'}
+                    write(path, meta); continue
                 raw = d / f'{key}.body'; txt = d / f'{key}.txt'
                 raw.write_bytes(html.encode()); txt.write_text(text)
                 meta.pop('renderAttempt', None)

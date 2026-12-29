@@ -58,6 +58,7 @@ export function zhCoverageProblems(view: any, translated?: ReadingLookup): strin
   for (const id of [...linked].sort()) {
     const row = guide.claims?.[id];
     if (!row) out.push(`linked evidence row missing: ${id}`);
+    else if (row.scopeZh !== undefined && !zh(row.scopeZh)) out.push(`evidence row without Chinese scope: ${id}`);
     else if (!zh(row.summaryZh) && !tr(row.text)) out.push(`evidence row without summaryZh (English on /zh/): ${id}`);
   }
   for (const tool of view.tools ?? []) {

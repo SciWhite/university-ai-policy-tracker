@@ -101,6 +101,9 @@ export function PolicyV6TopicEvidence({ topic, locale, sharedUiText = {} }: { to
               <details className="policy-v6-readerRecord">
                 <summary>{reader.claimLocation}</summary>
                 {!shared ? <DeferredText text={claim.text} /> : null}
+                {claim.scope ? <p lang={locale === "zh" && claim.scopeZh ? "zh" : "en"} data-i18n="preserve">
+                  {reader.scope}: {locale === "zh" && claim.scopeZh ? claim.scopeZh : claim.scope}
+                </p> : null}
                 <p className="hash-value">{claim.id}</p>
                 {boundEvidence.title !== group.title ? <p data-i18n="preserve">{boundEvidence.title}</p> : null}
                 {boundEvidence.location ? <p data-i18n="preserve">{boundEvidence.location}</p> : null}

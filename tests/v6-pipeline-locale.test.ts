@@ -133,3 +133,54 @@ test("release reading lookups: hash-checked files, record basis, pinned record d
     assert.throws(() => releaseZhReadingLookups(root, records), /hash mismatch/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+import { createRequire } from "node:module";
+import { attachGuideEvidence } from "../scripts/v6-pipeline/guide-evidence";
+import { getLocalV6StudentActions, type LocalV6Bundle } from "../apps/web/lib/policy-v6-bundle";
+import { presentationEvidenceHash } from "../apps/web/lib/policy-v6-presentation-evidence";
+import { PolicyV6CompactGuide } from "../apps/web/components/policy-v6-compact-guide";
+import { PolicyV6TopicEvidence } from "../apps/web/components/policy-v6-topic-evidence";
+import type { LabTopic } from "../apps/web/lib/policy-v6";
+
+test("a course action and a university appeal keep their own bilingual scopes in the same topic", () => {
+  const web = createRequire(path.resolve("apps/web/package.json"));
+  const { createElement } = web("react");
+  const { renderToStaticMarkup } = web("react-dom/server");
+  const topic = { key: "academic_integrity", scope: "Thesis only", claims: [], sources: [] } as unknown as LabTopic;
+  const evidence = [{ quote: "Evidence", url: "https://example.edu/", language: "en", hash: "a".repeat(64), location: "p. 3" }];
+  const source = [{ ...evidence[0], title: "Rules", retrievedAt: "2026-11-01T00:00:00Z" }];
+  const bind = (id: string, scope: string, scopeZh: string) => attachGuideEvidence(topic, id,
+    { id, scope, scopeZh, text: "Request guidance.", summaryZh: "请咨询。", claimType: "academic_integrity", evidence }, source);
+  const act = bind("act", "Biology course", "生物课");
+  const appeal = bind("appeal", "All students", "全校学生");
+  assert.throws(() => bind("missing", "University", ""), /missing bilingual/);
+  const guide = {
+    name: "Example", slug: "ex", schoolFingerprint: "fp", recordSha256: createHash("sha256").update("[]").digest("hex"),
+    scope: { en: "Guide", zh: "指南" }, do: [{ en: "Ask", zh: "询问", kind: "site_advice", claimIds: [act.id] }], dont: [],
+    procedures: { investigation: [], outcomes: [], appeal: [appeal.id] }, claims: { [act.id]: act, [appeal.id]: appeal },
+  };
+  const bundle = { school: { name: "Example", slug: "ex", fingerprint: "fp", topics: [topic], additionalTopics: [] },
+    claims: [], studentActions: guide } as unknown as LocalV6Bundle;
+  assert.ok(getLocalV6StudentActions(bundle));
+  assert.equal(topic.claims[0].checkedAt, source[0].retrievedAt);
+  for (const locale of ["en", "zh"]) {
+    const markup = renderToStaticMarkup(createElement(PolicyV6CompactGuide, { guide, locale }));
+    assert.match(markup, locale === "zh" ? /全校学生/ : /All students/);
+    assert.doesNotMatch(markup, /Thesis only/);
+    const details = renderToStaticMarkup(createElement(PolicyV6TopicEvidence, { topic, locale }));
+    assert.match(details, locale === "zh" ? /生物课/ : /Biology course/);
+  }
+  act.scope = topic.scope;
+  assert.equal(getLocalV6StudentActions(bundle), undefined);
+  act.scope = "Biology course";
+  const before = presentationEvidenceHash(bundle);
+  topic.claims[1].scopeZh = "仅限论文";
+  assert.notEqual(presentationEvidenceHash(bundle), before);
+  assert.equal(getLocalV6StudentActions(bundle), undefined);
+  // Archived groups must still match the original topic scope.
+  for (const row of [act, appeal, ...topic.claims]) { delete row.scope; delete row.scopeZh; }
+  act.scope = appeal.scope = topic.scope;
+  assert.ok(getLocalV6StudentActions(bundle));
+  appeal.scope = "tampered";
+  assert.equal(getLocalV6StudentActions(bundle), undefined);
+});

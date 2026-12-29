@@ -28,6 +28,7 @@ Checkout root (for build commands): <repository checkout>
 - No invented exceptions, conditions, deadlines, penalties, prices, entitlements or tool permissions.
 - Keep unit scope: a faculty, department, programme, course, doctoral-school or staff document stays scoped to that unit;
   a tool licence is not permission to use it in assessment; a proposal/draft is not an adopted rule.
+- Keep each action or procedure's scope on the linked claim or fact. Translate each in `zh.claimScopes`.
 - Do/Don't: each `refs` entry must point to evidence that itself contains the quoted support for that action.
 - Chinese must say exactly what the English says (same scope, same modality, no additions or omissions).
 - Prefer the newest official version; when an older and a newer document differ, follow the newer, say which is current,

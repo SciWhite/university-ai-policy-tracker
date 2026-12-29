@@ -841,7 +841,8 @@ export function updateView(ctx: PageContext, view: Json, school: Json, oldFinger
         })) };
       }
       const evidenceScope = row.basisObjectType === "presentation_evidence" ? ctx.ps.evidenceScopes?.[ref?.topicKey] : undefined;
-      if (evidenceScope) sa.claims[id].scope = evidenceScope;
+      // Topic-wide corrections must not overwrite the separately bound scope of a guide item.
+      if (evidenceScope && row.scopeZh === undefined) sa.claims[id].scope = evidenceScope;
       if (ctx.sourceRelocations?.size) relocateProjectionLinks(sa.claims[id].evidence, ctx.sourceRelocations);
     }
     sa.recordSha256 = jsha(view.claims); sa.schoolFingerprint = school.fingerprint; sa.universityRevisionId = ctx.revision;
