@@ -4,13 +4,53 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { applyClaims, applyReextractedEvidence, applyTools, checkDecisions, jsha, onlyDecodedEmails, relocateRecordSources, resolvePreviousRevision, resolvePublishedAt, updateSchoolTopics, updateView, type CorrectionDecisions, type PageContext } from "../scripts/content-release/correction-apply";
+import { applyClaims, applyReextractedEvidence, applyTools, buildCandidate, checkDecisions, jsha, onlyDecodedEmails, relocateRecordSources, resolvePreviousRevision, resolvePublishedAt, updateSchoolTopics, updateView, type CorrectionDecisions, type PageContext } from "../scripts/content-release/correction-apply";
 import { isGenericCountSummary, lintCorrection, placeholderScope, resolveLint, unsupportedSentences, zhFactGaps } from "../scripts/content-release/correction-lint";
 import { checkReview, finalizeCorrection, MergedTree, prepareCorrection } from "../scripts/content-release/correct";
 import { checkRecordRevisions, cloudflareEmailPlaceholders, staleCatalogRecords, staleLocaleIndexEntries } from "../scripts/content-release/validate";
 import { resetContentRuntimeForTests } from "../apps/web/lib/content-runtime";
 
 const repoRoot = process.cwd();
+
+test("guide scope restoration binds the exact legacy row and evidence group without changing records or siblings", () => {
+  const slug = "example", id = "coursework:presentation-a", before = "University guidance and departmental rules.";
+  const row = { id, scope: before, basisRef: { topicKey: "coursework", groupId: "presentation-a" }, basisObjectType: "presentation_evidence" };
+  const group = { id: row.basisRef.groupId, evidence: [{ quote: "Exact quotation." }] };
+  const school = { slug, revision: "v6-parent", topics: [{ key: "coursework", evidenceScope: before, claims: [group, { id: "other" }] }], additionalTopics: [] };
+  const view = { school, studentActions: { claims: { [id]: row, other: { scope: before } } }, publication: { releaseId: school.revision }, editorialProjection: { acceptance: {} } };
+  const locale = { schools: [school], views: { [slug]: view } };
+  const record = { entity: { slug }, claims: [{ id: "canonical" }], lastChangedAt: "2026-01-02" };
+  const parent = { revision: school.revision, records: { summaries: [record], changesBySlug: {}, recordRevisions: {
+    [slug]: { universityRevisionId: school.revision, recordSha256: jsha(record) }
+  } }, pages: { slugs: [slug], locales: { en: locale, zh: structuredClone(locale) } }, history: {} };
+  const scope = { before, en: "Law School coursework only.", zh: "仅限法学院课程作业。" };
+  const change = decisions({ captures: {}, schools: { [slug]: { claims: [], presentation: { guideRowScopes: { [id]: scope } } } } });
+  const build = () => buildCandidate(parent, change, { publishedAt: "2026-12-29", projections: {}, summaryAt: () => record });
+  assert.deepEqual(checkDecisions(change), []);
+  const candidate = build();
+  assert.deepEqual(candidate.records.summaries, [record]);
+  assert.deepEqual(candidate.touched[slug], []);
+  for (const key of ["en", "zh"]) {
+    const next = candidate.pages.locales[key], v = next.views[slug];
+    assert.deepEqual(next.schools[0], v.school);
+    assert.deepEqual(v.studentActions.claims[id], { ...row, scope: scope.en, scopeZh: scope.zh });
+    assert.deepEqual(v.school.topics[0].claims, [{ ...group, scope: scope.en, scopeZh: scope.zh }, { id: "other" }]);
+    assert.equal(v.studentActions.claims.other.scope, before);
+    assert.equal(v.editorialProjection.acceptance, undefined);
+  }
+  assert.equal(row.scope, before);
+  scope.zh = "English only";
+  assert.ok(checkDecisions(change).length);
+  scope.zh = "法学院课程作业";
+  change.schools[slug].presentation!.topicScopes = {};
+  assert.ok(checkDecisions(change).length);
+  delete change.schools[slug].presentation!.topicScopes;
+  scope.before = "Stale scope";
+  assert.throws(build, /legacy guide row/);
+  scope.before = before;
+  row.basisRef.groupId = "missing";
+  assert.throws(build, /legacy guide row/);
+});
 const HASH = "bbac849b9594a8b457ebd0c8224ec47bebaf0c91521ec2c599bf202c7faeff14";
 const URL_ = "https://poorvucenter.yale.edu/teaching/teaching-resource-library/ai-guidance-for-teachers/ai-course-assignment-design/academic";
 
