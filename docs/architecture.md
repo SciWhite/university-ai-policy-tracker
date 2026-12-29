@@ -47,7 +47,7 @@ Cloudflare (DNS, WAF, HTML edge cache 7 days, purge after every switch)
 |---|---|
 | `apps/web` | Next.js App Router site and public APIs (`/api/public/v1/...`), V6 school pages, changes/history, reports, search, sitemaps |
 | `apps/mcp` | MCP server, reading the same runtime content |
-| `apps/api`, `apps/worker` | NestJS API and BullMQ worker scaffolds; not part of production |
+| `apps/api`, `apps/worker` | NestJS API scaffold and Worker configuration loader, both outside production |
 | `packages/shared` | Schemas (claims, OpenClaw artifacts, taxonomy, entity aliases) |
 | `packages/db` | Prisma schema and client (analytics and local ingest) |
 | `packages/crawler-core` | Shared crawl helpers |

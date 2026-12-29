@@ -262,7 +262,10 @@ async function main() {
   }
   await buildContentRelease({contentRoot:runtime,contentId:CONTENT_ID,source:parentRoot,overlay,
     parentContentId:manifest.contentId,mcpCatalog:out+'/catalog.json'});
-  write(out+'/assembly-receipt.json',{revision,mode:BATCH.mode,batchId:BATCH.batchId,coverage,changeRef,overviewRef,claimScope:slugs,reviewer:approval.reviewer,parentId:manifest.contentId,zhCoverage:'passed',productionChanged:false});
+  const receiptFile=out+'/assembly-receipt.json';
+  write(receiptFile,{revision,mode:BATCH.mode,batchId:BATCH.batchId,coverage,changeRef,overviewRef,claimScope:slugs,
+    decision:approval.decision,reviewer:approval.reviewer,parentId:manifest.contentId,zhCoverage:'passed',productionChanged:false});
+  assert.equal(read(receiptFile).decision,approval.decision,'Assembly receipt must preserve the packet review decision');
   console.log('Candidate built and validated',revision);
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

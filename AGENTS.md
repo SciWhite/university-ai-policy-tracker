@@ -44,8 +44,8 @@ do not revive them as guidance.
 ## V6 schools and marks
 - Schools go through `scripts/v6-pipeline/` with the V6 guide, templates and
   prompt. Use the shared composition; no per-school JSX/CSS, no pages rebuilt from screenshots.
-  Through batch 25 and for batch 27, review each school or fingerprint. Retire legacy surfaces only
-  via `docs/v4-v5-retirement-plan.md`.
+  Through batch 25 and for batch 27, review each school or fingerprint. V6 still uses remaining V4/V5 code.
+  Follow `docs/v4-v5-retirement-plan.md` for both changes and retirement.
 - Marks: start at `docs/university-marks-current.md` and the main checkout's
   `.local/university-marks/current.json`. Verify hashes, keep every size and use limit,
   and record an agent review of source and licence before public use.
