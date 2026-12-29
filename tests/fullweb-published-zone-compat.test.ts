@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import React from "react";
+(globalThis as typeof globalThis & { React: typeof React }).React = React;
 import { renderToStaticMarkup } from "react-dom/server";
 import { policyAnalysisProfileResponseSchema } from "@uapt/shared";
 import { GET as comparePolicyV6 } from "../apps/web/app/api/policy-v6/compare/route";
