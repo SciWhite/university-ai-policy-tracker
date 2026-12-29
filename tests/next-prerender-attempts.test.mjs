@@ -9,7 +9,7 @@ const require = createRequire(new URL("../apps/web/package.json", import.meta.ur
 const version = require("next/package.json").version;
 
 function worker(render) {
-  assert.equal(version, "16.4.2", "Review these framework-behavior fixtures when Next changes");
+  assert.equal(version, "16.4.5", "Review these framework-behavior fixtures when Next changes");
   const filename = require.resolve("next/dist/export/worker.js");
   const exports = {};
   const dependencies = {
