@@ -66,6 +66,8 @@ interface StudentGuideActionCorrection {
   action: StudentAction;
 }
 export interface PresentationDecision {
+  /** Restore legacy guide rows and their bound evidence groups without touching the public record. */
+  guideRowScopes?: Record<string, Bilingual & { before: string }>;
   entitySummary?: Bilingual;
   studentGuideScope?: Bilingual;
   studentGuideActions?: StudentGuideActionCorrection[];
@@ -173,6 +175,17 @@ export function checkDecisions(value: Json): string[] {
   need(Object.keys(schools).length > 0, "schools must name at least one school");
   for (const [slug, school] of Object.entries(schools) as [string, Json][]) {
     need(Array.isArray(school?.claims), `${slug}: claims must be a list`);
+    const scopes = school?.presentation?.guideRowScopes;
+    if (scopes !== undefined) {
+      need(scopes && typeof scopes === "object" && !Array.isArray(scopes) && Object.keys(scopes).length > 0 &&
+        school.claims?.length === 0 && Object.keys(school).length === 2 && Object.keys(school.presentation).length === 1,
+        `${slug}: guideRowScopes must be a nonempty, standalone presentation correction`);
+      for (const [id, row] of Object.entries(scopes ?? {}) as [string, Json][]) {
+        need(typeof row?.before === "string" && row.before.trim() && typeof row.en === "string" && row.en.trim() &&
+          row.en !== row.before && typeof row.zh === "string" && /[㐀-鿿]/.test(row.zh),
+          `${slug}/${id}: guideRowScopes requires the previous scope and a new bilingual scope`);
+      }
+    }
     need(school?.invalidateSnapshotBasis === undefined ||
       (typeof school.invalidateSnapshotBasis === "string" && SHA.test(school.invalidateSnapshotBasis)),
     `${slug}: snapshot invalidation requires the previous basis fingerprint`);
@@ -900,7 +913,8 @@ export function addReceipts(pages: Json, records: Json, slugs: string[], reviewe
       view.editorialProjection = { ...view.editorialProjection, canonicalRecordSha256: school.fingerprint, contentSha256, reviewState: "accepted_presentation", acceptance: { contentSha256, reviewer, reviewedAt, scope: "presentation_only" } };
       view.presentationEvidenceAcceptance = { schemaVersion: "uapt-v6-presentation-evidence-acceptance-v1", canonicalRecordSha256: school.fingerprint, contentSha256, evidenceSha256: presentationEvidenceHash(view), reviewer, reviewedAt, scope: "presentation_only" };
     }
-    if (!isDeepStrictEqual(view.tools.map((t: Json) => { const { relationship: _r, ...rest } = t; return rest; }), records.toolsBySlug[slug]))
+    // Only scope-only corrections retain the prior tool receipt. The release contract still verifies its hashes.
+    if (!view.toolPresentationAcceptance && !isDeepStrictEqual(view.tools.map((t: Json) => { const { relationship: _r, ...rest } = t; return rest; }), records.toolsBySlug[slug]))
       view.toolPresentationAcceptance = { schemaVersion: "uapt-v6-tool-presentation-acceptance-v1", canonicalToolsSha256: jsha(records.toolsBySlug[slug]), displaySha256: toolPresentationHash(view), reviewer, reviewedAt, scope: "presentation_only" };
     view.completenessReview = { schemaVersion: "uapt-v6-completeness-review-v1", contentSha256: v6CompletenessContentHash({ school, bundle: view }), reviewer, reviewedAt, scope: "presentation_only", policySemanticsApproved: false };
   }
@@ -926,6 +940,31 @@ export function rebindAnalysis(records: Json, slug: string, recordSha256: string
  * Apply the decisions to the selected V6 revision. Only the named schools
  * change; Claim IDs never disappear and held claims stay held.
  */
+function restoreGuideScopes(data: Json, slug: string, revision: string, scopes: NonNullable<PresentationDecision["guideRowScopes"]>) {
+  const school = data.schools.find((s: Json) => s.slug === slug), view = data.views?.[slug];
+  if (!school || !view?.editorialProjection || !view.publication || !isDeepStrictEqual(view.school, school))
+    fail(`${slug}: expected a matching published editorial view`);
+  const guide = view.studentActions;
+  for (const [id, { before, en, zh }] of Object.entries(scopes)) {
+    const row = guide.claims[id], ref = row?.basisRef;
+    const topic = [...school.topics, ...school.additionalTopics].find(t => t.key === ref?.topicKey);
+    const group = topic?.claims.find((g: Json) => g.id === ref.groupId);
+    if (!group || row.id !== id || row.basisObjectType !== "presentation_evidence" ||
+        row.scope !== before || before !== (topic.evidenceScope ?? topic.scope) ||
+        row.scopeZh !== undefined || group.scope !== undefined || group.scopeZh !== undefined)
+      fail(`${slug}/${id}: expected a legacy guide row bound to the previous topic scope`);
+    for (const item of [row, group]) Object.assign(item, { scope: en, scopeZh: zh });
+  }
+  school.revision = guide.universityRevisionId = view.publication.releaseId = revision;
+  view.school = clone(school);
+  delete view.presentationEvidenceAcceptance;
+  delete view.completenessReview;
+  const projection = view.editorialProjection;
+  projection.contentSha256 = editorialContentHash(view);
+  projection.reviewState = "pending_independent_presentation_review";
+  delete projection.acceptance;
+}
+
 export function buildCandidate(selected: Selected, decisions: CorrectionDecisions, options: { publishedAt: string; projections: Record<string, Json>; summaryAt: (revision: string, slug: string) => Json | undefined }): CandidateResult {
   const records = clone(selected.records), pages = clone(selected.pages), history = clone(selected.history);
   const { revision } = decisions, at = options.publishedAt;
@@ -942,6 +981,19 @@ export function buildCandidate(selected: Selected, decisions: CorrectionDecision
     const before = records.summaries[i], summary = clone(before);
     const oldFingerprint = jsha(before), pin = records.recordRevisions[slug];
     if (pin.recordSha256 !== oldFingerprint) fail(`Parent fingerprint drift: ${slug}`);
+    const display = decisions.schools[slug].presentation;
+    if (display?.guideRowScopes) {
+      const previousRevisionId = resolvePreviousRevision(slug, [pin.universityRevisionId, selected.revision], oldFingerprint, options.summaryAt);
+      for (const data of Object.values(pages.locales)) restoreGuideScopes(data, slug, revision, display.guideRowScopes);
+      records.recordRevisions[slug] = { ...pin, universityRevisionId: revision, previousRevisionId, publishedAt: at };
+      records.changesBySlug[slug] = { addedClaimIds: [], updatedClaimIds: [], heldClaimIds: [] };
+      presentation[slug] = display;
+      touched[slug] = [];
+      report.schools[slug] = { previousRevisionId, previousRecordSha256: oldFingerprint, recordSha256: oldFingerprint,
+        addedClaimIds: [], correctedClaimIds: [], claimCount: { before: before.claims.length, after: before.claims.length },
+        guideRowScopes: Object.keys(display.guideRowScopes).length };
+      continue;
+    }
     const { added, updated } = applyClaims(decisions, slug, summary, at);
     const relocation = relocateRecordSources(decisions, slug, summary);
     const corrected = [...new Set([...updated, ...relocation.claimIds])];
