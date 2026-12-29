@@ -49,6 +49,7 @@ S1a, S1b, S1c's lead queueing, S1d and G1 run as one command, `v6:run` (§2.1).
 | S4 review | `v6:packets`; ChatGPT reviews each school with `prompts/REVIEW-SPEC.md` (from `v6:chatgpt-brief`), at most two rounds (§2.2); `v6:receipts` | `<reviewDir>/*.json`, `independent-review.json` |
 | S5 source metadata | `scripts/v6-source-metadata.py` (two runs + tie-break), `v6:check-meta` | `source-metadata/public-v6-source-metadata.json` |
 | S6 assemble | `v6:assemble` (re-runs the Chinese gate on the assembled pages) | `<outDir>/runtime/releases/<contentId>` |
+| S6 header marks | `UAPT_CONTENT_ROOT="<outDir>/runtime" pnpm test:v6-title-marks` from the program checkout serving the candidate | Checks each candidate school's production header and image file. Missing [title marks](policy-v6-mark-integration.md) need a reviewed program export before the content switch. |
 | S6 candidate | local preview, `v6:readback` (local), `v6:sync-basis`, `sync-proof.py materialize`, `v6:event candidate` | candidate sync package |
 | S6b index languages | `pnpm content:index-locales --out … --against <parent>` ([index-languages.md](index-languages.md)) | exit 0: no school loses an indexed language |
 | S7 bundle | `pnpm content:bundle` | op dir + bundle SHA256 for the owner |
