@@ -6,7 +6,7 @@ Do not follow a doc that is not on this page.
 
 ## Start here
 
-For V6 school drafts, follow [AGENTS.md](../AGENTS.md) for the batch 27 exception and reviewer choice. The pipeline’s S4 table still describes the earlier review flow.
+For V6 school drafts, follow [AGENTS.md](../AGENTS.md) for the batch 27 exception and reviewer choice.
 
 - [architecture.md](architecture.md): what runs in production and how the repository is laid out.
 - [audit-20261121/REPORT.md](audit-20261121/REPORT.md): the historical 2026-11-21 audit (in Chinese, with an English agent appendix). Its

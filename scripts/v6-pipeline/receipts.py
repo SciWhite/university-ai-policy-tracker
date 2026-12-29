@@ -5,7 +5,7 @@ Refuses unless every school's latest findings file says accept with no blocker o
 hash still matches review/manifest.json. Receipts copy each packet's requiredAcceptance exactly (presentation
 evidence acceptance), plus reviewer and time. Agent review only; no human review step (AGENTS.md).
 
-With `"review": {"mode": "none"}` in batch.json (owner rule 2026-12-28, batch 26 on) no reviewer runs: the packet
+With `"review": {"mode": "none"}` in batch.json (owner rule 2026-12-28, batch 26 on except batch 27) no reviewer runs: the packet
 hashes and the locale gate are still checked, and the receipt says plainly that nobody reviewed the drafts."""
 import json, hashlib, pathlib, datetime, re, sys, os
 
@@ -19,12 +19,12 @@ gates.require(P, BATCH, 'locale')  # no review receipts for a page whose /zh/ ro
 R = P / (args[0] if args else BATCH.get('reviewDir', 'review'))
 man = json.loads((R / 'manifest.json').read_text())
 now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')
+reviewer = Bt.receipt_reviewer(BATCH)
 UNREVIEWED = Bt.unreviewed(BATCH)
 if UNREVIEWED and (R / 'findings').is_dir() and any((R / 'findings').iterdir()):
     sys.exit('review.mode is none but review findings exist: settle them and issue a normal review receipt.')
 if UNREVIEWED and any(re.search(r'review|审核|复核', str(BATCH.get('changeSummary', {}).get(k, '')), re.I) for k in ('en', 'zh')):
     sys.exit('review.mode is none: changeSummary must not mention a review.')
-reviewer = Bt.UNREVIEWED_REVIEWER if UNREVIEWED else BATCH.get('review', {}).get('reviewer', 'Claude Opus 5.5 independent agent presentation review')
 receipts, problems, rounds = {}, [], {}
 for slug, sha in man['schoolPacketSha256'].items():
     raw = (R / f'{slug}.json').read_bytes()

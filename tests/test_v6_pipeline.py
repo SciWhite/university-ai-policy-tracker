@@ -218,8 +218,8 @@ class StageTest(Workspace):
 
 
 class NoReviewReceiptTest(Workspace):
-    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None):
-        write(self.ws / 'batch.json', batch_json(review=review, changeSummary={'en': change, 'zh': '新增页面。'}))
+    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None, batch_id="b-test"):
+        write(self.ws / 'batch.json', batch_json(batchId=batch_id, review=review, changeSummary={'en': change, 'zh': '新增页面。'}))
         packet = json.dumps({'requiredAcceptance': {'scope': 'presentation_only'}})
         write(self.ws / 'review/alpha-university.json', packet + (' ' if tamper else ''))
         write(self.ws / 'review/manifest.json', {'revision': 'v6-test', 'schoolPacketSha256': {
@@ -242,9 +242,27 @@ class NoReviewReceiptTest(Workspace):
         self.assertNotEqual(self.receipts({'mode': 'none'}, change='Added agent-reviewed pages.').returncode, 0)
         self.assertNotEqual(self.receipts({'mode': 'none'}, findings={'decision': 'reject'}).returncode, 0)
 
-    def test_default_mode_still_needs_findings(self):
-        self.assertIn('no final findings', self.receipts({}).stderr)
-        self.assertNotEqual(self.receipts({'mode': 'skip'}).returncode, 0)
+    def test_new_receipts_require_a_mode_and_an_actual_reviewer_only_when_reviewed(self):
+        self.assertFalse(B.unreviewed(batch_json()), 'old packages read as before')
+        for config in [None, {}, {'reviewer': 'Gemini'}, {'mode': 'skip'}, {'mode': 'none', 'reviewer': 'Gemini'},
+                       {'mode': 'independent'}, {'mode': 'independent', 'reviewer': ' '},
+                       {'mode': 'independent', 'reviewer': B.UNREVIEWED_REVIEWER}]:
+            with self.subTest(config=config):
+                self.assertIn('review.mode', self.receipts(config).stderr)
+        self.assertIn('no final findings', self.receipts({'mode': 'independent', 'reviewer': 'Gemini'}).stderr)
+
+    def test_batch_27_is_reviewed_unlike_batches_26_and_28(self):
+        none, reviewed = {'mode': 'none'}, {'mode': 'independent', 'reviewer': 'Gemini'}
+        for number in (26, 28):
+            batch_id = f'batch{number}-20261228'
+            self.assertIn('wrong review.mode', self.receipts(reviewed, batch_id=batch_id).stderr)
+            self.assertEqual(self.receipts(none, batch_id=batch_id).returncode, 0)
+        for number in (25, 27):
+            self.assertIn('wrong review.mode', self.receipts(none, batch_id=f'batch{number}').stderr)
+        run = self.receipts(reviewed, batch_id='batch27-20261228', findings={'decision': 'accept'})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        out = json.loads((self.ws / 'review/independent-review.json').read_text())
+        self.assertEqual((out['decision'], out['reviewer']), ('accepted', 'Gemini'))
 
 
 class ReadbackSourceMetadataTest(unittest.TestCase):

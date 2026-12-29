@@ -119,6 +119,27 @@ def unreviewed(batch):
     return mode == 'none'
 
 
+def receipt_reviewer(batch):
+    """Only new receipts require explicit configuration. Legacy readers still use unreviewed()."""
+    review = batch.get('review')
+    if not isinstance(review, dict) or 'mode' not in review:
+        raise SystemExit('batch.json requires explicit review.mode for new receipts')
+    none = unreviewed(batch)
+    number = re.match(r'^batch[-_]?(\d+)(?:[-_]|$)', batch['batchId'], re.I)
+    if number and batch['mode'] == 'add':
+        n = int(number[1])
+        if none != (n >= 26 and n != 27):
+            raise SystemExit(f'batch{n}: wrong review.mode for school drafts (AGENTS.md)')
+    if none:
+        if 'reviewer' in review:
+            raise SystemExit('review.mode none must omit review.reviewer')
+        return UNREVIEWED_REVIEWER
+    name = review.get('reviewer')
+    if not isinstance(name, str) or not name.strip() or name.strip() == UNREVIEWED_REVIEWER:
+        raise SystemExit('review.mode independent requires an explicit review.reviewer')
+    return name.strip()
+
+
 def schools(batch, only=()):
     only = set(only)
     return [s for s in batch['schools'] if not only or s['abbr'] in only or s['slug'] in only]

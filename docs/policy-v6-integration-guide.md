@@ -4,7 +4,7 @@
 
 V6 学校草稿按 [AGENTS.md](../AGENTS.md) 执行。第 26 批起默认 `review.mode=none`，回执写 `not_reviewed`，由脚本写入未复核占位值，不填写模型名。第 27 批及前 25 批仍逐校或逐指纹复核。业主指定复核时用 Gemini。引文、哈希、语言、组装与同步门禁照常执行，公开主张更正、代码和校徽仍须独立复核。
 
-`scripts/v6-pipeline/batch.example.json` 是有复核的样例。未复核批次须同时替换 `review` 和双语 `changeSummary`，避免沿用示例中的复核人及已审核表述。
+`scripts/v6-pipeline/batch.example.json` 是未复核样例。新回执必须显式写明 `review.mode`。有复核的批次填 `independent` 和实际的 `review.reviewer`，未复核批次填 `none` 并省略复核人。
 
 ## 先读这一段
 
