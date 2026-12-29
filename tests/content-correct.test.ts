@@ -404,7 +404,7 @@ test("validator: stale MCP catalog and locale-index entries are refused", () => 
   assert.deepEqual(staleLocaleIndexEntries({ schools: { yale: { recordSha256: "new" } } }, pins, parentPins), []);
 });
 
-test("content:correct prepares and finalizes a real one-school correction as a content overlay", { timeout: 300_000 }, async () => {
+test("content:correct prepares and finalizes a real one-school correction as a content overlay", { timeout: 300_000 }, async (t) => {
   const work = mkdtempSync(path.join(tmpdir(), "uapt-content-correct-"));
   const saved = process.env.UAPT_CONTENT_ROOT;
   delete process.env.UAPT_CONTENT_ROOT;
@@ -450,6 +450,16 @@ test("content:correct prepares and finalizes a real one-school correction as a c
     const policy = path.join(work, "policy.json");
     writeFileSync(policy, JSON.stringify({ schemaVersion: "uapt-university-locale-index-policy-v1", sourceSha256: "1".repeat(64), globalCitationExceptions: {},
       schools: { "yale-university": { recordSha256: report.schools["yale-university"].previousRecordSha256, locales: ["en", "zh"], evidence: [] } } }));
+    // Inspect the complete real overlay just before finalize removes its scratch tree.
+    // Forward cleanup even if a revision assertion fails.
+    const remove = MergedTree.prototype.remove;
+    const cleanup = t.mock.method(MergedTree.prototype, "remove", function (this: MergedTree) {
+      try {
+        this.select();
+        assert.deepEqual(checkRecordRevisions({ createdAt: new Date().toISOString() }), []);
+        assert.ok(checkRecordRevisions({ createdAt: "2026-01-01T00:00:00.000Z" }).some(e => /after the release was built/.test(e)));
+      } finally { remove.call(this); }
+    });
     const finalized = await finalizeCorrection({ candidate: path.join(work, "prepare"), reviewFile: path.join(work, "review.json"), out: path.join(work, "final"), localeIndexPolicy: policy });
     const out = path.join(work, "final");
     for (const rel of ["overlay/data/public-v6-records/current.json", "overlay/data/public-change-history/current.json", "overlay/data/public-v6-change-overviews/current.json", "mcp/catalog.json", "decisions.json", "content-build.sh.txt"]) assert.ok(existsSync(path.join(out, rel)), rel);
@@ -458,13 +468,7 @@ test("content:correct prepares and finalizes a real one-school correction as a c
     assert.equal(JSON.parse(readFileSync(path.join(out, "locale-index-policy.json"), "utf8")).schools["yale-university"].recordSha256, newRecord, "the locale-index entry moves with the record");
     assert.deepEqual(JSON.parse(readFileSync(path.join(out, "decisions.json"), "utf8")).correctedClaimIds, { "yale-university": ["yale-claim-7"] });
     assert.equal(finalized.revision, "v6-test-correction-yale");
-    // The validator's revision checks pass on the finalized tree and catch a release built before publication.
-    const tree = MergedTree.create(repoRoot, path.join(work, "tree"), path.join(out, "overlay"));
-    try {
-      tree.select();
-      assert.deepEqual(checkRecordRevisions({ createdAt: new Date().toISOString() }), []);
-      assert.ok(checkRecordRevisions({ createdAt: "2026-01-01T00:00:00.000Z" }).some(e => /after the release was built/.test(e)));
-    } finally { tree.remove(); }
+    assert.equal(cleanup.mock.callCount(), 1, "the finalized tree must undergo revision checks");
   } finally {
     if (saved !== undefined) process.env.UAPT_CONTENT_ROOT = saved;
     resetContentRuntimeForTests();
