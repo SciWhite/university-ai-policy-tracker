@@ -9,7 +9,9 @@
     "universitas-indonesia": "dark",
     "university-of-miami": "dark",
     "sunway-university": "dark",
-    "central-south-university": "dark"
+    "central-south-university": "dark",
+    "universidad-adolfo-ibanez": "dark",
+    "comillas-pontifical-university": "dark"
   },
   "entries": {
     "abu-dhabi-university": {
@@ -195,6 +197,28 @@
       "minimumDisplaySlot": [
         68,
         68
+      ]
+    },
+    "charles-darwin-university": {
+      "file": "73aa5adff1e6144cdce18425c95b70f2b2cdb656f34f3be75c6af366c9f6bd1a.webp",
+      "width": 180,
+      "height": 180,
+      "minimumWidth": 48,
+      "maximumWidth": 90,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:839",
+      "limitations": [
+        "third_party_preapproval_for_recruitment_marketing",
+        "site_reuse_beyond_limited_license_requires_permission",
+        "attribution_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        56,
+        56
       ]
     },
     "charles-university": {
@@ -410,6 +434,49 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
+    },
+    "eotvos-lorand-university": {
+      "file": "49ef3972bb5dde572f4866166d02648449212203c8632bae4b0675be8c75f025.webp",
+      "width": 246,
+      "height": 104,
+      "minimumWidth": 123,
+      "maximumWidth": 123,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:366",
+      "limitations": [
+        "wordmark_not_compact",
+        "keep_emblem_and_wordmark_together"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        151,
+        80
+      ]
+    },
+    "florida-international-university": {
+      "file": "7945c2f554fb05f9ab8cf7a519b795fb495e02f4fd6fcf220ae06c7c3de42049.webp",
+      "width": 192,
+      "height": 90,
+      "minimumWidth": 64,
+      "maximumWidth": 64,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:210",
+      "limitations": [
+        "block_letters_only_at_one_inch_or_less",
+        "commercial_use_requires_written_license",
+        "no_implied_endorsement"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        116,
+        82
+      ]
     },
     "graz-university-of-technology": {
       "file": "08c81eb8c629d746853a0caa2e122bd26248f32a158182ed7327fdff53206926.webp",
@@ -1599,6 +1666,28 @@
       "nativeRasterUpscaleAllowed": false,
       "sourceBacking": "light"
     },
+    "universitat-jena": {
+      "file": "f04248ba716c049fc6525a864f4c806c27d3cb3e627cb7bb13846e11a87566b9.webp",
+      "width": 290,
+      "height": 100,
+      "minimumWidth": 116,
+      "maximumWidth": 116,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:303",
+      "limitations": [
+        "wordmark_not_compact",
+        "seal_only_not_permitted",
+        "restricted_user_categories"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        134,
+        58
+      ]
+    },
     "universitat-konstanz": {
       "file": "71405f6b66811cec9c1e848ad4548f6fd3d202d0cd0ecd58297427dd2229aaa0.webp",
       "width": 192,
@@ -1991,6 +2080,27 @@
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
     },
+    "university-of-dhaka": {
+      "file": "f41df596a8f346350b73bb2d0a600e98fefb59659ed0335e913a55d6a928946a.webp",
+      "width": 205,
+      "height": 70,
+      "minimumWidth": 48,
+      "maximumWidth": 102,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:158",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        110,
+        56
+      ],
+      "sourceBacking": "light"
+    },
     "university-of-dundee": {
       "file": "6aec5a17f0c4acb4c40ce431bd75a0e3978487d0de2986f51396d7e876d6287b.webp",
       "width": 192,
@@ -2055,6 +2165,25 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-iceland": {
+      "file": "c714ae19bed2ce13007c64812258519931f5b93dcb983742eb88c2dfb3343fce.webp",
+      "width": 192,
+      "height": 110,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:2256",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        104,
+        64
+      ],
+      "sourceBacking": "light"
     },
     "university-of-jordan": {
       "file": "1b290d2b06e4b166c304ae6fbaf6848f11c370a019e6b2fc312bba0d93ca9dc0.webp",
@@ -2367,6 +2496,27 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-tabriz": {
+      "file": "88c029c515c1206362f82df7f293a7abd6d3c4fc28d134822cafb18ef47660ab.webp",
+      "width": 211,
+      "height": 116,
+      "minimumWidth": 48,
+      "maximumWidth": 105,
+      "backing": "dark",
+      "role": "title",
+      "identityId": "qs-core:991",
+      "limitations": [
+        "wordmark_not_compact"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        113,
+        66
+      ],
+      "sourceBacking": "light"
     },
     "university-of-tasmania": {
       "file": "ab824624513174e991a9477686da40d9fe62d478997c722a5667f32b33b70335.webp",
