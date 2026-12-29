@@ -21,7 +21,8 @@ The scope is S0–G1 plus coverage. Drafting, review and release are separate pi
 Take the next QS ranks not yet V6, 9–10 per batch. Check both lists live (one request each):
 
 ```bash
-curl -s https://eduaipolicy.org/api/public/v1/policy-pages/v6.json        # live V6 slugs (223 on 2026-11-28)
+# One change entry per current V6 school, including schools unchanged in this release.
+curl -fsS https://eduaipolicy.org/api/public/v1/policy-pages/v6/changes/latest.json | jq -er '.changes[].slug'
 curl -s https://eduaipolicy.org/api/public/v1/universities.json           # summary text has "QS 2026 rank =NNN"
 ```
 
