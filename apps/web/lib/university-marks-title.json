@@ -120,6 +120,26 @@
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
     },
+    "brno-university-of-technology": {
+      "file": "91c700160aacae85fd880239de4378976e37a8b03b82ba78b9b9925c5252dfb5.webp",
+      "width": 180,
+      "height": 180,
+      "minimumWidth": 48,
+      "maximumWidth": 90,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:71",
+      "limitations": [
+        "adjacent_school_name_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        56,
+        56
+      ]
+    },
     "cairo-university": {
       "file": "b9d51c07f5d6d0bdb27dedded56f02d43be685880f0b49d912ccbfbca9ec9608.webp",
       "width": 148,
@@ -153,6 +173,29 @@
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false,
       "sourceBacking": "light"
+    },
+    "chandigarh-university": {
+      "file": "614a6bcdcc0769b81842dde051c4045dee5fcdbeb651c1a1bf24c47a3b2511df.webp",
+      "width": 180,
+      "height": 180,
+      "minimumWidth": 60,
+      "maximumWidth": 90,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:50507",
+      "limitations": [
+        "light_backing_required",
+        "unchanged_artwork",
+        "minimum_seal_diameter_half_inch",
+        "adjacent_school_name_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        68,
+        68
+      ]
     },
     "charles-university": {
       "file": "f6918075dc347c4e617c0a511ce3753b36995fea031baa08a4f8cee387ff3289.webp",
@@ -399,6 +442,29 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
+    },
+    "hacettepe-university": {
+      "file": "41b5760ad0253409d851e17e6a7e79d101dd8e5f7dc77d8aafd3f65a2557d6fe.webp",
+      "width": 320,
+      "height": 80,
+      "minimumWidth": 136,
+      "maximumWidth": 136,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:777",
+      "limitations": [
+        "wordmark_not_compact",
+        "third_party_written_permission_required",
+        "minimum_logo_height_0.85cm",
+        "two_line_clear_space_one_cap_height"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        166,
+        66
+      ]
     },
     "harbin-institute-of-technology": {
       "file": "6f4404194c784d3dd86765cc2466d2adc823076f91fbd1397c9f1d59f274da1f.webp",
@@ -928,6 +994,24 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
+    },
+    "pontificia-universidade-catolica-do-rio-de-janeiro": {
+      "file": "f7e80be23d49f577218563172ca0b115e3afad786fdea7e98985d55cc0d11d8a.webp",
+      "width": 192,
+      "height": 320,
+      "minimumWidth": 48,
+      "maximumWidth": 96,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:526",
+      "limitations": [],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        56,
+        90
+      ]
     },
     "prince-mohammad-bin-fahd-university": {
       "file": "28d0ab74ba01a333fa40f36278ae2af19d926608d47115e24d44c435fb95ffa0.webp",
@@ -2110,6 +2194,26 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-minho": {
+      "file": "75e59d6e43f2a0a41e7e00ce6d77be6752f64b6ac682400566079deec492cea8.webp",
+      "width": 174,
+      "height": 87,
+      "minimumWidth": 48,
+      "maximumWidth": 87,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:1476",
+      "limitations": [
+        "attribution_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        95,
+        56
+      ]
     },
     "university-of-minnesota": {
       "file": "ba6a66414b329ef27a5180f97113b65cb91c744bcd7a3cc797f198b85e793ab3.webp",
