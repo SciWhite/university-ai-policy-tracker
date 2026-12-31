@@ -68,11 +68,7 @@ export async function generateMetadata({ params, searchParams }: UniversityPageP
   if (university && publicSummary && (preview || isSelectedGeneralRulesDraft(view))) {
     const metadataBasis = universityReadingBasis(slug, publicSummary) ?? { recordSha256: "", originalEvidenceSha256: "" };
     const localizedMetadata = await universityReadingMetadata(slug, `/universities/${slug}`, readingLocale, metadataBasis, publicSummary);
-    if (hasGeneralRulesNotice(view)) {
-      const title = university.name + (locale === "zh" ? " 相关规定" : " — Related rules");
-      return { title, ...(process.env.NODE_ENV === "development" ? { robots: { index: false, follow: false } } : localizedMetadata) };
-    }
-    const seo = universityPolicySeo(publicSummary, locale);
+    const seo = universityPolicySeo(publicSummary, locale, hasGeneralRulesNotice(view));
     return {...seo,
       ...localizedMetadata,
       ...(process.env.NODE_ENV === "development" ? {robots: {index: false, follow: false}} : {}),

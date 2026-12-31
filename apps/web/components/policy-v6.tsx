@@ -11,7 +11,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import { clientSchool, comparisonTopics, type PolicyV6ClientData, type PolicyV6ClientSchool } from "@/lib/policy-v6-client-data";
+import { clientSchool, comparisonEmptyMessage, comparisonTopics, type PolicyV6ClientData, type PolicyV6ClientSchool } from "@/lib/policy-v6-client-data";
 import { policyV6StatusTone } from "@/lib/policy-v6-status";
 import { policyV6AgentReviewLabel } from "@/lib/policy-v6-review";
 import { policyV6RecordCopy } from "@/lib/policy-v6-record-copy";
@@ -485,7 +485,7 @@ export function PolicyV6Provider({
                   ))}
                 </tbody>
               </table>
-              {!visibleTopics.length ? <p>{ui.same}</p> : null}
+              {!visibleTopics.length ? <p>{comparisonEmptyMessage(schools, ui)}</p> : null}
             </div>
           )}
         </>

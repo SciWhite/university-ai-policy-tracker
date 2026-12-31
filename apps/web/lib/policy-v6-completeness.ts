@@ -17,7 +17,7 @@ export function v6InputHash(input: V6SchoolInput) {
 }
 export function v6CompletenessContentHash(input: V6SchoolInput) {
   const view=input.bundle;
-  return hash({school:input.school,topicLabels:view?.topicLabels,topicSummaries:view?.topicSummaries,topicScopes:view?.topicScopes,studentActions:view?.studentActions});
+  return hash({school:input.school,topicLabels:view?.topicLabels,topicSummaries:view?.topicSummaries,topicScopes:view?.topicScopes,studentActions:view?.studentActions,policyScope:view?.policyScope});
 }
 export function isFrozenLegacyV6Input(input: V6SchoolInput, locale: SupportedLocale) {
   return readContentJson<{inputs:Record<string,Record<string,string>>}>('data/policy-v6-legacy-completeness.json').inputs[input.school.slug]?.[locale] === v6InputHash(input);

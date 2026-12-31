@@ -20,7 +20,8 @@ import { PolicyV6BundlePageLegacy } from "../apps/web/components/policy-v6-bundl
 import { PolicyV6LocalPage } from "../apps/web/components/policy-v6-local-page";
 import { policyV6StatusTone } from "../apps/web/lib/policy-v6-status";
 import { getPolicyV6Data, type LabTopic, type PolicyV6Data } from "../apps/web/lib/policy-v6";
-import { clientSchool, comparisonTopics, policyV6ClientData } from "../apps/web/lib/policy-v6-client-data";
+import { policyV6Copy } from "../apps/web/lib/policy-v6-copy";
+import { clientSchool, comparisonEmptyMessage, comparisonTopics, policyV6ClientData } from "../apps/web/lib/policy-v6-client-data";
 import { publishedV6Bundle, publishedV6Evidence } from "../apps/web/lib/policy-v6-published";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
@@ -516,4 +517,18 @@ test("Comparison works even when the current school has no cited topics", () => 
     assert.deepEqual(comparisonTopics(schools, differences).map(t => t.key), ["exams"]);
     assert.deepEqual(comparisonTopics(schools.slice(0, 1), differences), []);
   }
+});
+
+test("No cited topics and identical cited statuses have different comparison messages", () => {
+  const exam = syntheticTopic("exams", "restricted", "Restricted");
+  const empty = clientSchool(syntheticV6Data([{...exam, claims: []}]).schools[0]);
+  const pair = [empty, {...empty, slug: "other"}];
+  for (const differences of [false, true]) assert.deepEqual(comparisonTopics(pair, differences), []);
+  assert.equal(comparisonEmptyMessage(pair, policyV6Copy("zh")), "没有可对比的主题。");
+  assert.equal(comparisonEmptyMessage(pair, policyV6Copy("en")), "No topics to compare.");
+  assert.equal(comparisonEmptyMessage(pair, policyV6Copy("fr")), "No topics to compare.");
+  const cited = clientSchool(syntheticV6Data([exam]).schools[0]);
+  const same = [cited, {...cited, slug: "other"}];
+  assert.deepEqual(comparisonTopics(same, true), []);
+  assert.equal(comparisonEmptyMessage(same, policyV6Copy("zh")), policyV6Copy("zh").same);
 });

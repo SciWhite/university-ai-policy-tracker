@@ -1,4 +1,6 @@
-import {createHash} from 'node:crypto';
+import {editorialContentHash} from './policy-v6-presentation-evidence';
+import {assertPolicyScopeBinding} from './policy-v6-local-scope';
+export {editorialContentHash} from './policy-v6-presentation-evidence';
 import {getLocalV6StudentActions, type LocalV6Bundle} from './policy-v6-bundle';
 import {V6_REQUIRED_TOPIC_KEYS} from './policy-v6-completeness';
 
@@ -17,18 +19,9 @@ export interface V6EditorialProjection {
   publicationApprovalGranted: false;
 }
 
-export function editorialContentHash(view: LocalV6Bundle) {
-  return createHash('sha256').update(JSON.stringify({
-    slug: view.school.slug,
-    recordSha256: view.school.fingerprint,
-    topicSummaries: view.topicSummaries,
-    topicScopes: view.topicScopes,
-    studentActions: view.studentActions,
-  })).digest('hex');
-}
-
 /** Local inspection of a proposal never supplies independent presentation acceptance. */
 export function validateV6EditorialProjection(view: LocalV6Bundle) {
+  assertPolicyScopeBinding(view);
   const projection = view.editorialProjection;
   if (!projection) throw Error('Student guide lacks editorial evidence/review binding');
   if (projection.schemaVersion !== 'uapt-v6-editorial-projection-v1' ||

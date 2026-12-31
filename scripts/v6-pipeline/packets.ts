@@ -10,6 +10,7 @@ import path from 'node:path';
 import { publicEntitySummarySchema, universityToolRecordSchema } from '../../packages/shared/src/index';
 import { getStagedPublicDataset } from '../../apps/web/lib/staged-public-data';
 import { editorialContentHash } from '../../apps/web/lib/policy-v6-editorial-projection';
+import { assertPolicyScopeBinding } from '../../apps/web/lib/policy-v6-local-scope';
 import { preparePresentationEvidence } from '../../apps/web/lib/policy-v6-presentation-mapping';
 import { acceptV6SchoolInput } from '../../apps/web/lib/policy-v6-input';
 import { validateV6Completeness } from '../../apps/web/lib/policy-v6-completeness';
@@ -66,6 +67,7 @@ async function main() {
     }
     const audited = read(P + '/' + slug + '/audit.json').recordAudit;
     const canonicalHash = jhash(canonical);
+    assertPolicyScopeBinding(view, canonicalHash);
     const decisions = canonical.claims.map((c: any) => {
       const audit = audited.find((x: any) => x.originalId === c.id);
       assert.ok(audit, c.id);

@@ -42,6 +42,11 @@ export function comparisonTopics(schools: PolicyV6ClientSchool[], differences: b
   )).size > 1);
 }
 
+/** Only a nonempty union filtered by “differences” can have equal statuses. */
+export function comparisonEmptyMessage(schools: PolicyV6ClientSchool[], ui: { same: string; noTopics: string }) {
+  return schools.some(school => school.topics.length || school.additionalTopics.length) ? ui.same : ui.noTopics;
+}
+
 export function policyV6ClientData(data: PolicyV6Data): PolicyV6ClientData {
   const { schools, schoolNames: _schoolNames, studentActions, ...rest } = data;
   return {

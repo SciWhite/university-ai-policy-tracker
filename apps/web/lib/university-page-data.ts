@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { bindPolicyV6ReadingEvidence } from "@/lib/policy-v6-reading-evidence";
 import { getLocalV6Bundle } from "@/lib/policy-v6-bundle";
-import { isSelectedGeneralRulesDraft } from "@/lib/policy-v6-local-scope";
+import { hasGeneralRulesNotice, isSelectedGeneralRulesDraft } from "@/lib/policy-v6-local-scope";
 import { getV6PageInput } from "@/lib/policy-v6-page-input";
 import { universityPolicyStructuredData } from "@/lib/university-policy-seo";
 import { publishedV6Enabled, isPublishedV6Slug } from "@/lib/policy-v6-published-gate";
@@ -142,7 +142,7 @@ export async function loadUniversityPage(slug: string, locale: Locale, readingLo
   const v6Basis = v6PublicSummary ? universityReadingBasis(slug, v6PublicSummary) : undefined;
   const v6TranslationResult = v6Basis && readingLocale !== "en" ? await getReadingTranslations(slug, readingLocale, v6Basis) : undefined;
   const readyV6Translations = v6TranslationResult?.state === "ready" ? v6TranslationResult : undefined;
-  const v6StructuredData = v6PublicSummary ? universityPolicyStructuredData(v6PublicSummary, locale) : undefined;
+  const v6StructuredData = (generalRules = false) => v6PublicSummary ? universityPolicyStructuredData(v6PublicSummary, locale, generalRules) : undefined;
 
   if (v6Input?.bundle || v6Input?.evidence) {
     const [university, rawData, catalog, summaries] = await Promise.all([getCatalogUniversityBySlug(slug), getPolicyV6Data("en", slug), getCatalogUniversities(), getStagedPublicSummaries()]);
@@ -153,7 +153,7 @@ export async function loadUniversityPage(slug: string, locale: Locale, readingLo
     const fallbackData = displayV6 ? undefined : fallbackV6Locale === "en" ? rawData : await getPolicyV6Data(fallbackV6Locale, slug);
     const data = displayV6 ? { ...readingDisplayView(rawData, displayV6, readingLocale), locale, readingLocale, studentGuideTranslated: isStudentGuideTranslated(rawData, displayV6, readingLocale) } : fallbackData ?? rawData;
     const common = {
-      structuredData: v6StructuredData, university, data, locale,
+      university, data, locale,
       sharedUiText: displayV6 ? acceptedV6UiText(displayV6, readingLocale, Object.keys(rawData.studentActions?.claims ?? {}).length) : policyV6StaticUiText(readingLocale),
       relatedUniversities: selectRelatedUniversities(slug, catalog, summaries, 4, true)
     };
@@ -171,10 +171,10 @@ export async function loadUniversityPage(slug: string, locale: Locale, readingLo
         common.data = { ...data, schools: data.schools.map(school => school.slug === slug
           ? { ...school, topics: school.topics.map(title), additionalTopics: school.additionalTopics.map(title) } : school) };
       }
-      return { kind: "bundle" as const, ...common, view };
+      return { kind: "bundle" as const, ...common, view, structuredData: v6StructuredData(hasGeneralRulesNotice(view)) };
     }
     const evidence = displayV6 ? readingDisplayView(v6Input.evidence!, displayV6, readingLocale) : fallbackV6Input?.evidence ?? v6Input.evidence!;
-    return { kind: "evidence" as const, ...common, evidence };
+    return { kind: "evidence" as const, ...common, evidence, structuredData: v6StructuredData() };
   }
 
   const [university, rawPublicSummary, loadedSnapshot] = await Promise.all([
@@ -248,7 +248,7 @@ export async function loadUniversityPage(slug: string, locale: Locale, readingLo
     compactPolicyPilot: Boolean(policyScene?.quickGuide),
     showSupplements: approvedPolicySupplementSlugs().includes(slug) && (!fullV6 || slug === "harvard-university"),
     toolRecords, relatedUniversities, switcherLocales, tierNotice,
-    structuredData: v6StructuredData ?? await recordStructuredData(slug, publicSummary, rawPublicSummary, displayName, publicJsonUrl, reviewedClaims.length, strongSnapshot ? loadedSnapshot.snapshot.summary : undefined)
+    structuredData: v6StructuredData() ?? await recordStructuredData(slug, publicSummary, rawPublicSummary, displayName, publicJsonUrl, reviewedClaims.length, strongSnapshot ? loadedSnapshot.snapshot.summary : undefined)
   };
 }
 
