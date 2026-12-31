@@ -7,6 +7,10 @@
     "name": "Charles Darwin University",
     "url": "https://www.cdu.edu.au/"
   },
+  "christian-albrechts-university-zu-kiel": {
+    "name": "CAU Kiel · WISVCH/icpc-logos",
+    "url": "https://raw.githubusercontent.com/WISVCH/icpc-logos/7ae149e4fe7cd52bae67d85ad98429e4dbc9e05f/universities/logos/290.svg"
+  },
   "comsats-university-islamabad": {
     "name": "COMSATS University Islamabad · UniLogo",
     "url": "https://raw.githubusercontent.com/zhoudaxia233/UniLogo/d64657c0f29817d8beaaf541104446c54d39c383/images/imgs0617/COMSATS%20University%20Islamabad.png"
@@ -14,6 +18,14 @@
   "federal-university-of-minas-gerais-ufmg": {
     "name": "UFMG · LAZYDINOSSAURO · CC BY-SA 3.0 · WebP",
     "url": "https://commons.wikimedia.org/wiki/File:Symbolfumg.jpg"
+  },
+  "imam-abdulrahman-bin-faisal-university-iau": {
+    "name": "Imam Abdulrahman Bin Faisal University · Wikipedia (non-free logo)",
+    "url": "https://en.wikipedia.org/wiki/File:Imam_Abdulrahman_Bin_Faisal_University_logo.svg"
+  },
+  "institut-national-des-sciences-appliquees-de-lyon-insa": {
+    "name": "INSA Lyon",
+    "url": "https://www.insa-lyon.fr/"
   },
   "kingston-university-london": {
     "name": "Shield of Kingston University · ET72 · CC BY 4.0 · WebP",
@@ -26,6 +38,10 @@
   "shahid-beheshti-university-sbu": {
     "name": "Shahid Beheshti University · سیدمحمد شبیری · CC BY-SA 4.0 · WebP",
     "url": "https://commons.wikimedia.org/wiki/File:Sbu-logo.svg"
+  },
+  "sharif-university-of-technology": {
+    "name": "Sharif University of Technology · UniLogo",
+    "url": "https://api.github.com/repos/zhoudaxia233/UniLogo/git/trees/main?recursive=1"
   },
   "taras-shevchenko-national-university-of-kyiv": {
     "name": "Taras Shevchenko National University of Kyiv · Wikimedia Commons",
@@ -46,6 +62,10 @@
   "university-of-minho": {
     "name": "Universidade do Minho",
     "url": "https://www.uminho.pt/"
+  },
+  "university-of-mumbai": {
+    "name": "University of Mumbai · CDOE",
+    "url": "https://mucdoeadm.samarth.edu.in/index.php/notifications/index"
   },
   "university-of-tasmania": {
     "name": "University of Tasmania",
