@@ -1,3 +1,4 @@
+import { projectionFiles } from "../../apps/web/lib/change-projection-input";
 import { lstatSync, readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 
@@ -91,7 +92,10 @@ export function collectContentFiles(root: string): FileSetResult {
     files.add(`${history}/${ref.path}`);
     const manifest = readJson(root, `${history}/${ref.path}`);
     for (const key of ["entries", "releases", "eventHistories"]) for (const item of Object.values(manifest[key] ?? {}) as { file: string }[]) files.add(`${history}/${item.file}`);
-    for (const key of ["projectionInput", "eventIndex"]) if (manifest[key]) files.add(`${history}/${manifest[key].file}`);
+    if (manifest.eventIndex) files.add(`${history}/${manifest.eventIndex.file}`);
+    if (manifest.schemaVersion === "uapt-public-change-history-v2") {
+      for (const part of projectionFiles(manifest)) files.add(`${history}/${part.file}`);
+    }
   }
   for (const file of files) if (!existsSync(path.join(root, file))) throw new Error(`Referenced content file is missing: ${file}`);
   return { files: [...files].sort(), stagedDirectories: [...staged].sort() };

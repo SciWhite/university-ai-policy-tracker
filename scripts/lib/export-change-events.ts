@@ -1,3 +1,4 @@
+import { writeProjectionInput } from "../../apps/web/lib/change-projection-input";
 import {publishedV6School} from "../../apps/web/lib/policy-v6-published";
 import { readFileSync, mkdirSync, existsSync, writeFileSync, realpathSync } from "node:fs";
 import { resolve, dirname, relative } from "node:path";
@@ -100,7 +101,7 @@ export async function exportChangeHistoryV2(repoRoot:string,output:string) {
   for(const [key,ref] of Object.entries(legacy.manifest.releases))releases[key]=put(readVerifiedArtifact(legacy.root,ref.file,ref.sha256,32*1024*1024,ref.bytes));
   const eventHistories=Object.fromEntries(Object.entries(histories).map(([slug,history])=>[slug,put(history)]));
   const eventIndex=put(Object.values(histories).flatMap(h=>h.events.map(e=>({...eventPreview(e),slug:h.slug}))).sort((a,b)=>(Date.parse(b.publishedAt??"")||0)-(Date.parse(a.publishedAt??"")||0)||a.id.localeCompare(b.id)));
-  const manifest={schemaVersion:"uapt-public-change-history-v2",revision:input.revision,basisSha256:input.basisSha256,rulesVersion:CHANGE_RULES_VERSION,projectionInput:put(input),entries,releases,eventHistories,eventIndex};
+  const manifest={schemaVersion:"uapt-public-change-history-v2",revision:input.revision,basisSha256:input.basisSha256,rulesVersion:CHANGE_RULES_VERSION,projectionInput:writeProjectionInput(input,put),entries,releases,eventHistories,eventIndex};
   const raw=Buffer.from(JSON.stringify(manifest)),sha256=digest(raw),file=`manifest-${sha256}.json`;
   const overviews:ChangeOverviewPackage={schemaVersion:"uapt-v6-change-overviews-v1",revision:input.revision,projectionSha256:sha256,basisSha256:input.basisSha256,rulesVersion:CHANGE_RULES_VERSION,
     schools:Object.fromEntries(Object.entries(histories).filter(([,h])=>h.currentRecordSha256).map(([slug,h])=>[slug,buildChangeOverview(h,sha256)]))};

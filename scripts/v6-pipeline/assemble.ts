@@ -3,6 +3,7 @@
 // the locale gate passed and the accepted review receipts match the frozen packets; runs the Chinese coverage gate
 // on the assembled pages before building anything. Builds <outDir>/runtime with the parent linked in.
 //   tsx --tsconfig apps/web/tsconfig.json scripts/v6-pipeline/assemble.ts --workspace <dir>
+import { writeProjectionInput } from "../../apps/web/lib/change-projection-input";
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync,readFileSync,writeFileSync,copyFileSync,linkSync,existsSync } from 'node:fs';
@@ -209,13 +210,13 @@ async function main() {
   for(const ref of [...Object.values(oldManifest.entries),...Object.values(oldManifest.releases)]){
     const bytes=readFileSync(data+'/public-change-history/'+ref.file);
     assert.equal(sha(bytes),ref.sha256);
-    if(!existsSync(ch+'/'+ref.file))writeFileSync(ch+'/'+ref.file,bytes);
+    // Verified immutable entries and releases are already present in the parent tree.
   }
   const eventIndex=Object.values(eventHistories).flatMap(h=>h.events.map(e=>({...eventPreview(e),slug:h.slug})))
     .sort((a,b)=>(Date.parse(b.publishedAt??'')||0)-(Date.parse(a.publishedAt??'')||0)||a.id.localeCompare(b.id));
   const changeManifest={
     schemaVersion:'uapt-public-change-history-v2',revision,basisSha256:projection.basisSha256,rulesVersion:projection.rulesVersion,
-    projectionInput:put(projection),entries:oldManifest.entries,releases:oldManifest.releases,
+    projectionInput:writeProjectionInput(projection,put),entries:oldManifest.entries,releases:oldManifest.releases,
     eventHistories:Object.fromEntries(Object.entries(eventHistories).map(([slug,content])=>[slug,put(content)])),eventIndex:put(eventIndex),
   };
   const bytes=raw(changeManifest);
@@ -232,11 +233,11 @@ async function main() {
   const overviewRef={revision,path:'revisions/'+revision+'.json',sha256:sha(overviewBytes)};
   writeFileSync(ov+'/'+overviewRef.path,overviewBytes);
   write(ov+'/current.json',overviewRef);
-  validateChangePackage(ch,changeRef,overviews);
-  retainChangeRevisions(data,nextData);
+  retainChangeRevisions(data,nextData,{inheritObjects:true});
   write(ch+'/current.json',changeRef);
 
   merged.apply(overlay);
+  validateChangePackage(path.join(merged.root,"data/public-change-history"),changeRef,overviews);
   merged.select();
   for(const slug of slugs) {
     for(const locale of Object.keys(pages.locales))assert.equal(getV6PageInput(slug,locale as any).kind,'bundle');

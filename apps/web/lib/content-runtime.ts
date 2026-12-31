@@ -32,6 +32,7 @@ export const SUPPORTED_CONTENT_SCHEMAS = [
   "uapt-bounded-public-history-v1",
   "uapt-public-change-history-v1",
   "uapt-public-change-history-v2",
+  "uapt-change-input-shards-v1",
   "uapt-v6-change-overviews-v1",
   "uapt-monthly-report-registry-v1",
   "uapt-mcp-catalog-v1",

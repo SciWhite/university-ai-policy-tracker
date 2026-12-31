@@ -18,6 +18,7 @@
  *
  * Nothing here selects a live pointer, restarts, purges or notifies.
  */
+import { writeProjectionInput } from "../../apps/web/lib/change-projection-input";
 import { createHash, randomBytes } from "node:crypto";
 import { constants, copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -395,7 +396,7 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
     const { entries, releases } = oldStore.manifest;
     const eventHistories = Object.fromEntries(Object.entries(histories).map(([slug, h]) => [slug, put(h)]));
     const eventIndex = put(Object.values(histories).flatMap(h => h.events.map(e => ({ ...eventPreview(e), slug: h.slug }))).sort((a, b) => (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0) || a.id.localeCompare(b.id)));
-    const manifest = { schemaVersion: "uapt-public-change-history-v2", revision, basisSha256: input.basisSha256, rulesVersion: input.rulesVersion, projectionInput: put(input), entries, releases, eventHistories, eventIndex };
+    const manifest = { schemaVersion: "uapt-public-change-history-v2", revision, basisSha256: input.basisSha256, rulesVersion: input.rulesVersion, projectionInput: writeProjectionInput(input, put), entries, releases, eventHistories, eventIndex };
     const mBytes = raw(manifest), mSha = sha(mBytes), mFile = `manifest-${mSha}.json`;
     writeFileSync(path.join(ch, mFile), mBytes);
     const overviews: ChangeOverviewPackage = { schemaVersion: "uapt-v6-change-overviews-v1", revision, projectionSha256: mSha, basisSha256: input.basisSha256, rulesVersion: input.rulesVersion,
