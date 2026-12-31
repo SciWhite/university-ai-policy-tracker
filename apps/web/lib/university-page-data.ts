@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { bindPolicyV6ReadingEvidence } from "@/lib/policy-v6-reading-evidence";
+import { getLocalV6Bundle } from "@/lib/policy-v6-bundle";
+import { isSelectedGeneralRulesDraft } from "@/lib/policy-v6-local-scope";
 import { getV6PageInput } from "@/lib/policy-v6-page-input";
 import { universityPolicyStructuredData } from "@/lib/university-policy-seo";
 import { publishedV6Enabled, isPublishedV6Slug } from "@/lib/policy-v6-published-gate";
@@ -126,7 +128,8 @@ type PageQuery = { for?: string | string[]; layout?: string | string[] };
  * the base tier from its public record.
  */
 export async function loadUniversityPage(slug: string, locale: Locale, readingLocale: ReadingLocale, pageQuery: PageQuery | undefined) {
-  const fullV6 = isPolicyV6Preview(slug, pageQuery?.layout);
+  const fullV6 = isPolicyV6Preview(slug, pageQuery?.layout) ||
+    (pageQuery?.layout === "v6" && isSelectedGeneralRulesDraft(getLocalV6Bundle(slug, locale)));
   const baseTier = !fullV6;
   // Preserve the pre-existing seven-locale V6 cache only when no complete
   // accepted reading package is selected. New reading locales stay English based.

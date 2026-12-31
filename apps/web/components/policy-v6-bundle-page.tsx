@@ -1,4 +1,4 @@
-import { isGeneralRulesPreview } from "@/lib/policy-v6-local-scope";
+import { hasGeneralRulesNotice } from "@/lib/policy-v6-local-scope";
 import { v6Sections } from "@/lib/policy-v6-visibility";
 import { registerClaimCardTexts } from "@/lib/evidence-dedup";
 import { bindPolicyV6ReadingEvidence } from "@/lib/policy-v6-reading-evidence";
@@ -51,7 +51,7 @@ export function PolicyV6BundlePage({ university, data, view, locale, relatedUniv
   const unscopedTools = view.tools.filter((tool) => !scopedNames.has(tool.rawToolName));
   const onlyScopedTools = scopedTools.length > 0 && unscopedTools.length === 0;
   const usePublicClaimGuide = !view.studentActions && Boolean(view.publicReferenceGuide || view.localReferenceGuide);
-  const generalRules = isGeneralRulesPreview(view);
+  const generalRules = hasGeneralRulesNotice(view);
   const sections = {
     ...v6Sections(data, references.length),
     ...(usePublicClaimGuide ? publicGuideSections(view) : {}),

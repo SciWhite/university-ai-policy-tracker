@@ -11,7 +11,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import type { PolicyV6ClientData, PolicyV6ClientSchool } from "@/lib/policy-v6-client-data";
+import { clientSchool, comparisonTopics, type PolicyV6ClientData, type PolicyV6ClientSchool } from "@/lib/policy-v6-client-data";
 import { policyV6StatusTone } from "@/lib/policy-v6-status";
 import { policyV6AgentReviewLabel } from "@/lib/policy-v6-review";
 import { policyV6RecordCopy } from "@/lib/policy-v6-record-copy";
@@ -177,7 +177,7 @@ export function PolicyV6Provider({
           throw new Error("Incomplete comparison");
         setExtraSchools((previous) => [
           ...previous.filter((s) => !missing.includes(s.slug)),
-          ...payload.schools,
+          ...payload.schools.map(clientSchool),
         ]);
       })
       .catch(() => {
@@ -189,7 +189,6 @@ export function PolicyV6Provider({
     return () => controller.abort();
   }, [data, selected, extraSchools, loadRetry]);
   if (!data) return children;
-  const current = data.schools.find((s) => s.slug === data.currentSlug);
   const knownSchools = [...data.schools, ...extraSchools];
   const schools = selected.flatMap((slug) =>
     knownSchools.filter((s) => s.slug === slug),
@@ -198,16 +197,7 @@ export function PolicyV6Provider({
   const recordUi = overlayCopy(policyV6RecordCopy(data.locale), sharedUiText);
   const comparisonReady =
     schools.length >= 2 && schools.length === selected.length && !loading;
-  const topics = [...(current?.topics ?? []), ...(current?.additionalTopics ?? [])];
-  const visibleTopics = topics.filter(
-    (t) =>
-      !differences ||
-      new Set(
-        schools.map(
-          (s) => [...s.topics, ...s.additionalTopics].find((d) => d.key === t.key)?.status ?? "unavailable",
-        ),
-      ).size > 1,
-  );
+  const visibleTopics = comparisonTopics(schools, differences);
   function writeUrl(
     values = selected,
     diff = differences,
@@ -621,18 +611,18 @@ export function PolicyV6Intro({
   return (<>
     <span id="quick-guide" />
     <p className="v6-compact-independence" lang={displayLanguage}>{displayText("Independent · Open access · Not an official university page")}</p>
-    {questions.length ? <section
+    <section
       className={v6Classes.intro}
-      id="v6-questions"
-      aria-labelledby="lab-explore-title"
+      id={questions.length ? "v6-questions" : undefined}
+      aria-labelledby={questions.length ? "lab-explore-title" : undefined}
     >
       <div className={v6Classes.introHeading}>
-        <div>
+        {questions.length ? <div>
           <h2 id="lab-explore-title">{ui.explore}</h2>
-        </div>
+        </div> : null}
         <a className="v6-compact-university-search" lang={displayLanguage} href={`${data.readingLocale && data.readingLocale !== "en" ? `/${data.readingLocale}` : data.locale==='en'?'':'/'+data.locale}/universities`}>{displayText("Search universities")}</a>
       </div>
-      <div className={v6Classes.questions}>
+      {questions.length ? <div className={v6Classes.questions}>
         {questions.map(({ key, topic }) => {
           return (
             <a href={`#snapshot-${key}`} key={key}>
@@ -650,7 +640,7 @@ export function PolicyV6Intro({
             </a>
           );
         })}
-      </div>
+      </div> : null}
       <div className={v6Classes.introFoot}>
         <a lang={displayLanguage} href={UNIVERSITY_POLICY_PLUGIN_URL} target="_blank" rel="noopener noreferrer">{displayText(pluginPromotionCopy(data.locale).cta)} ↗</a>
         {showSubmissionGuide ? <a className="v6-compact-check-entry" lang={displayLanguage} href="#v6-submission-guide"><strong>{ui.checklist}</strong><span>{displayText("Advice and precautions")}</span><span aria-hidden="true">↓</span></a> : null}
@@ -660,7 +650,7 @@ export function PolicyV6Intro({
           {displayText(v6ChangesCopy(data.locale).title)} ↓
         </a>
       </div>
-    </section> : null}
+    </section>
     </>
   );
 }

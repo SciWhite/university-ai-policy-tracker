@@ -18,6 +18,7 @@ import type { SupportedLocale } from "./i18n";
 import type { ReadingLocale } from "./language-catalog";
 import { policyV6ReviewState } from "./policy-v6-review";
 import {getV6StudentActions,type V6StudentActions} from './policy-v6-student-actions';
+import { isSelectedGeneralRulesDraft } from "./policy-v6-local-scope";
 import { getLocalV6Bundle, getLocalV6StudentActions } from "./policy-v6-bundle";
 import {
   getLocalV6Evidence,
@@ -234,17 +235,18 @@ export async function getPolicyV6Data(
       ...(studentActionsPilot ? {studentActionsPilot, studentActions:acceptedActions ?? getV6StudentActions(current)} : {}),
     };
   }
-  if (isPolicyV6BaseTier(currentSlug) && !policyV6Slugs.some((slug) => slug === currentSlug) && !policyV6BundlePreviewSlugs.some((slug) => slug === currentSlug)) {
+  const localBundle = process.env.NODE_ENV === "development" ? getLocalV6Bundle(currentSlug, locale) : undefined;
+  const bundlePreview = policyV6BundlePreviewSlugs.some(slug => slug === currentSlug) || isSelectedGeneralRulesDraft(localBundle);
+  if (isPolicyV6BaseTier(currentSlug) && !policyV6Slugs.some((slug) => slug === currentSlug) && !bundlePreview) {
     // Base tier: the school's own public record only. No student guide, no
     // private local bundle and no other school's reviewed presentation.
     const school = await getPolicyV6RecordSchool(locale, currentSlug);
     return { locale, currentSlug, schools: school ? [school] : [], baseTier: true };
   }
   const slugs: string[] = [...policyV6Slugs];
-  if (policyV6BundlePreviewSlugs.some((slug) => slug === currentSlug)) slugs.push(currentSlug);
+  if (bundlePreview) slugs.push(currentSlug);
   const schools = await Promise.all(slugs.map((slug) => getPolicyV6School(locale, slug)));
   const localCurrent = schools.find((school) => school?.slug === currentSlug);
-  const localBundle = process.env.NODE_ENV === "development" ? getLocalV6Bundle(currentSlug, locale) : undefined;
   const localActions = localBundle ? getLocalV6StudentActions(localBundle) : undefined;
   return {
     locale,

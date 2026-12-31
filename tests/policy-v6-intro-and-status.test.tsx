@@ -13,7 +13,6 @@ import { PolicyV6CompactGuide } from "../apps/web/components/policy-v6-compact-g
 import { PolicyV6PublicClaimGuide } from "../apps/web/components/policy-v6-public-claim-guide";
 import { UniversityAiTools } from "../apps/web/components/university-ai-tools";
 import { v6Sections } from "../apps/web/lib/policy-v6-visibility";
-import { isGeneralRulesPreview, generalRulesDrafts } from "../apps/web/lib/policy-v6-local-scope";
 import { PolicyV6Changes } from "../apps/web/components/policy-v6-changes";
 import { PolicyV6RecordTopics } from "../apps/web/components/policy-v6-record-topics";
 import { PolicyV6BundlePage } from "../apps/web/components/policy-v6-bundle-page";
@@ -21,7 +20,7 @@ import { PolicyV6BundlePageLegacy } from "../apps/web/components/policy-v6-bundl
 import { PolicyV6LocalPage } from "../apps/web/components/policy-v6-local-page";
 import { policyV6StatusTone } from "../apps/web/lib/policy-v6-status";
 import { getPolicyV6Data, type LabTopic, type PolicyV6Data } from "../apps/web/lib/policy-v6";
-import { policyV6ClientData } from "../apps/web/lib/policy-v6-client-data";
+import { clientSchool, comparisonTopics, policyV6ClientData } from "../apps/web/lib/policy-v6-client-data";
 import { publishedV6Bundle, publishedV6Evidence } from "../apps/web/lib/policy-v6-published";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
@@ -403,13 +402,26 @@ test("Empty guides and tool sections disappear while cited procedures retain the
   const html = renderPageWithoutAsyncChanges(PolicyV6BundlePage({university, data, view, locale: "en", relatedUniversities: []}));
   assert.doesNotMatch(html, /id="v6-questions"|#university-ai-tools|id="university-ai-tools"|data-evidence-gap/);
   assert.match(html, /snapshot-teaching_guidance/);
-  assert.equal(renderToStaticMarkup(<PolicyV6PublicClaimGuide view={view} locale="en" />), "");
+  assert.match(html, /href="#v6-submission-guide"/);
+  assert.match(html, /href="#record-changes"/);
+  assert.match(html, /class="v6-compact-university-search"/);
+  const publicGuide = (submissionPermissionGap: boolean) => renderToStaticMarkup(
+    <PolicyV6PublicClaimGuide view={{ ...view, publicReferenceGuide: {
+      topics: {}, submissionClaimIds: [], submissionPermissionGap,
+    } }} locale="en" />,
+  );
+  assert.equal(publicGuide(false), "");
+  assert.match(publicGuide(true), /data-permission-warning="assessment_permission"/);
   assert.equal(renderToStaticMarkup(<UniversityAiTools uiLab records={[]} locale="en" />), "");
 
   const guide = structuredClone(data.studentActions!);
   guide.procedures = { investigation: [], outcomes: [], appeal: [] };
   const render = () => renderToStaticMarkup(<PolicyV6CompactGuide guide={guide} locale="en" />);
   assert.doesNotMatch(render(), /v6-ai-concerns|<dialog/);
+  guide.scope.en = "Applies only to this course.";
+  assert.match(render(), /Applies only to this course/);
+  guide.scope.en = "Not available";
+  assert.doesNotMatch(render(), />Not available</);
   const id = Object.keys(guide.claims).find(key => guide.claims[key].evidence.length)!;
   guide.procedures.appeal = [id];
   assert.match(render(), /data-procedure-group="appeal"><h3>Review &amp; appeal/);
@@ -418,21 +430,26 @@ test("Empty guides and tool sections disappear while cited procedures retain the
   assert.doesNotMatch(render(), /v6-ai-concerns|<dialog/);
 });
 
-test("A general-rules notice requires a pinned development draft and uses neutral topic labels", () => {
-  const [slug, sourceBundleSha256] = Object.entries(generalRulesDrafts)[0];
-  const original = process.env.NODE_ENV;
-  const view = { candidateOnly: true, publicationApproved: false, school: {slug}, sourceBundleSha256 } as NonNullable<ReturnType<typeof publishedV6Bundle>>;
-  try {
-    Object.assign(process.env, {NODE_ENV: "development"});
-    assert.equal(isGeneralRulesPreview(view), true);
-    assert.equal(isGeneralRulesPreview({...view, sourceBundleSha256: "drift"}), false);
-    assert.equal(isGeneralRulesPreview({...view, publication: {releaseId: "new", kind: "public"}}), false);
-    Object.assign(process.env, {NODE_ENV: "production"});
-    assert.equal(isGeneralRulesPreview(view), false);
-  } finally {
-    if (original === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
-    else Object.assign(process.env, {NODE_ENV: original});
+test("General-rules notice is shown once per marked page and expires on a source change", async () => {
+  const slug = "lund-university";
+  for (const locale of ["zh", "en"] as const) {
+    const data = await getPolicyV6Data(locale, slug);
+    const original = publishedV6Bundle(slug, locale)!;
+    const page = (hash?: string) => renderPageWithoutAsyncChanges(PolicyV6BundlePage({
+      university: { slug, name: original.school.name, region: "Lund", country: "Sweden" },
+      data, locale, relatedUniversities: [],
+      view: { ...original, policyScope: hash ? {kind:"no_public_ai_policy_found", sourceBundleSha256:hash} : undefined },
+    }));
+    const notice = locale === "zh" ? "我们没有找到这所学校公开的 AI 政策" : "We did not find a publicly available AI policy";
+    const marked = page(original.sourceBundleSha256);
+    assert.equal(marked.split(notice).length, 2);
+    assert.doesNotMatch(marked, /作业里可以用 AI 吗|Can I use AI in coursework/);
+    assert.equal(page().includes(notice), false);
+    assert.equal(page("0".repeat(64)).includes(notice), false);
   }
+});
+
+test("Neutral labels replace AI questions when showing general rules", () => {
   for (const locale of ["zh", "en"] as const) {
     const topic = syntheticTopic("coursework", "restricted", "Restricted");
     topic.title = locale === "zh" ? "课程规则" : "Course rules";
@@ -474,4 +491,29 @@ test("Legacy scoped tools use the Chinese scope note in Chinese reading mode", a
   }));
   assert.match(html, /以下工具限特定对象、模式或用途/);
   assert.doesNotMatch(html, /These tools have audience/);
+});
+
+test("Comparison and CSV include an evidenced exam row missing from the current school", () => {
+  const coursework = syntheticTopic("coursework", "allowed", "Allowed");
+  const exams = syntheticTopic("exams", "restricted", "Restricted");
+  const current = syntheticV6Data([coursework, { ...exams, claims: [] }]);
+  const other = syntheticV6Data([coursework]).schools[0];
+  other.slug = "other";
+  other.additionalTopics = [exams, { ...coursework, key: "unsupported", claims: [] }];
+  const schools = [policyV6ClientData(current).schools[0], clientSchool(other)];
+  assert.deepEqual(comparisonTopics(schools, false).map(t => t.key), ["coursework", "exams"]);
+  assert.deepEqual(comparisonTopics(schools, true).map(t => t.key), ["exams"]);
+  assert.equal(schools[0].topics.some(t => t.key === "exams"), false);
+  assert.equal(schools[1].additionalTopics[0].status, "restricted");
+});
+
+test("Comparison works even when the current school has no cited topics", () => {
+  const exam = syntheticTopic("exams", "required", "Required");
+  const current = syntheticV6Data([{ ...exam, claims: [] }]);
+  const other = { ...syntheticV6Data([exam]).schools[0], slug: "other" };
+  const schools = [policyV6ClientData(current).schools[0], clientSchool(other)];
+  for (const differences of [false, true]) {
+    assert.deepEqual(comparisonTopics(schools, differences).map(t => t.key), ["exams"]);
+    assert.deepEqual(comparisonTopics(schools.slice(0, 1), differences), []);
+  }
 });
