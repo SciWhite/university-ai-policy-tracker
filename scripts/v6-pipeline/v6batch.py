@@ -119,24 +119,39 @@ def unreviewed(batch):
     return mode == 'none'
 
 
+def draft_batch_number(batch):
+    match = re.match(r'^batch[-_]?(\d+)(?:[-_]|$)', batch['batchId'], re.I)
+    return int(match[1]) if match and batch['mode'] == 'add' else None
+
+
+def light_review(batch):
+    number = draft_batch_number(batch)
+    return batch['mode'] == 'add' and (number is None or number >= 28)
+
+
 def receipt_reviewer(batch):
     """Only new receipts require explicit configuration. Legacy readers still use unreviewed()."""
     review = batch.get('review')
     if not isinstance(review, dict) or 'mode' not in review:
         raise SystemExit('batch.json requires explicit review.mode for new receipts')
     none = unreviewed(batch)
-    number = re.match(r'^batch[-_]?(\d+)(?:[-_]|$)', batch['batchId'], re.I)
-    if number and batch['mode'] == 'add':
-        n = int(number[1])
-        if none != (n >= 26 and n != 27):
-            raise SystemExit(f'batch{n}: wrong review.mode for school drafts (AGENTS.md)')
+    number = draft_batch_number(batch)
+    if none != (number == 26):
+        raise SystemExit(f"{batch['batchId']}: wrong review.mode (only historical batch 26 uses none)")
     if none:
         if 'reviewer' in review:
             raise SystemExit('review.mode none must omit review.reviewer')
         return UNREVIEWED_REVIEWER
     name = review.get('reviewer')
-    if not isinstance(name, str) or not name.strip() or name.strip() == UNREVIEWED_REVIEWER:
+    if not isinstance(name, str) or not name.strip() or name.strip().lower() in ('none', 'not_reviewed', UNREVIEWED_REVIEWER.lower()):
         raise SystemExit('review.mode independent requires an explicit review.reviewer')
+    # The same model at a different effort is still the same model.
+    def model(label):
+        return re.sub(r'\s+(low|medium|high|xhigh)$', '', label.strip().lower())
+    for school in batch['schools']:
+        drafter = school.get('drafter') or batch.get('drafter')
+        if drafter and model(drafter) == model(name):
+            raise SystemExit(f"{school['slug']}: drafter and reviewer must use different models")
     return name.strip()
 
 

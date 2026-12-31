@@ -23,7 +23,7 @@ Checkout root (for build commands): <repository checkout>
   `not_captured` = the URL has no 200 capture (blocked, 404, login). Material items that stay unverified go in `gaps`
   as a plain statement of what is unknown (never repeat ChatGPT's unverified claim as fact).
 
-## Quality rules (from the last batch's reviews; reviewers reject on these)
+## Drafting quality rules (record evidence gaps explicitly)
 - No stronger modality than the source (may ≠ must; recommended ≠ required; guidance ≠ rule).
 - No invented exceptions, conditions, deadlines, penalties, prices, entitlements or tool permissions.
 - Keep unit scope: a faculty, department, programme, course, doctoral-school or staff document stays scoped to that unit;

@@ -1,37 +1,27 @@
-# Independent presentation review (one school)
+# Light review (owner rule 2026-12-29)
 
-You are the independent reviewer required by AGENTS.md before publication. No human reviews after you; students see
-this page directly. You did not write it. Be skeptical; your job is to find what is wrong, not to approve.
+From batch 28, use a different model from the writer (default Claude Sonnet 5.6 medium). Give each school a quick, practical check. "Good enough" passes.
 
-Inputs (under this directory):
-- `review/<slug>.json` → `target` is exactly what will be published: `school.topics` / `school.additionalTopics`
-  (title, status, statusLabel, summary, scope, claims[].evidence[].quote/url), `topicSummaries` / `topicScopes` /
-  `topicLabels` (EN and ZH), `studentActions.do` / `.dont` (EN, ZH, kind, claimIds → `studentActions.claims`),
-  `tools` and `toolDisplayCopy.zh`, `gaps`, `hero` (EN/ZH). `canonical` is the unchanged public record.
-- `captures/<abbr>/*.txt` are the captured official texts the quotes come from (quotes are already verified to be
-  verbatim; do not re-check that).
+Per school, read the brief `<batch>/review-brief/<abbr>.md` (page text in English and Chinese, quotes, tools, gaps). Open
+`<batch>/captures/<abbr>/*.txt` only when a statement looks doubtful. Quotes are already verified verbatim. Do not re-check them.
 
-Check every displayed statement against its cited quotes (and the surrounding captured text when needed):
-1. Meaning: the summary/action says what the quote says — no stronger modality (may → must, recommended → required),
-   no dropped condition or exception, no invented rule, deadline, penalty, price, entitlement or tool permission.
-2. Scope: audience and unit are kept (faculty/programme/staff/research guidance is not a university-wide student rule;
-   a tool licence is not assessment permission; a proposal or recommendation is not an adopted rule).
-3. Status: each topic's status fits its summary and evidence (allowed, conditionally_allowed, restricted, blocked,
-   required, recommended, not_mentioned, unclear, insufficient_public_evidence).
-4. Actions: each Do/Don't is supported by its linked claims' evidence, and `kind` (requirement / source_guidance /
-   site_advice) is right.
-5. Chinese: every ZH text has the same meaning and scope as its EN counterpart; fluent Simplified Chinese; no additions.
-6. Tools: product names, availability and "Not verified" fields are honest.
+Only issues that would mislead a student qualify as a `blocker`.
+- a rule, deadline, penalty, permission or tool access that the quoted source does not support, or that is clearly stronger.
+- a rule for one course, faculty, staff group or journal shown as university-wide.
+- Chinese that changes the meaning (may/must, numbers, dates, who it applies to).
+- a source of another university, or a page that says something was reviewed or approved by the university.
 
-Output: write `review/findings/<slug>.json`:
+Do not block for missing topics or gaps (one or two missing items still pass), style, length, wording preferences, thin
+sources, or a caveat you would have liked. Note at most 3 of these per school as `minor`, or none.
+
+Write `<batch>/review/findings/<slug>.json` (use the configured reviewDir). Record your actual model and effort.
+Copy `packetSha256` exactly from the school brief you read. If the packet changes, review the updated brief before issuing new findings.
+
 ```json
-{"slug": "...", "decision": "accept|reject", "reviewedAt": "<ISO time>",
- "findings": [{"severity": "blocker|fix|minor", "where": "topic:exams.summary.en | do[1].zh | tools[0] ...",
-               "problem": "...", "evidence": "quote or capture key:line", "suggestedText": "..."}]}
+{"slug":"...","packetSha256":"<64 hex characters from this school's brief>","decision":"accept|reject","reviewedAt":"<current UTC ISO time from `date -u`>","reviewer":"claude-sonnet-5-6 medium","method":"light review 2026-12-29",
+ "findings":[{"severity":"blocker|minor","where":"topic:exams.summary.zh","problem":"...","evidence":"quote or capture:line","suggestedText":"exact EN and/or ZH replacement"}]}
 ```
-`reject` if any blocker (a wrong or unsupported rule, wrong scope that would mislead a student, a wrong status, or a
-mistranslation that changes meaning). `fix` items are wording problems that should be corrected before publication;
-`minor` items are optional. Do not edit any other file.
 
-After the first full review, later rounds are change checks (docs/v6-pipeline.md §2.2): judge only the listed prior
-findings and the sentences, evidence and statuses that changed. Do not re-review unchanged text or add new wishes for it.
+`reject` only if there is a blocker. Every blocker needs exact replacement text or "remove". Never use the severity `fix`.
+Read every school's whole brief yourself. Never accept a school you did not read. Do not edit any other file, do not spawn agents,
+do not contact outside services. Report one line per school (accept/reject, number of blockers, the worst problem in one sentence).

@@ -217,10 +217,18 @@ class StageTest(Workspace):
         self.assertTrue(report['next'].startswith('Provide the G0 inputs'))
 
 
-class NoReviewReceiptTest(Workspace):
-    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None, batch_id="b-test"):
+class ReviewReceiptTest(Workspace):
+    packet = json.dumps({'requiredAcceptance': {'scope': 'presentation_only'}, 'target': {
+        'school': {'name': 'Alpha', 'topics': [], 'additionalTopics': []},
+        'hero': {'title': {'en': 'Guide'}, 'scope': {'en': 'Students', 'zh': '学生'}},
+        'studentActions': {'do': [], 'dont': []}}})
+    light = {'mode': 'independent', 'reviewer': 'claude-sonnet-5-6 medium'}
+    accepted = dict(slug='alpha-university', reviewer=light['reviewer'], decision='accept',
+                    packetSha256=hashlib.sha256(packet.encode()).hexdigest(),
+                    reviewedAt='2026-12-29T11:00:00Z', findings=[{'severity': 'minor', 'problem': 'Two topic gaps'}])
+
+    def receipts(self, review, change='Added V6 pages.', tamper=False, findings=None, batch_id="batch26-20261228", packet=packet):
         write(self.ws / 'batch.json', batch_json(batchId=batch_id, review=review, changeSummary={'en': change, 'zh': '新增页面。'}))
-        packet = json.dumps({'requiredAcceptance': {'scope': 'presentation_only'}})
         write(self.ws / 'review/alpha-university.json', packet + (' ' if tamper else ''))
         write(self.ws / 'review/manifest.json', {'revision': 'v6-test', 'schoolPacketSha256': {
             'alpha-university': hashlib.sha256(packet.encode()).hexdigest()}})
@@ -248,21 +256,112 @@ class NoReviewReceiptTest(Workspace):
                        {'mode': 'independent'}, {'mode': 'independent', 'reviewer': ' '},
                        {'mode': 'independent', 'reviewer': B.UNREVIEWED_REVIEWER}]:
             with self.subTest(config=config):
-                self.assertIn('review.mode', self.receipts(config).stderr)
-        self.assertIn('no final findings', self.receipts({'mode': 'independent', 'reviewer': 'Gemini'}).stderr)
+                self.assertIn('review.mode', self.receipts(config, batch_id='batch28').stderr)
+        self.assertIn('no final findings', self.receipts({'mode': 'independent', 'reviewer': 'Gemini'}, batch_id='batch28').stderr)
 
-    def test_batch_27_is_reviewed_unlike_batches_26_and_28(self):
+    def test_only_historical_batch_26_allows_none(self):
         none, reviewed = {'mode': 'none'}, {'mode': 'independent', 'reviewer': 'Gemini'}
-        for number in (26, 28):
-            batch_id = f'batch{number}-20261228'
-            self.assertIn('wrong review.mode', self.receipts(reviewed, batch_id=batch_id).stderr)
-            self.assertEqual(self.receipts(none, batch_id=batch_id).returncode, 0)
-        for number in (25, 27):
-            self.assertIn('wrong review.mode', self.receipts(none, batch_id=f'batch{number}').stderr)
+        self.assertIn('wrong review.mode', self.receipts(reviewed, batch_id='batch26').stderr)
+        for batch_id in ('batch25', 'batch27', 'batch28-20261229', 'Batch_36', 'combined-schools'):
+            self.assertIn('wrong review.mode', self.receipts(none, batch_id=batch_id).stderr)
+        with self.assertRaises(SystemExit):
+            B.receipt_reviewer(batch_json(batchId='batch26', mode='update', review=none))
         run = self.receipts(reviewed, batch_id='batch27-20261228', findings={'decision': 'accept'})
         self.assertEqual(run.returncode, 0, run.stderr)
         out = json.loads((self.ws / 'review/independent-review.json').read_text())
         self.assertEqual((out['decision'], out['reviewer']), ('accepted', 'Gemini'))
+
+
+    def test_light_review_rejects_accept_after_packet_and_manifest_regenerated(self):
+        changed = self.packet.replace('Students', 'Staff')
+        run = self.receipts(self.light, batch_id='batch28', findings=self.accepted, packet=changed)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('packetSha256', run.stderr)
+        self.assertFalse((self.ws / 'review/independent-review.json').exists())
+
+    def test_light_review_rejects_findings_without_packet_hash(self):
+        findings = self.accepted.copy()
+        del findings['packetSha256']
+        run = self.receipts(self.light, batch_id='batch28', findings=findings)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('packetSha256', run.stderr)
+        self.assertFalse((self.ws / 'review/independent-review.json').exists())
+
+    def test_light_review_brief_shows_frozen_packet_hash(self):
+        write(self.ws / 'batch.json', batch_json(batchId='batch28', review=self.light))
+        write(self.ws / 'review/alpha-university.json', self.packet)
+        subprocess.run([sys.executable, PIPE / 'chatgpt_brief.py', '--workspace', self.ws], check=True, capture_output=True)
+        line = f'"packetSha256":"{self.accepted["packetSha256"]}"'
+        for name in ('alpha.md', 'ALL.md'):
+            self.assertIn(line, (self.ws / 'review-brief' / name).read_text())
+
+    def test_light_review_requires_school_reviewer_and_no_blockers(self):
+        config, accepted = self.light, self.accepted
+        for change in [dict(slug='wrong-school'), dict(reviewer=''), dict(reviewer='other-model'),
+                       dict(reviewedAt='not a date'), dict(decision='reject'), dict(findings=None),
+                       *[dict(findings=[{'severity': severity}]) for severity in ('blocker','fix','unknown')]]:
+            with self.subTest(change=change):
+                run = self.receipts(config, batch_id='batch28', findings={**accepted, **change})
+                self.assertNotEqual(run.returncode, 0)
+                self.assertFalse((self.ws / 'review/independent-review.json').exists())
+        self.assertIn('packet changed', self.receipts(config, batch_id='batch28', findings=accepted, tamper=True).stderr)
+        run = self.receipts(config, batch_id='batch28', findings=accepted)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        out = json.loads((self.ws / 'review/independent-review.json').read_text())
+        self.assertEqual((out['decision'], out['reviewer']), ('accepted', config['reviewer']))
+        self.assertEqual(out['details']['method'], 'light review 2026-12-29')
+        self.assertEqual(out['details']['findings']['alpha-university']['minorOpen'], 1)
+
+    def test_same_drafter_at_another_effort_is_not_independent(self):
+        config = {'mode': 'independent', 'reviewer': 'claude-sonnet-5-6 medium'}
+        batch = batch_json(batchId='batch28', review=config, drafter='claude-sonnet-5-6 high')
+        with self.assertRaisesRegex(SystemExit, 'different models'):
+            B.receipt_reviewer(batch)
+        batch['schools'][0]['drafter'] = 'other-model'
+        self.assertEqual(B.receipt_reviewer(batch), config['reviewer'])
+
+
+class DraftBundleTest(Workspace):
+    def test_draft_states_and_tool_language_follow_evidence(self):
+        import runpy
+        prepare = runpy.run_path(str(REPO / 'scripts/prepare-v6-local-bundle.py'))['prepare']
+        text = 'Acceso para estudiantes'
+        sha = hashlib.sha256(text.encode()).hexdigest()
+        write(self.ws / 'source.txt', text)
+        source = dict(sourceId='s', title='Acceso', language='es', url='https://alpha.edu/es',
+                      rawFile='source.txt', textFile='source.txt', rawSha256=sha, textSha256=sha)
+        evidence = dict(sourceId='s', evidenceId='e', quote=text, quoteSha256=sha, sourceUrl=source['url'],
+                        lineStart=1, lineEnd=1, charStart=0, charEnd=len(text))
+        tool = dict(rawToolName='Copilot', tool='microsoft_copilot', evidenceIds=['e'], endorsementType='not_specified')
+        claim = dict(claimId='p1', claimType='teaching', auditStatus='VERIFIED', originalClaimText='Original',
+                     suggestedClaimEn='Draft', useDraftReplacement=True, evidenceIds=['e'], checkedAt='2026-12-29T00:00:00Z')
+        gap = dict(key='exams', status='unclear', evidenceIds=[], evidenceGap='No exam guidance located.')
+        bundle = dict(schemaVersion='uapt-private-repaired-evidence-bundle-v1', slug='alpha-university',
+                      publicationApproved=False, agentReviewStatus='needs_review', sources=[source], evidenceBindings=[evidence],
+                      originalObjects=[], publicClaims=[claim], draftRules=[], studentDimensions=[gap], analysisDimensions=[],
+                      remainingRecordKeys=[], tools=[tool], gaps=[])
+        mapping = dict(slug=bundle['slug'], name='Alpha', checkedAt=claim['checkedAt'], revision='local',
+                       tools=[tool], hero={}, topics={'exams': dict(sourceStatus='unclear', displayStatus='unclear',
+                                                                   title={'en':'Exams'}, statusLabel={'en':'Unknown'})})
+        write(self.ws / 'manifest.json', {'files': {}})
+        def build():
+            path = write(self.ws / 'outputs/bundle.json', bundle)
+            mapping['sourceBundleSha256'] = B.sha256_file(path)
+            return prepare(self.ws, mapping)
+        v = build()
+        self.assertEqual(v['school']['reviewedClaimCount'], 0)
+        self.assertEqual(v['school']['topics'][0]['evidenceGap'], gap['evidenceGap'])
+        self.assertEqual(v['claims'][0]['claimText'], 'Draft')
+        self.assertEqual(v['tools'][0]['sourceLanguage'], 'es')
+        for row in [v['claims'][0], v['tools'][0], v['tools'][0]['evidence'][0]]:
+            self.assertEqual(row['reviewState'], 'needs_review')
+        gap['evidenceGap'] = ''
+        with self.assertRaises(AssertionError):
+            build()
+        gap.update(evidenceGap='Missing', status='allowed')
+        mapping['topics']['exams'].update(sourceStatus='allowed', displayStatus='allowed')
+        with self.assertRaises(AssertionError):
+            build()
 
 
 class ReadbackSourceMetadataTest(unittest.TestCase):

@@ -18,6 +18,7 @@
  *
  * Nothing here selects a live pointer, restarts, purges or notifies.
  */
+import { writeProjectionInput } from "../../apps/web/lib/change-projection-input";
 import { createHash, randomBytes } from "node:crypto";
 import { constants, copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -277,6 +278,11 @@ function writeReviewPacket(out: string, sel: Json, candidate: Json, decisions: C
     }
     for (const [key, s] of Object.entries(ps.topicSummaries ?? {}) as [string, Json][]) lines.push(`### Topic summary: ${key}`, "", "EN:", q(s.en), "", "ZH:", q(s.zh), "");
     for (const [key, s] of Object.entries(ps.topicScopes ?? {}) as [string, Json][]) lines.push(`### Topic scope: ${key}`, "", "EN:", q(s.en), "", "ZH:", q(s.zh), "");
+    for (const [id, s] of Object.entries(ps.guideRowScopes ?? {}) as [string, Json][]) {
+      const row = candidate.pages.locales.en.views[slug].studentActions.claims[id];
+      lines.push(`### Guide scope: ${id}`, "", q(row.text), "", "Before:", q(s.before), "", "EN:", q(s.en), "", "ZH:", q(s.zh), "",
+        ...row.evidence.flatMap((e: Json) => [e.url, q(e.quote), ""]));
+    }
     if (ps.entitySummary) lines.push("### Entity summary", "", "EN:", q(ps.entitySummary.en), "", "ZH:", q(ps.entitySummary.zh), "");
     for (const [k, ids] of Object.entries(ps.addTopicClaims ?? {}) as [string, string[]][]) lines.push(`### Shown in topic ${k}: ${ids.map(i => "`" + i + "`").join(", ")}`, "");
     for (const { side, before, action } of ps.studentGuideActions ?? []) {
@@ -367,6 +373,7 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
       const claimThemes: Record<string, string[]> = {};
       for (const t of [...page.topics, ...page.additionalTopics, ...prevPage.topics, ...prevPage.additionalTopics]) for (const c of t.claims) claimThemes[c.id] = [...new Set([...(claimThemes[c.id] ?? []), t.key])];
       const eventSource: ScopedEventSource = { kind: "scoped", slug, revision, previousRevision: pin.previousRevisionId, publishedAt: pin.publishedAt, current: now, before: parentSummaries.get(slug),
+        ...(report.schools[slug].guideRowScopes ? { pageUpdate: "Corrected the displayed scope of individual guide items." } : {}),
         held: records.heldBySlug[slug] ?? [], changes: records.changesBySlug[slug], gaps: [], metadataChanged: true, claimThemes };
       const firstScoped = school.sources.findIndex(s => s.kind === "scoped");
       school.sources.splice(firstScoped < 0 ? school.sources.length : firstScoped, 0, eventSource);
@@ -389,7 +396,7 @@ export async function finalizeCorrection(options: { candidate: string; reviewFil
     const { entries, releases } = oldStore.manifest;
     const eventHistories = Object.fromEntries(Object.entries(histories).map(([slug, h]) => [slug, put(h)]));
     const eventIndex = put(Object.values(histories).flatMap(h => h.events.map(e => ({ ...eventPreview(e), slug: h.slug }))).sort((a, b) => (Date.parse(b.publishedAt ?? "") || 0) - (Date.parse(a.publishedAt ?? "") || 0) || a.id.localeCompare(b.id)));
-    const manifest = { schemaVersion: "uapt-public-change-history-v2", revision, basisSha256: input.basisSha256, rulesVersion: input.rulesVersion, projectionInput: put(input), entries, releases, eventHistories, eventIndex };
+    const manifest = { schemaVersion: "uapt-public-change-history-v2", revision, basisSha256: input.basisSha256, rulesVersion: input.rulesVersion, projectionInput: writeProjectionInput(input, put), entries, releases, eventHistories, eventIndex };
     const mBytes = raw(manifest), mSha = sha(mBytes), mFile = `manifest-${mSha}.json`;
     writeFileSync(path.join(ch, mFile), mBytes);
     const overviews: ChangeOverviewPackage = { schemaVersion: "uapt-v6-change-overviews-v1", revision, projectionSha256: mSha, basisSha256: input.basisSha256, rulesVersion: input.rulesVersion,

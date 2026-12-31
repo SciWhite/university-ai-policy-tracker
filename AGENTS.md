@@ -11,10 +11,10 @@ do not revive them as guidance.
   checks the output against the source, the validators and quote/hash gates pass,
   and the decision is recorded with evidence. That decision resolves approval
   flags and held items. Anything unresolved stays held with a reason and a next action.
-- **V6 school drafts are not independently reviewed** (owner, 2026-12-28, from batch 26 on except batch 27). The quote, hash,
-  locale, assembly and sync gates still run. Set `review.mode` to `none` (`docs/v6-pipeline.md` §2.2), so records
-  say "not reviewed"; never invent a reviewer. If the owner asks for a review, use Gemini, not Claude Sonnet.
-  Code, marks, corrections of public claims and earlier batches keep the rule above.
+- **New V6 schools from batch 28** (owner, 2026-12-29) get one light independent review per school.
+  Default to Claude Sonnet 5.6 medium unless it drafted the page. Block misleading claims, scope or
+  translations. Gaps (including one or two missing topics) and style pass. Keep all automatic gates.
+  Only historical batch 26 used `none`. Public claim corrections, code and marks retain full review.
 - `agent_reviewed` is publication-ready. Never assign `human_reviewed`; never
   claim human or institutional review in public copy.
 - Push, merge, deploy, restart, cutover, Cloudflare/DNS changes and search
@@ -44,7 +44,7 @@ do not revive them as guidance.
 ## V6 schools and marks
 - Schools go through `scripts/v6-pipeline/` with the V6 guide, templates and
   prompt. Use the shared composition; no per-school JSX/CSS, no pages rebuilt from screenshots.
-  Through batch 25 and for batch 27, review each school or fingerprint. V6 still uses remaining V4/V5 code.
+  See `docs/v6-pipeline.md` §2.2 for review receipts. V6 still uses remaining V4/V5 code.
   Follow `docs/v4-v5-retirement-plan.md` for both changes and retirement.
 - Marks: start at `docs/university-marks-current.md` and the main checkout's
   `.local/university-marks/current.json`. Verify hashes, keep every size and use limit,

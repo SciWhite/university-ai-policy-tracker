@@ -1687,23 +1687,56 @@ def cmd_ledger(args):
                                 sample=slugs, sample_reasons=reasons, mode=mode, mode_reason=reason, candidate_readback=candidate_readback,
                                 mcp=mcp, runtime_state=runtime, event_id=f'uapt-{state["planId"]}-candidate',
                                 content_manifest_sha256=state['content']['manifestSha256'])
-    verify_sync(state, event, 'candidate', op.path('ledger.log'))
-    op.done('ledger', event=ref(event), mode=mode, reason=reason, sample=slugs, contentEvent=str(event_path))
+    helper = verify_sync(state, event, 'candidate', op.path('ledger.log'))
+    op.done('ledger', event=ref(event), helper=helper, mode=mode, reason=reason, sample=slugs, contentEvent=str(event_path))
     log(f'ledger: {event} passed the sync gate; next: routing (if not done) then plan')
 
 
+def packaged_sync_helper(root):
+    """An intact older helper can legitimately lack the verify-sync entry."""
+    entry = 'scripts/uapt-release.mjs'
+    built = read_json(root.parent / 'build-artifact-manifest.json')
+    if 'releaseHelper' not in built.get('entries', {}) and not root.exists():
+        return None
+    info = root / 'HELPER.json'
+    if sha256_file(info) != built['entries']['releaseHelper']['helperSha256']:
+        raise Refused('Release helper manifest changed after packaging')
+    pins = read_json(info)
+    if (pins.get('schemaVersion') != 'uapt-release-helper-v1' or not SHA40.fullmatch(built['codeSha'])
+            or pins.get('codeSha') != built['codeSha']):
+        raise Refused('Release helper identity mismatch')
+    if entry not in pins['files'] and not (root / entry).exists():
+        return None
+    for name in (entry, 'scripts/policy-inventory.py', 'scripts/validate-change-event-projection.mjs'):
+        if not (root / name).is_file() or sha256_file(root / name) != pins['files'].get(name):
+            raise Refused('Release helper file changed after packaging: ' + name)
+    return root / entry
+
+
 def release_helper(state):
-    # The last plan in the transaction file names the helper: the previous
-    # completed plan before `plan`, and this operation's own plan from `plan`
-    # until `complete` (when `previous_plan()` is None because it is pending).
-    last = read_json(TRANSACTION).get('plan', {}) if TRANSACTION.is_file() else {}
-    path = state.get('releaseHelper') or last.get('releaseHelper')
-    if (not path or not Path(path).is_file()) and DEFAULT_RELEASE_HELPER.is_file():
-        # The helper workspace moved out of the retired eea1eb21 release (2026-11-07).
-        path = str(DEFAULT_RELEASE_HELPER)
-    if not path or not Path(path).is_file():
+    # Freeze the ledger's verifier for plan and completion. A rollback target
+    # predating the bundled CLI still needs the previous plan's verifier.
+    frozen = state.get('steps', {}).get('ledger', {}).get('helper')
+    path = state.get('releaseHelper') or (frozen and frozen['path'])
+    if not path:
+        path = packaged_sync_helper(Path(state['release']) / 'release-helper')
+        if path:
+            return ref(path)
+        last = transaction().get('plan', {})
+        path = last.get('releaseHelper') or DEFAULT_RELEASE_HELPER
+        if last.get('releaseHelper'):
+            frozen = {'path': str(path), 'sha256': last['releaseHelperSha256']}
+    path = Path(path).resolve()
+    if not path.is_file():
         raise Refused('Release helper (uapt-release.mjs with verify-sync) unknown; pass --helper')
-    return {'path': path, 'sha256': sha256_file(path)}
+    helper = ref(path)
+    if frozen and helper != frozen:
+        raise Refused('Release helper changed since verification')
+    root = path.parent.parent
+    if (root / 'HELPER.json').is_file() or (root.parent / 'build-artifact-manifest.json').is_file():
+        if packaged_sync_helper(root) != path:
+            raise Refused('Release helper entry mismatch')
+    return helper
 
 
 def verify_sync(state, event_path, phase, log_path):
@@ -1713,6 +1746,7 @@ def verify_sync(state, event_path, phase, log_path):
     Path(log_path).write_text(result.stdout + result.stderr)
     if result.returncode != 0:
         raise Refused(f'Sync gate ({phase}) rejected {event_path}: {(result.stderr or result.stdout)[-2000:]}')
+    return helper
 
 
 def controller_call(op, action, *extra, log_name):
@@ -2121,7 +2155,7 @@ def main(argv=None):
     p.add_argument('--slot', action='append', help='fixed web slot unit=port (twice); default 3101/3102 slots')
     p.add_argument('--mcp-endpoint', help='default: 127.0.0.1:<UAPT_MCP_PORT> of the active MCP unit')
     p.add_argument('--mcp-catalog', help='default: UAPT_MCP_CATALOG of the active MCP unit')
-    p.add_argument('--helper', help='uapt-release.mjs for verify-sync (default: the previous completed plan\'s)')
+    p.add_argument('--helper', help='uapt-release.mjs for verify-sync (default: bundled with the installed program, then previous plan)')
     p.add_argument('--readback', choices=['auto', 'sample', 'full'], default='auto',
                    help='auto: sample when the content release is the one the previous accepted program served, else full')
     p.add_argument('--sample-size', type=int, default=SAMPLE_SIZE)
@@ -2157,7 +2191,7 @@ def main(argv=None):
     p.add_argument('--plan-hours', type=float, default=7)
     p.add_argument('--candidate-peak-bytes', type=int)
     p.add_argument('--build-peak-bytes', type=int)
-    p.add_argument('--helper', help='uapt-release.mjs used for verify-sync (default: the previous plan\'s)')
+    p.add_argument('--helper', help='uapt-release.mjs used for verify-sync (must match ledger)')
     p.add_argument('--purpose')
 
     add('cutover', cmd_cutover)

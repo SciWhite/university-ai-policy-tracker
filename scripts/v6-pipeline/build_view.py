@@ -119,11 +119,11 @@ for school in Bt.schools(BATCH, args):
         project['p' + str(idx)] = (rid, scope, ee)
         display = 'VERIFIED' if ee and status not in ['UNVERIFIED', 'BROKEN_SOURCE', 'STALE', 'CONTRADICTED'] else 'UNVERIFIED'
         if display == 'UNVERIFIED': held.append(rid)
-        publicclaims.append(dict(claimId=rid, claimType=c['claimType'], auditStatus=display, sourceAuditStatus=status, useReviewedReplacement=True,
+        publicclaims.append(dict(claimId=rid, claimType=c['claimType'], auditStatus=display, sourceAuditStatus=status, useDraftReplacement=True,
                                  originalClaimText=c['claimText'], suggestedClaimEn=new, evidenceIds=ee, scope=scope, checkedAt=checked_at(ee) if ee else None))
     for k, f in cfg.get('facts', {}).items():
         rid = 'local-' + abbr + '-v6-' + k; ee = ids(f['evidence']); project[k] = (rid, f['scope'], ee)
-        facts.append(dict(draftId=rid, statement=f['text'], auditStatus='VERIFIED', reviewState='agent_reviewed', topic=f['topic'], scope=f['scope'], evidenceIds=ee, checkedAt=checked_at(ee)))
+        facts.append(dict(draftId=rid, statement=f['text'], auditStatus='VERIFIED', reviewState='needs_review', topic=f['topic'], scope=f['scope'], evidenceIds=ee, checkedAt=checked_at(ee)))
     tools = []; toolbasis = {}
     for t0 in cfg.get('tools', []):
         t = copy.deepcopy(t0); key = t.pop('key'); t['evidenceIds'] = ids(t.pop('evidence')); toolbasis[key] = t; tools.append(t)
@@ -159,6 +159,9 @@ for school in Bt.schools(BATCH, args):
     for key, title, t in zip(keys, titles, cfg['topics'], strict=True):
         assert t['status'] in STATUSES, (abbr, key, t['status'])
         dims.append(dict(key=key, status=t['status'], summaryEn=t['summary'], scope=t['scope'], evidenceIds=ids(t['evidence']), actions=[]))
+        if not t['evidence']:
+            assert t['status'] == 'unclear' and t.get('evidenceGap', '').strip(), (abbr, key, 'explicit gap required')
+            dims[-1]['evidenceGap'] = t['evidenceGap']
         ml[key] = dict(sourceStatus=t['status'], displayStatus=t['status'], title=bl(title), statusLabel=bl(t['label']))
         summaries[key] = bl(t['summary']); scopes[key] = bl(t['scope'])
     workflow_holds = [r['recordKey'] for r in record_audit.values() if r['status'] == 'HELD']
@@ -166,7 +169,7 @@ for school in Bt.schools(BATCH, args):
     archive_gaps = sum(x['status'] == 'source_object_not_resolved' for x in history['evidenceBindings'])
     if archive_gaps: gaps.append('Some older tracker records cite earlier versions of sources that could not be matched to the current pages; they stay in the record history and are not shown here.')
     if workflow_holds: gaps.append('Historical material requiring separate review is retained in the audit manifest.')  # packets.ts rewords this line for the public page
-    rawbundle = dict(schemaVersion='uapt-private-repaired-evidence-bundle-v1', slug=slug, name=name, publicationApproved=False, agentReviewStatus='agent_reviewed', fullInstitutionAuditStatus='PARTIAL', language='en', createdAt=NOW,
+    rawbundle = dict(schemaVersion='uapt-private-repaired-evidence-bundle-v1', slug=slug, name=name, publicationApproved=False, agentReviewStatus='needs_review', fullInstitutionAuditStatus='PARTIAL', language='en', createdAt=NOW,
                      sources=list(source_map.values()), evidenceBindings=list(bindings.values()), publicClaims=publicclaims, draftRules=facts,
                      originalObjects=[dict(recordKey=r['recordKey'], originalRecord=r['record']) for r in old], studentDimensions=dims[:6], analysisDimensions=dims[6:], tools=tools,
                      remainingRecordKeys=workflow_holds, heldDraftIds=[], workflowHolds=workflow_holds, gaps=[dict(id='gap-' + str(i), description=g) for i, g in enumerate(gaps)])

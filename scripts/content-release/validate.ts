@@ -6,7 +6,7 @@ import { readPublishedV6 } from "../../apps/web/lib/policy-v6-published";
 import { readV6RecordCorrections, v6RecordSlugs, v6SummaryAtRevision } from "../../apps/web/lib/v6-effective-records";
 import { getScopedRecordReleaseDiff } from "../../apps/web/lib/release-diffs";
 import { v6FrozenHistory } from "../../apps/web/lib/v6-history-cache";
-import { historyManifest } from "../../apps/web/lib/public-change-history";
+import { historyManifest, changeHistoryPointer, ChangeEventStore } from "../../apps/web/lib/public-change-history";
 import { monthlyReportRegistry } from "../../apps/web/lib/monthly-report-registry";
 import { getStagedPublicDataset } from "../../apps/web/lib/staged-public-data";
 import { loadCatalog } from "../../apps/mcp/src/catalog";
@@ -203,7 +203,17 @@ export async function validateContentRelease(contentRoot: string, contentId: str
     const records = readV6RecordCorrections();
     if (!records) throw new Error("No V6 records");
     for (const slug of v6RecordSlugs()) v6FrozenHistory(slug);
-    const { manifest: history } = await historyManifest();
+    const { root: historyRoot, manifest: history } = await historyManifest();
+    if (history.schemaVersion === "uapt-public-change-history-v2") {
+      new ChangeEventStore(historyRoot, changeHistoryPointer(), history.basisSha256).input();
+      const retained: Record<string, { path: string; sha256: string }> =
+        JSON.parse(readFileSync(path.join(historyRoot, "revisions.json"), "utf8"));
+      for (const [revision, ref] of Object.entries(retained)) {
+        const frozen = new ChangeEventStore(historyRoot, ref);
+        if (frozen.manifest.revision !== revision) throw Error("Retained revision identity mismatch");
+        if ("schemaVersion" in frozen.manifest.projectionInput!) frozen.input();
+      }
+    }
     stats.v6Schools = pages.slugs.length;
     stats.changeHistory = history.revision ?? history.schemaVersion;
     const registry = monthlyReportRegistry();

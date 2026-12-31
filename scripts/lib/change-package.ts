@@ -1,3 +1,4 @@
+import { projectionFiles } from "../../apps/web/lib/change-projection-input";
 import { readFileSync, mkdirSync, existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -15,7 +16,7 @@ export function validateChangePackage(root:string,ref:{path:string;sha256:string
   if(!isDeepStrictEqual(JSON.parse(JSON.stringify(index)),store.index()))throw Error("Stale change event index");
   const expected=Object.fromEntries(Object.entries(histories).filter(([,h])=>h.currentRecordSha256).map(([slug,h])=>[slug,buildChangeOverview(h,ref.sha256)]));
   if(!isDeepStrictEqual(JSON.parse(JSON.stringify(expected)),overview.schools))throw Error("Change overview differs from frozen projection");
-  const refs=[...Object.values(store.manifest.entries),...Object.values(store.manifest.releases),...Object.values(store.manifest.eventHistories!),store.manifest.eventIndex!,store.manifest.projectionInput!];
+  const refs=[...Object.values(store.manifest.entries),...Object.values(store.manifest.releases),...Object.values(store.manifest.eventHistories!),store.manifest.eventIndex!,...projectionFiles(store.manifest)];
   for(const child of refs)readVerifiedArtifact(root,child.file,child.sha256,128*1024*1024,child.bytes);
   return {store,refs};
 }

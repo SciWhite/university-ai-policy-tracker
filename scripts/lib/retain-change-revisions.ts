@@ -1,3 +1,4 @@
+import { projectionFiles } from "../../apps/web/lib/change-projection-input";
 import{existsSync,readFileSync,writeFileSync,mkdirSync}from'node:fs';
 import{resolve,dirname}from'node:path';import{createHash}from'node:crypto';
 import{ChangeEventStore}from'../../apps/web/lib/public-change-history';import{readVerifiedArtifact,type ShardIndex,type ShardManifest,type ShardNode}from'../../apps/web/lib/v6-artifact-store';
@@ -27,7 +28,9 @@ export function retainChangeRevisions(sourceBase:string,targetBase:string,{inher
  for(const[revision,ref]of Object.entries(registry)as[string,{path:string;sha256:string}][]){
   const frozen=new ChangeEventStore(old,ref);if(frozen.manifest.revision!==revision)throw Error('Retained revision identity mismatch');
   if(targetRegistry[revision]&&JSON.stringify(targetRegistry[revision])!==JSON.stringify(ref))throw Error('Retained revision registry collision');
-  const m=frozen.manifest;for(const f of[...Object.values(m.entries),...Object.values(m.releases),...Object.values(m.eventHistories!),m.projectionInput!,m.eventIndex!])copy(old,next,f.file,f.sha256,f.bytes);
+  const m=frozen.manifest;
+  if(m.projectionInput && "schemaVersion" in m.projectionInput) frozen.input();
+  for(const f of[...Object.values(m.entries),...Object.values(m.releases),...Object.values(m.eventHistories!),...projectionFiles(m),m.eventIndex!])copy(old,next,f.file,f.sha256,f.bytes);
   copy(old,next,ref.path,ref.sha256);targetRegistry[revision]=ref;
  }
  writeFileSync(resolve(next,'revisions.json'),JSON.stringify(targetRegistry,null,2)+'\n');

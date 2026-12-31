@@ -165,6 +165,7 @@ export function lintCorrection(input: LintInput): LintFinding[] {
       ...(presentation.studentGuideActions ?? []).map((row: Json, index: number) => [`studentGuideActions/${index}`, row.action] as [string, Json]),
       ...Object.entries(presentation.topicSummaries ?? {}).map(([key, value]) => [`topicSummaries/${key}`, value] as [string, Json]),
       ...Object.entries(presentation.topicScopes ?? {}).map(([key, value]) => [`topicScopes/${key}`, value] as [string, Json]),
+      ...Object.entries(presentation.guideRowScopes ?? {}).map(([id, value]) => [`guideRowScopes/${id}`, value] as [string, Json]),
       ...Object.entries(presentation.statusOverrides ?? {}).map(([key, value]) => [`statusOverrides/${key}`, value] as [string, Json])
     ];
     for (const [target, value] of pairs) for (const gap of zhFactGaps(value?.en ?? "", value?.zh ?? "")) add("review", "zh-missing-facts", slug, target, gap);
@@ -209,6 +210,13 @@ export function lintCorrection(input: LintInput): LintFinding[] {
 
     // Scopes students read as caveats are real text in both languages.
     const titles = new Map<string, string>(topicsOf(enSchool).map(topic => [topic.key, topic.title]));
+    for (const [id, value] of Object.entries(presentation.guideRowScopes ?? {}) as [string, Json][]) {
+      const problem = placeholderScope(value.en, "en");
+      if (problem) add("error", "placeholder-scope", slug, `guideRowScopes/${id}/en`, problem);
+      // A translated label can be short (e.g. 博士学位论文). Require Chinese and reject template tokens.
+      if (!cjk(value.zh) || PLACEHOLDER.test(value.zh) || value.zh === value.en)
+        add("error", "placeholder-scope", slug, `guideRowScopes/${id}/zh`, "Expected a translated guide scope");
+    }
     for (const [key, value] of Object.entries(presentation.topicScopes ?? {}) as [string, Json][]) {
       for (const language of ["en", "zh"] as const) {
         const problem = placeholderScope(value?.[language], language, value?.en, titles.get(key));

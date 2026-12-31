@@ -393,6 +393,56 @@ class ReadbackTests(unittest.TestCase):
         self.assertEqual({next(iter(p)) for p in problems}, {'api', 'path'})
 
 
+class ReleaseHelperTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.entry = 'scripts/uapt-release.mjs'
+
+    def package(self, name, *, legacy=False):
+        release = self.root / name
+        root = release / 'release-helper'
+        files = ['scripts/policy-inventory.py', 'scripts/validate-change-event-projection.mjs']
+        if not legacy:
+            files.append(self.entry)
+        pins = {f: sha(dump(root / f, name)) for f in files}
+        info = dump(root / 'HELPER.json', {'schemaVersion': 'uapt-release-helper-v1', 'codeSha': 'a' * 40, 'files': pins})
+        dump(release / 'build-artifact-manifest.json', {'codeSha': 'a' * 40, 'entries': {'releaseHelper': {'helperSha256': sha(info)}}})
+        return {'release': str(release)}, root / self.entry
+
+    def test_install_reissue_and_rollback_pin_the_ledger_verifier(self):
+        new, cli = self.package('new')
+        old, _ = self.package('old', legacy=True)
+        with patch.object(pr, 'TRANSACTION', self.root / 'tx.json'):
+            dump(pr.TRANSACTION, {'plan': {'releaseHelper': '/missing-legacy-cli'}})
+            helper = pr.release_helper(new)
+            self.assertEqual(helper, pr.ref(cli))
+            dump(pr.TRANSACTION, {'plan': {'releaseHelper': str(cli), 'releaseHelperSha256': sha(cli)}})
+            self.assertEqual(pr.release_helper(new), helper)
+            self.assertEqual(pr.release_helper(old), helper)
+            old['steps'] = {'ledger': {'helper': helper}}
+            self.assertEqual(pr.release_helper(old), helper)
+            old['releaseHelper'] = str(dump(self.root / 'different.mjs', 'new'))
+            with self.assertRaisesRegex(pr.Refused, 'changed since verification'):
+                pr.release_helper(old)
+
+    def test_bundled_dependencies_and_manifest_cannot_silently_fall_back(self):
+        state, cli = self.package('program')
+        state['steps'] = {'ledger': {'helper': pr.release_helper(state)}}
+        validator = cli.with_name('validate-change-event-projection.mjs')
+        validator.write_text('changed')
+        with self.assertRaisesRegex(pr.Refused, 'file changed'):
+            pr.release_helper(state)
+        state.pop('steps')
+        cli.unlink()
+        with self.assertRaisesRegex(pr.Refused, 'file changed'):
+            pr.release_helper(state)
+        dump(cli.parents[1] / 'HELPER.json', {'files': {}})
+        with self.assertRaisesRegex(pr.Refused, 'manifest changed'):
+            pr.release_helper(state)
+
+
 class LedgerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

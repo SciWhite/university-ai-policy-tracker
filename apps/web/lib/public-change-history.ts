@@ -1,3 +1,4 @@
+import { readProjectionInput, type ProjectionRef } from "./change-projection-input";
 import {existsSync,readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import { findRepoRoot } from "./repo-root";
@@ -14,7 +15,7 @@ export interface HistoryManifest {
   schemaVersion: "uapt-public-change-history-v1" | "uapt-public-change-history-v2";
   revision?: string;
   rulesVersion?: string;
-  projectionInput?: HistoryFile;
+  projectionInput?: ProjectionRef;
   eventHistories?: Record<string, HistoryFile>;
   eventIndex?: HistoryFile;
   basisSha256: string;
@@ -75,8 +76,7 @@ export class ChangeEventStore {
     assertChangeIdentity(this.manifest.revision);
   }
   input(): ChangeProjectionInput {
-    const ref=this.manifest.projectionInput!;
-    const input=readVerifiedArtifact<ChangeProjectionInput>(this.root,ref.file,ref.sha256,128*1024*1024,ref.bytes);
+    const input = readProjectionInput(this.root, this.manifest);
     if(input.revision!==this.manifest.revision||input.basisSha256!==this.manifest.basisSha256||input.rulesVersion!==CHANGE_RULES_VERSION)throw Error("Projection input identity mismatch");
     return input;
   }

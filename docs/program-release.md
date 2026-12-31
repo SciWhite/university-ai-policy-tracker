@@ -387,11 +387,11 @@ Defaults come from the host's actual state. Override them when needed:
 - content root: `UAPT_CONTENT_ROOT` of the active slot's env file. The command refuses to continue if the pointer changes during the operation.
 - MCP endpoint and catalog: `UAPT_MCP_PORT` and `UAPT_MCP_CATALOG` of the active non-web unit (`--mcp-endpoint`, `--mcp-catalog`).
 - node: the active slot's `ExecStart` (`--node-bin`).
-- release helper for `verify-sync`, disk budget, peak budgets: from the last completed plan (`--helper`, `--candidate-peak-bytes`, `--build-peak-bytes`).
+- `verify-sync` uses the installed candidate's `release-helper/scripts/uapt-release.mjs` by default. For older rollback targets it uses the previous plan's helper. Set `--helper` at install if needed. The ledger pins the path and digest for plan and completion.
+- Disk and peak budgets come from the last completed plan (`--candidate-peak-bytes`, `--build-peak-bytes`).
 
-Content changes are not part of this command. Switch content first with the
-content release flow (`docs/content-release.md`, its own full contract 2.1.0
-event). Then run the program release.
+Content changes use the separate content release flow (`docs/content-release.md`, its own full contract 2.1.0
+event). Switch content first only if the active program and its tools already support the incoming format (see 7.5).
 
 ### 7.2 Timings
 
@@ -500,6 +500,9 @@ the result. `transaction.json` records the outcome under `retentionRegister`
 (summary, backup path, check result).
 
 ### 7.5 Rollback
+
+Release the compatible program before the first sharded content and check the pinned `verify-sync` version against both formats before switching content.
+When returning to a program without shard support, roll back content to a single-file revision first, then roll back the program.
 
 - **Before `complete`** (stage `selected_pending_acceptance`): run
   `python3 /usr/local/libexec/uapt-release-lifecycle.py recover`. It restores

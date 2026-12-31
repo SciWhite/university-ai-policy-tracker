@@ -131,7 +131,9 @@ export function detectSchemas(root: string): { schemas: string[]; requiredSyncCo
     families[file.split("/")[1]] = { schemaVersion: value.schemaVersion, revision: value.releaseId ?? value.revision ?? value.basisRevision, sha256: value.sha256 ?? sha256File(path.join(root, file)) };
   }
   const history = read("data/public-change-history/current.json");
-  const historySchema = read(`data/public-change-history/${history.path}`).schemaVersion as string;
+  const historyManifest = read(`data/public-change-history/${history.path}`);
+  const historySchema = historyManifest.schemaVersion as string;
+  if (historyManifest.projectionInput?.schemaVersion) schemas.add(historyManifest.projectionInput.schemaVersion);
   schemas.add(historySchema);
   const overviews = existsSync(path.join(root, "data/public-v6-change-overviews/sharded/index.json"));
   if (overviews) schemas.add("uapt-v6-change-overviews-v1");

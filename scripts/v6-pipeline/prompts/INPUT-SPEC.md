@@ -23,6 +23,9 @@ selector is re-checked against the captured text, so a wrong line number fails t
   is unknown in `gaps`.
 - Every statement must be supported by the cited lines. When the captured sources do not establish something, use status
   `not_mentioned` or `insufficient_public_evidence` with a summary saying what was checked, and add a gap.
+  When there is no usable excerpt at all, keep the topic slot with `status: "unclear"`, `evidence: []` and
+  a nonempty `evidenceGap` explaining what could not be established. Give the gap a bilingual summary and scope.
+  Never use a gap to support a rule, permission or action.
 - Statuses: `allowed`, `conditionally_allowed`, `restricted`, `blocked`, `required`, `recommended`, `not_mentioned`,
   `unclear`, `insufficient_public_evidence`.
 - Summaries: 1–3 sentences, at most about 60 words. Labels: 2–6 words. Scopes: one sentence on who/what it covers.
@@ -80,6 +83,7 @@ selector is re-checked against the captured text, so a wrong line number fails t
   `kind`: `requirement` (the source requires/prohibits it), `source_guidance` (the source recommends it), `site_advice`
   (our practical advice that follows from cited evidence).
 - `facts[].topic` must be one of `academic_integrity`, `privacy`, `research`, `teaching` (a claim type, not a topic key).
+- Cite the primary tool source first. The tool uses its captured language (or an explicit `sourceLanguages` correction).
 - Tool `tool` codes must be a known public code (e.g. `microsoft_copilot`, `chatgpt`) or `proposed:<slug>` for anything else.
 - `tools`: only products the captured sources name for this university. `toolmap` must list every `rawToolName` in
   `public-tools.json` and map it to a tool `key` (or to `null` with status `UNVERIFIED` and a reason).
@@ -89,6 +93,6 @@ selector is re-checked against the captured text, so a wrong line number fails t
   Set the English scope explicitly when it differs from the overall guide. The topic does not determine the scope.
 - `zh.claims` (required since batch 3; the locale gate fails without it): one entry per distinct ref used in `do`, `dont` and `procedures`. It is shown on /zh/ instead of the
   English evidence-row text. Translate exactly the English the row shows: for a fact key that is the fact's `text`; for
-  `pN` it is your reviewed `claims[N-1].text` (check `<slug>/view.json` → `studentActions.claims[<id>].text` after building). Same meaning, scope, modality, numbers and deadline units/start events.
+  `pN` it is your draft `claims[N-1].text` (check `<slug>/view.json` → `studentActions.claims[<id>].text` after building). Same meaning, scope, modality, numbers and deadline units/start events.
 - Chinese: natural Simplified Chinese for students, same meaning and scope as the English, no extra claims. Keep product
   names in their original form. Official quotes are never translated (they are not in this file).
