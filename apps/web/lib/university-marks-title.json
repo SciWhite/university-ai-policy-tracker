@@ -428,6 +428,26 @@
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
     },
+    "christian-albrechts-university-zu-kiel": {
+      "file": "673f4453897fcce64cd4a2d306d5bc9e40c5793b8a7fb63890cb050443eec697.webp",
+      "width": 384,
+      "height": 384,
+      "minimumWidth": 48,
+      "maximumWidth": 62,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:318",
+      "limitations": [
+        "attribution_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        72,
+        72
+      ]
+    },
     "city-st-georges-university-of-london": {
       "file": "e9b92296c4c5bc31b14bb7234597595fbf11cd150e531fd641d99cf264da6e0f.webp",
       "width": 192,
@@ -863,6 +883,27 @@
         33
       ]
     },
+    "imam-abdulrahman-bin-faisal-university-iau": {
+      "file": "7409aa8bdc66ef603f95dc6e2451e9363ca6af27eaba07c503b19282cb4b1a0f.webp",
+      "width": 384,
+      "height": 66,
+      "minimumWidth": 48,
+      "maximumWidth": 132,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:14729",
+      "limitations": [
+        "attribution_required",
+        "nonfree_logo_not_a_license"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        142,
+        33
+      ]
+    },
     "indian-institute-of-technology-guwahati-iitg": {
       "file": "80118ec4cbe5986839dd37a76cc1684a622112ed91b3b0b416346b84615ff8f8.webp",
       "width": 192,
@@ -981,6 +1022,26 @@
       "minimumDisplaySlot": [
         85,
         31
+      ]
+    },
+    "institut-national-des-sciences-appliquees-de-lyon-insa": {
+      "file": "8e806e0cec44187ca49082c3529b5373168870f175f5507b98e61b284b6e8f46.webp",
+      "width": 384,
+      "height": 107,
+      "minimumWidth": 48,
+      "maximumWidth": 132,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:2461",
+      "limitations": [
+        "attribution_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        142,
+        47
       ]
     },
     "iran-university-of-science-and-technology": {
@@ -1886,6 +1947,28 @@
       "minimumDisplaySlot": [
         104,
         56
+      ]
+    },
+    "sharif-university-of-technology": {
+      "file": "36783b465571addd5f0e30b054819e7d1d8e63c8c26f327f8a557bd20c914339.webp",
+      "width": 200,
+      "height": 200,
+      "minimumWidth": 48,
+      "maximumWidth": 62,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:703",
+      "limitations": [
+        "third_party_provenance_requires_official_version_and_identity_review",
+        "actual32_visual_review_pending",
+        "attribution_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        72,
+        72
       ]
     },
     "shoolini-university-of-biotechnology-and-management-sciences": {
@@ -3422,6 +3505,26 @@
       "publicationApproved": false,
       "publicUseReviewRequired": true,
       "nativeRasterUpscaleAllowed": false
+    },
+    "university-of-mumbai": {
+      "file": "397fb1e90b9d2b4103d4ebdd4928de134a622aed0fd5e07b2152d52a5b92d672.webp",
+      "width": 640,
+      "height": 646,
+      "minimumWidth": 48,
+      "maximumWidth": 62,
+      "backing": "light",
+      "role": "title",
+      "identityId": "qs-core:419",
+      "limitations": [
+        "attribution_required"
+      ],
+      "publicationApproved": false,
+      "publicUseReviewRequired": true,
+      "nativeRasterUpscaleAllowed": false,
+      "minimumDisplaySlot": [
+        72,
+        73
+      ]
     },
     "university-of-munster": {
       "file": "cc1e64c864ff80149a29c13c353273b303d4102945aa6efd3bc470fb3afee935.webp",

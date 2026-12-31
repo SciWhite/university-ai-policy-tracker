@@ -11,7 +11,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import type { PolicyV6ClientData, PolicyV6ClientSchool } from "@/lib/policy-v6-client-data";
+import { clientSchool, comparisonEmptyMessage, comparisonTopics, type PolicyV6ClientData, type PolicyV6ClientSchool } from "@/lib/policy-v6-client-data";
 import { policyV6StatusTone } from "@/lib/policy-v6-status";
 import { policyV6AgentReviewLabel } from "@/lib/policy-v6-review";
 import { policyV6RecordCopy } from "@/lib/policy-v6-record-copy";
@@ -177,7 +177,7 @@ export function PolicyV6Provider({
           throw new Error("Incomplete comparison");
         setExtraSchools((previous) => [
           ...previous.filter((s) => !missing.includes(s.slug)),
-          ...payload.schools,
+          ...payload.schools.map(clientSchool),
         ]);
       })
       .catch(() => {
@@ -189,7 +189,6 @@ export function PolicyV6Provider({
     return () => controller.abort();
   }, [data, selected, extraSchools, loadRetry]);
   if (!data) return children;
-  const current = data.schools.find((s) => s.slug === data.currentSlug);
   const knownSchools = [...data.schools, ...extraSchools];
   const schools = selected.flatMap((slug) =>
     knownSchools.filter((s) => s.slug === slug),
@@ -198,16 +197,7 @@ export function PolicyV6Provider({
   const recordUi = overlayCopy(policyV6RecordCopy(data.locale), sharedUiText);
   const comparisonReady =
     schools.length >= 2 && schools.length === selected.length && !loading;
-  const topics = [...(current?.topics ?? []), ...(current?.additionalTopics ?? [])];
-  const visibleTopics = topics.filter(
-    (t) =>
-      !differences ||
-      new Set(
-        schools.map(
-          (s) => [...s.topics, ...s.additionalTopics].find((d) => d.key === t.key)?.status ?? "unavailable",
-        ),
-      ).size > 1,
-  );
+  const visibleTopics = comparisonTopics(schools, differences);
   function writeUrl(
     values = selected,
     diff = differences,
@@ -495,7 +485,7 @@ export function PolicyV6Provider({
                   ))}
                 </tbody>
               </table>
-              {!visibleTopics.length ? <p>{ui.same}</p> : null}
+              {!visibleTopics.length ? <p>{comparisonEmptyMessage(schools, ui)}</p> : null}
             </div>
           )}
         </>
@@ -610,6 +600,11 @@ export function PolicyV6Intro({
   const questionKeys = lab.readingLayout
     ? ["coursework", "disclosure", "privacy_data", "approved_tools"] as const
     : ["coursework", "approved_tools", "research_publication", "teaching_guidance"] as const;
+  const topics = [...current?.topics ?? [], ...current?.additionalTopics ?? []];
+  const questions = questionKeys.flatMap(key => {
+    const topic = topics.find(t => t.key === key);
+    return topic ? [{ key, topic }] : [];
+  });
   const compactQuestions: Record<string, string> = data.locale === "zh"
     ? { coursework: "作业里可以用 AI 吗？", approved_tools: "有哪些工具可以使用？", research_publication: "研究发表如何使用 AI？", teaching_guidance: "教学中如何使用 AI？" }
     : { coursework: "Can I use AI in coursework?", approved_tools: "Which AI tools can I access?", research_publication: "How can I use AI in research?", teaching_guidance: "How can I use AI in teaching?" };
@@ -618,35 +613,34 @@ export function PolicyV6Intro({
     <p className="v6-compact-independence" lang={displayLanguage}>{displayText("Independent · Open access · Not an official university page")}</p>
     <section
       className={v6Classes.intro}
-      id="v6-questions"
-      aria-labelledby="lab-explore-title"
+      id={questions.length ? "v6-questions" : undefined}
+      aria-labelledby={questions.length ? "lab-explore-title" : undefined}
     >
       <div className={v6Classes.introHeading}>
-        <div>
+        {questions.length ? <div>
           <h2 id="lab-explore-title">{ui.explore}</h2>
-        </div>
+        </div> : null}
         <a className="v6-compact-university-search" lang={displayLanguage} href={`${data.readingLocale && data.readingLocale !== "en" ? `/${data.readingLocale}` : data.locale==='en'?'':'/'+data.locale}/universities`}>{displayText("Search universities")}</a>
       </div>
-      <div className={v6Classes.questions}>
-        {questionKeys.map((key) => {
-          const topic = [...current?.topics ?? [], ...current?.additionalTopics ?? []].find((t) => t.key === key);
+      {questions.length ? <div className={v6Classes.questions}>
+        {questions.map(({ key, topic }) => {
           return (
             <a href={`#snapshot-${key}`} key={key}>
 
-              <strong>{lab.readingLayout ? ui[key as "coursework" | "disclosure" | "privacy_data" | "approved_tools"] : compactQuestions[key]}</strong>
+              <strong>{data.generalRules ? topic.title : lab.readingLayout ? ui[key as "coursework" | "disclosure" | "privacy_data" | "approved_tools"] : compactQuestions[key]}</strong>
               <small
                 data-policy-tone={policyV6StatusTone(
-                  topic?.status ?? "unclear",
+                  topic.status,
                   data.currentSlug,
                 )}
               >
-                {topic?.statusLabel ?? ui.unavailableEvidence}
+                {topic.statusLabel}
               </small>
               <span aria-hidden="true">↓</span>
             </a>
           );
         })}
-      </div>
+      </div> : null}
       <div className={v6Classes.introFoot}>
         <a lang={displayLanguage} href={UNIVERSITY_POLICY_PLUGIN_URL} target="_blank" rel="noopener noreferrer">{displayText(pluginPromotionCopy(data.locale).cta)} ↗</a>
         {showSubmissionGuide ? <a className="v6-compact-check-entry" lang={displayLanguage} href="#v6-submission-guide"><strong>{ui.checklist}</strong><span>{displayText("Advice and precautions")}</span><span aria-hidden="true">↓</span></a> : null}
@@ -664,7 +658,9 @@ export function PolicyV6Intro({
 export function PolicyV6BeforeTools() {
   const lab = useLab();
   if (!lab || !lab.data.studentActionsPilot) return null;
-  return <PolicyV6StudentGuide guide={lab.data.studentActions} locale={lab.data.locale} readingLocale={lab.data.readingLocale ?? lab.data.locale} sharedUiText={lab.sharedUiText} studentGuideTranslated={lab.data.studentGuideTranslated} />;
+  const school = lab.data.schools.find(s => s.slug === lab.data.currentSlug);
+  if (!lab.data.studentActions && !school?.topics.some(t => t.key === "coursework")) return null;
+  return <PolicyV6StudentGuide generalRules={lab.data.generalRules} guide={lab.data.studentActions} locale={lab.data.locale} readingLocale={lab.data.readingLocale ?? lab.data.locale} sharedUiText={lab.sharedUiText} studentGuideTranslated={lab.data.studentGuideTranslated} />;
 }
 
 export function PolicyV6TopicControls({
@@ -922,7 +918,7 @@ export function PolicyV6ChecklistFaq({
   return includeFaq?<PolicyV6Faq/>:null;
 }
 
-export function PolicyV6Faq() {
+export function PolicyV6Faq({ hasClaims = true }: { hasClaims?: boolean } = {}) {
   const lab = useLab();
   if (!lab) return null;
   const { ui, data } = lab;
@@ -960,11 +956,11 @@ export function PolicyV6Faq() {
       <div className="policy-v6-faqGrid">
         {keys.map((key, index) => {
           const topic = topics.find((t) => t.key === key);
-          const summary = topic?.summary ?? ui.gap;
-          const summaryLanguage = !topic ? data.locale
-            : data.locale === "zh" && /[\u3400-\u9fff]/.test(summary) ? "zh"
+          if (!topic) return null;
+          const summary = topic.summary;
+          const summaryLanguage = data.locale === "zh" && /[\u3400-\u9fff]/.test(summary) ? "zh"
             : topic.summaryLanguage === "zh" ? "en" : topic.summaryLanguage ?? "en";
-          const question =
+          const question = data.generalRules ? topic.title :
             index < 4
               ? ui[
                   key as
@@ -980,9 +976,7 @@ export function PolicyV6Faq() {
               <p lang={summaryLanguage} data-i18n="preserve">
                 {summary}
               </p>
-              {topic ? (
-                <a href={`#snapshot-evidence-${key}`}>{ui.evidence} →</a>
-              ) : null}
+              <a href={`#snapshot-evidence-${key}`}>{ui.evidence} →</a>
             </details>
           );
         })}
@@ -1009,13 +1003,13 @@ export function PolicyV6Faq() {
           </ul>
           <a href="#sources">{ui.source} →</a>
         </details>
-        <details>
+        {hasClaims ? <details>
           <summary>{copy.full}</summary>
           <p>
             {school?.reviewedClaimCount} · {copy.evidence}
           </p>
           <a href="#claims">{copy.evidence} →</a>
-        </details>
+        </details> : null}
       </div>
     </section>
   );

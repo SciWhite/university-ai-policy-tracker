@@ -1,3 +1,5 @@
+import { getLocalV6Bundle } from "@/lib/policy-v6-bundle";
+import { hasGeneralRulesNotice, isSelectedGeneralRulesDraft } from "@/lib/policy-v6-local-scope";
 import { universityPolicySeo } from "@/lib/university-policy-seo";
 import { PolicyV6BundlePage } from "@/components/policy-v6-bundle-page";
 import { PolicyV6LocalPage } from "@/components/policy-v6-local-page";
@@ -61,10 +63,12 @@ export async function generateMetadata({ params, searchParams }: UniversityPageP
   const layout = (await readDevelopmentPreviewQuery(searchParams))?.layout;
   const university = await getCatalogUniversityBySlug(slug);
   const publicSummary = await getPublicUniversitySummaryBySlug(slug);
-  if (university && publicSummary && isPolicyV6Preview(slug, layout)) {
-    const seo = universityPolicySeo(publicSummary, locale);
+  const preview = isPolicyV6Preview(slug, layout);
+  const view = preview || layout === "v6" ? getLocalV6Bundle(slug, locale) : undefined;
+  if (university && publicSummary && (preview || isSelectedGeneralRulesDraft(view))) {
     const metadataBasis = universityReadingBasis(slug, publicSummary) ?? { recordSha256: "", originalEvidenceSha256: "" };
     const localizedMetadata = await universityReadingMetadata(slug, `/universities/${slug}`, readingLocale, metadataBasis, publicSummary);
+    const seo = universityPolicySeo(publicSummary, locale, hasGeneralRulesNotice(view));
     return {...seo,
       ...localizedMetadata,
       ...(process.env.NODE_ENV === "development" ? {robots: {index: false, follow: false}} : {}),

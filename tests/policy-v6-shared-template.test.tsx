@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { policySnapshotSchema } from "@uapt/shared";
 import { PolicyV6Provider, PolicyV6Intro } from "../apps/web/components/policy-v6";
+import { policyV6ClientData } from "../apps/web/lib/policy-v6-client-data";
 import { PolicyV6RecordTopics } from "../apps/web/components/policy-v6-record-topics";
 import { PolicyV6TopicEvidence, groupPolicyV6ReadingEvidence, policyV6ReadingSourceVersion } from "../apps/web/components/policy-v6-topic-evidence";
 import { StudentPolicySnapshot } from "../apps/web/components/student-policy-snapshot";
@@ -82,11 +83,17 @@ test("all published V6 schools and enabled locales share the default reading pre
     const originalClaims = input.bundle?.claims ?? input.evidence?.record.claims ?? v6CorrectedSummary(slug)?.claims ?? [];
     const data = bindPolicyV6ReadingEvidence(source, originalClaims);
     const school = data.schools.find(s => s.slug === slug)!;
-    const html = renderToStaticMarkup(<PolicyV6Provider data={data}><PolicyV6Intro /><PolicyV6RecordTopics data={data} /></PolicyV6Provider>);
+    const html = renderToStaticMarkup(<PolicyV6Provider data={policyV6ClientData(data)}><PolicyV6Intro /><PolicyV6RecordTopics data={data} /></PolicyV6Provider>);
     const { document } = parseHTML(html);
     assert(html.includes('data-v6-reading-layout="true"'), `${slug}/${locale}`);
-    for (const key of ["coursework", "disclosure", "privacy_data", "approved_tools"]) assert(html.includes(`href="#snapshot-${key}"`));
+
     for (const topic of [...school.topics, ...school.additionalTopics]) {
+      const cited = topic.claims.some(claim => claim.evidence.some(e => e.quote.trim() && e.url));
+      if (["coursework", "disclosure", "privacy_data", "approved_tools"].includes(topic.key)) {
+        assert.equal(html.includes(`href="#snapshot-${topic.key}"`), cited, slug);
+      }
+      assert.equal(Boolean(document.getElementById(`snapshot-${topic.key}`)), cited, slug);
+      if (!cited) continue;
       const readthrough = data.studentActions?.topics?.[topic.key];
       assert(html.includes(textHtml(readthrough ? (locale === "zh" ? readthrough.zh : readthrough.en) : topic.summary)), `${slug}/${locale}/${topic.key}: summary`);
       assert(html.includes(textHtml(topic.statusLabel)));

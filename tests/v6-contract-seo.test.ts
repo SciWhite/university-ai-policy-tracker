@@ -114,3 +114,21 @@ test('candidate preparation validates full records without granting production p
  assert.doesNotThrow(()=>acceptV6Release(pages,records,{candidateOnly:true}));assert.throws(()=>acceptV6Release(pages,records),/Unpaired/);
  pages.publicationApproved=true;records.publicationApproved=true;assert.throws(()=>acceptV6Release(pages,records),/Unpaired/);
 });
+
+test('a marked page describes related rules in both the page and the dataset, preserving canonical links', () => {
+  const summary = v6CorrectedSummary('ucl')!;
+  for (const locale of ['en', 'zh'] as const) {
+    const normal = universityPolicySeo(summary, locale);
+    const marked = universityPolicySeo(summary, locale, true);
+    const data = universityPolicyStructuredData(summary, locale, true);
+    assert.deepEqual(marked.alternates, normal.alternates);
+    assert.match(marked.title, locale === 'zh' ? /相关规定/ : /Related rules/);
+    assert.match(marked.description, locale === 'zh' ? /官方来源/ : /official sources/);
+    assert.doesNotMatch(marked.title + marked.description, /AI (?:policy|政策|使用政策)/i);
+    for (const item of [data, data.mainEntity]) {
+      assert.equal(item.name, marked.title);
+      assert.equal(item.description, marked.description);
+    }
+    assert.equal(universityPolicyStructuredData(summary, locale).mainEntity.name, summary.citationTitle);
+  }
+});

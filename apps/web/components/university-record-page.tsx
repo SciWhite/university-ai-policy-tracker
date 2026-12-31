@@ -1,3 +1,4 @@
+import { v6Sections } from "@/lib/policy-v6-visibility";
 import { Fragment, type ReactNode } from "react";
 import { policyV6ClientData } from "@/lib/policy-v6-client-data";
 import { PolicyV6Changes } from "@/components/policy-v6-changes";
@@ -15,7 +16,7 @@ import { PolicyV6Provider, PolicyV6Actions, PolicyV6Intro, PolicyV6BeforeTools, 
 import { buildPolicyAnalysisProfile } from "@/lib/policy-analysis";
 import { isPublishedUniversityAiToolsModule } from "@/lib/policy-reference-preview";
 import { PolicySupplements } from "@/components/policy-supplements";
-import { UniversityAiTools } from "@/components/university-ai-tools";
+import { UniversityAiTools, supportedTools } from "@/components/university-ai-tools";
 import { PolicyReferenceLayout, PolicyReferenceHero, PolicyReferenceReview } from "@/components/policy-reference-layout";
 import { PolicyReferenceInteractions } from "@/components/policy-reference-interactions";
 import { EntityHeader } from "@/components/entity-header";
@@ -41,6 +42,7 @@ type Props = { page: UniversityRecordPageModel };
  */
 export function UniversityRecordPage({ page }: Props) {
   const { slug, labData, readingUiText } = page;
+  const sections = labData ? v6Sections(labData, page.displayReviewedClaims.length) : undefined;
   const Provider = labData
     ? function PolicyV6PageProvider({ children }: { children: ReactNode }) {
         return <PolicyV6Provider data={policyV6ClientData(labData)} sharedUiText={readingUiText}>{children}</PolicyV6Provider>;
@@ -51,7 +53,7 @@ export function UniversityRecordPage({ page }: Props) {
       {page.switcherLocales ? <PageReadingLocales path={`/universities/${slug}`} locales={page.switcherLocales} /> : null}
       <JsonLd data={page.structuredData} />
       <Provider>
-        <PolicyReferenceLayout changes uiLab studentActions={Boolean(labData?.studentActionsPilot)} enabled locale={page.locale} sharedUiText={readingUiText} claimsOnly={false} tools={isPublishedUniversityAiToolsModule(slug)} supplements={page.showSupplements}>
+        <PolicyReferenceLayout changes uiLab sections={sections} studentActions={sections?.checklist} enabled locale={page.locale} sharedUiText={readingUiText} claimsOnly={false} tools={supportedTools(page.toolRecords ?? [], page.draftPreview).length > 0} supplements={page.showSupplements}>
           {page.draftPreview ? <aside data-i18n="preserve" role="status">LOCAL CANDIDATE PREVIEW — pending review; not published. All evidence remains in its original language.</aside> : null}
           {RecordHeader({ page })}
           {page.baseTier ? <p className="policy-v6-tier-notice" role="note" data-i18n="preserve" lang={page.tierNotice ? page.readingLocale : "en"}>{page.tierNotice ?? POLICY_V6_BASE_TIER_NOTICE}</p> : null}
@@ -62,14 +64,14 @@ export function UniversityRecordPage({ page }: Props) {
           <PolicyV6ChecklistFaq includeFaq={false} />
           {page.showSupplements ? <PolicySupplements slug={slug} locale={page.locale} claims={page.displayReviewedClaims} sharedUiText={page.readingLocale === page.locale ? undefined : readingUiText} /> : null}
           <PolicyReferenceInteractions />
-          <PolicyV6Changes slug={slug} recordSha256={page.v6School?.fingerprint} locale={page.locale} sharedUiText={readingUiText} />
-          {RecordClaims({ page })}
+          <PolicyV6Changes hasClaims={sections?.claims} slug={slug} recordSha256={page.v6School?.fingerprint} locale={page.locale} sharedUiText={readingUiText} />
+          {sections?.claims !== false ? RecordClaims({ page }) : null}
           <PolicyV6HeldRecords slug={slug} locale={page.locale} sharedUiText={readingUiText} />
           {RecordSources({ page })}
           {page.relatedUniversities?.length ? <RelatedUniversities universities={page.relatedUniversities} locale={page.locale} localizeUi uiLab sharedUiText={readingUiText} /> : null}
           {RecordInfo({ page })}
           <p className="policy-reference-print-note">Saved from University AI Policy Tracker. This record summarizes the cited sources; it is not an official university statement or assessment permission. Source and review dates are listed above. Hashes identify retained content, not authorization.</p>
-          <PolicyV6Faq />
+          <PolicyV6Faq hasClaims={sections?.claims} />
         </PolicyReferenceLayout>
       </Provider>
     </main>

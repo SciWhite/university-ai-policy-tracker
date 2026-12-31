@@ -1,4 +1,5 @@
 'use client';
+import {visibleProcedures} from '@/lib/policy-v6-visibility';
 import React,{useEffect,useRef,useState}from'react';
 import type{V6StudentGuideView,StudentGuideClaim}from'@/lib/policy-v6-student-actions';
 import type{SupportedLocale}from'@/lib/i18n';
@@ -7,7 +8,7 @@ import{PolicyV6Popover}from'./policy-v6-popover';
 import{policyV6StaticUiText}from'@/lib/policy-v6-static-ui';
 
 /** Shared compact composition. Content and procedures are bound to the current school's evidence. */
-export function PolicyV6CompactGuide({guide,locale,readingLocale,sharedUiText={},studentGuideTranslated=false}:{guide:V6StudentGuideView;locale:SupportedLocale;readingLocale?:ReadingLocale;sharedUiText?:Readonly<Record<string,string>>;studentGuideTranslated?:boolean}){
+export function PolicyV6CompactGuide({guide,locale,generalRules,readingLocale,sharedUiText={},studentGuideTranslated=false}:{generalRules?:boolean;guide:V6StudentGuideView;locale:SupportedLocale;readingLocale?:ReadingLocale;sharedUiText?:Readonly<Record<string,string>>;studentGuideTranslated?:boolean}){
  const displayLanguage=readingLocale??locale,zh=locale==='zh'&&displayLanguage==='zh',language=zh&&!studentGuideTranslated?'zh':'en',prefix=displayLanguage==='en'?'':'/'+displayLanguage;
  const guideLanguage=zh?'zh':studentGuideTranslated?displayLanguage:'en';
  const uiText={...sharedUiText,...policyV6StaticUiText(displayLanguage)};
@@ -22,6 +23,14 @@ export function PolicyV6CompactGuide({guide,locale,readingLocale,sharedUiText={}
  const localize=(value:unknown):unknown=>typeof value==='string'?(uiText[value]??value):Array.isArray(value)?value.map(localize):value;
  const t=Object.fromEntries(Object.entries(rawText).map(([key,value])=>[key,localize(value)])) as typeof rawText;
  if(!zh&&displayLanguage!=='en')t.dont=uiText["Don't"]??t.dont;
+ const groups=visibleProcedures(guide);
+ const scope=guide.scope[language].trim();
+ // Suppress only empty boilerplate, never a limitation within a substantive scope.
+ const showScope=scope && scope!==t.gap && scope!==rawText.gap &&
+   !/^(?:n\/?a|unknown|not (?:available|provided|specified|verified)|(?:scope )?pending(?: review)?|暂无(?:说明)?|待核实|尚未核实|未提供|未找到|[-—])[.。]?$/i.test(scope);
+ const scopeNote=showScope?<p lang={guideLanguage} data-i18n="preserve">{scope}</p>:null;
+ if(generalRules)t.concern=zh?'相关处理程序':'Related procedures';
+ if(groups.length<3)t.hint=groups.map(({index})=>t.groups[index]).join(zh?'、':' · ');
  const[copied,setCopied]=useState(false);
  const copyLink=async()=>{try{await navigator.clipboard.writeText(shareUrl);setCopied(true);}catch{const input=dialog.current?.querySelector<HTMLInputElement>('.v6-compact-share-url');input?.focus();input?.select();}};
  useEffect(()=>{
@@ -39,16 +48,19 @@ export function PolicyV6CompactGuide({guide,locale,readingLocale,sharedUiText={}
   <span id="submission-checklist" className="v6-compact-anchor"/>
   <header className="v6-student-guide__header"><div><h2>{t.title}</h2></div></header>
   {displayLanguage!=='zh'&&displayLanguage!=='en'&&!studentGuideTranslated?<p className="policy-v6-muted" lang={t.enFallback===rawText.enFallback?'en':displayLanguage}>{t.enFallback}</p>:null}
+  {!groups.length ? scopeNote : null}
   <div className="v6-student-guide__actions" id="v6-ai-use-guidance">{(['do','dont']as const).map((kind,index)=><article key={kind} className={`v6-student-guide__column v6-student-guide__column--${kind}`}><h3 data-policy-tone={kind==='do'?'allowed':'prohibited'}>{index===0?t.do:t.dont}</h3><ul>{guide[kind].map((action,i)=><li key={action.en}><div><span className="v6-compact-action-text" lang={guideLanguage} data-i18n="preserve">{action[language]}</span><div className="v6-compact-action-meta"><small data-action-kind={action.kind} lang={displayLanguage}>{action.kind==='requirement'?t.requirement:action.kind==='source_guidance'?t.guidance:t.advice}</small><PolicyV6Popover id={`${detailId}-action-${kind}-${i}`} label={t.source} accessibleLabel={`${action[language]} — ${uiText['View official evidence']??(zh?'查看官方依据':'View official evidence')}`} title={action[language]} mobileReading className="v6-compact-action-evidence" closeLabel={uiText.Close??(zh?'关闭':'Close')} width={560}><details className="v6-compact-action-scope"><summary lang={displayLanguage}>{t.scope}</summary><p lang={guideLanguage}>{actionScope(action.claimIds)}</p></details>{action.claimIds.map(id=><CompactEvidence key={id} row={guide.claims[id]} zh={zh} zhFallback={zh&&!studentGuideTranslated} displayLanguage={displayLanguage} guideLanguage={guideLanguage} sharedUiText={uiText} defaultOpen/>)}</PolicyV6Popover></div></div></li>)}</ul></article>)}</div>
+  {groups.length ? <>
   <div className="v6-student-guide__concern" id="v6-ai-concerns"><a className="v6-student-guide__concern-button" href={shareUrl || (guide.privatePreview ? "?layout=v6&guide=concerns" : "?guide=concerns")} onClick={show} ref={trigger}><strong>{t.concern}</strong><span>{t.hint}</span><span aria-hidden="true">↗</span></a></div>
   <dialog ref={dialog} className="v6-compact-concern" id={`${detailId}-concern-details`} aria-labelledby={`${detailId}-concern-title`} onCancel={event=>{event.preventDefault();close();}}>
    <header><div><h2 id={`${detailId}-concern-title`}>{t.concern}</h2><p lang={language}>{guide.name}</p></div><div className="v6-compact-concern__header-actions"><button type="button" className="v6-compact-share-top" onClick={copyLink} aria-label={copied?t.copied:t.share} title={copied?t.copied:t.share}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M15 8V4H4v11h4"/></svg></button><button type="button" onClick={close}>{t.close} ×</button></div></header>
-   <span className="v6-compact-live-status" role="status">{copied?t.copied:''}</span><div className="v6-compact-concern__body"><p lang={guideLanguage} data-i18n="preserve">{guide.scope[language]}</p>
-    <nav aria-label={zh?'处理程序':uiText.Procedures??'Procedures'}>{t.groups.map((label,i)=><a key={label} href={'#'+detailId+'-procedure-'+i} onClick={event=>{event.preventDefault();document.getElementById(detailId+'-procedure-'+i)?.scrollIntoView({block:'start',behavior:'instant'});}}>{label}</a>)}</nav>
-    {(['investigation','outcomes','appeal']as const).map((key,index)=><section key={key} id={detailId+'-procedure-'+index} data-procedure-group={key}><h3>{t.groups[index]}</h3>{guide.procedures[key].length?guide.procedures[key].map(id=><CompactEvidence row={guide.claims[id]} key={id} zh={zh} zhFallback={zh&&!studentGuideTranslated} displayLanguage={displayLanguage} guideLanguage={guideLanguage} sharedUiText={uiText}/>):<p data-evidence-gap="true">{t.gap}</p>}</section>)}
+   <span className="v6-compact-live-status" role="status">{copied?t.copied:''}</span><div className="v6-compact-concern__body">{scopeNote}
+    <nav aria-label={zh?'处理程序':uiText.Procedures??'Procedures'}>{groups.map(({key,index:i})=><a key={key} href={'#'+detailId+'-procedure-'+i} onClick={event=>{event.preventDefault();document.getElementById(detailId+'-procedure-'+i)?.scrollIntoView({block:'start',behavior:'instant'});}}>{t.groups[i]}</a>)}</nav>
+    {groups.map(({key,index,ids})=><section key={key} id={detailId+'-procedure-'+index} data-procedure-group={key}><h3>{t.groups[index]}</h3>{ids.map(id=><CompactEvidence row={guide.claims[id]} key={id} zh={zh} zhFallback={zh&&!studentGuideTranslated} displayLanguage={displayLanguage} guideLanguage={guideLanguage} sharedUiText={uiText}/>)}</section>)}
     <footer><button type="button" onClick={copyLink}>{copied?t.copied:t.share}</button><button type="button" onClick={print}>{t.print}</button><input className="v6-compact-share-url" aria-label={zh?'详情独立链接':uiText['Detail link']??'Detail link'} value={shareUrl} readOnly onFocus={e=>e.target.select()}/><a href={`${prefix}/changes/${slug}`}>{uiText['Policy change history']??(zh?'政策变更记录':'Policy change history')}</a></footer>
    </div>
   </dialog>
+  </> : null}
  </section>;
 }
 function CompactEvidence({row,zh,zhFallback,displayLanguage,guideLanguage,sharedUiText,defaultOpen=false}:{row:StudentGuideClaim;zh:boolean;zhFallback:boolean;displayLanguage:ReadingLocale|SupportedLocale;guideLanguage:ReadingLocale|SupportedLocale;sharedUiText:Readonly<Record<string,string>>;defaultOpen?:boolean}){

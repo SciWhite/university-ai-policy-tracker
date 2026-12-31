@@ -1,3 +1,4 @@
+import { v6Sections } from "@/lib/policy-v6-visibility";
 import { registerClaimCardTexts } from "@/lib/evidence-dedup";
 import { bindPolicyV6ReadingEvidence } from "@/lib/policy-v6-reading-evidence";
 import { policyV6ClientData } from "@/lib/policy-v6-client-data";
@@ -34,7 +35,7 @@ import {
 } from "./policy-v6";
 import { PolicyV6RecordTopics } from "./policy-v6-record-topics";
 import { PolicyV6Popover } from "./policy-v6-popover";
-import { UniversityAiTools } from "./university-ai-tools";
+import { UniversityAiTools, supportedTools } from "./university-ai-tools";
 import { PolicyV6ClaimGroups } from "./policy-v6-claim-groups";
 import { PolicyV6Sources } from "./policy-v6-sources";
 import { v6SourceMetadataByUrl } from "@/lib/v6-source-metadata";
@@ -61,6 +62,8 @@ export function PolicyV6LocalPage({
   // #claims below holds the full texts; topic evidence shows excerpts (lib/evidence-dedup.ts).
   registerClaimCardTexts(evidence.record.claims);
   const school = data.schools.find((s) => s.slug === university.slug)!;
+  const sections = v6Sections(data, evidence.record.claims.length);
+  const hasTools = evidence.hmsTools.length > 0 || supportedTools(evidence.tools).length > 0;
   const scene = getPolicyV6IllustratedScene(school, locale);
   const zh = locale === "zh",
     harvard = university.slug === "harvard-university";
@@ -198,7 +201,7 @@ export function PolicyV6LocalPage({
       data-v6-review-state="agent_reviewed"
     >
       <PolicyV6Provider data={policyV6ClientData(data)} readingLayout={readingLayout} sharedUiText={sharedUiText}>
-        <PolicyReferenceLayout changes enabled uiLab studentActions={Boolean(data.studentActionsPilot)} locale={locale} tools sharedUiText={sharedUiText}>
+        <PolicyReferenceLayout changes enabled uiLab sections={sections} studentActions={sections.checklist} locale={locale} tools={hasTools} sharedUiText={sharedUiText}>
           <EntityHeader
             actions={
               <div id="v6-header-actions">
@@ -251,8 +254,8 @@ export function PolicyV6LocalPage({
           />
           <PolicyV6ChecklistFaq includeFaq={false} />
           <PolicyReferenceInteractions />
-          <PolicyV6Changes slug={university.slug} recordSha256={evidence.fingerprint} locale={locale} sharedUiText={sharedUiText}/>
-          <section
+          <PolicyV6Changes hasClaims={sections?.claims} slug={university.slug} recordSha256={evidence.fingerprint} locale={locale} sharedUiText={sharedUiText}/>
+          {sections.claims ? <section
             className="student-record-section student-record-section--compact"
             id="claims"
           >
@@ -270,7 +273,7 @@ export function PolicyV6LocalPage({
               locale={locale}
               sharedUiText={sharedUiText}
             />
-          </section>
+          </section> : null}
       <PolicyV6HeldRecords slug={university.slug} locale={locale} sharedUiText={sharedUiText}/>
           <section
             className="student-record-section student-record-section--compact"
@@ -315,7 +318,7 @@ export function PolicyV6LocalPage({
               </p>
             </details>
           </section>
-          <PolicyV6Faq />
+          <PolicyV6Faq hasClaims={sections?.claims} />
         </PolicyReferenceLayout>
       </PolicyV6Provider>
     </main>

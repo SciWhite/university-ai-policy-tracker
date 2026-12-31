@@ -1,4 +1,5 @@
 import {policyV6ScopeLabel,policyV6EvidenceLabel} from "@/lib/policy-v6-evidence-labels";
+import { hasTopicEvidence } from "@/lib/policy-v6-visibility";
 import React from "react";
 import { PolicyV6TopicEvidence } from "./policy-v6-topic-evidence";
 import type { PolicyV6Data, LabTopic } from "@/lib/policy-v6";
@@ -23,6 +24,9 @@ export function PolicyV6RecordTopics({
 }) {
   const school = data.schools.find((s) => s.slug === data.currentSlug);
   if (!school) return null;
+  const topics = additionalOnly ? [] : school.topics.filter(hasTopicEvidence);
+  const additional = school.additionalTopics.filter(hasTopicEvidence);
+  if (!topics.length && !additional.length) return null;
   const basisFingerprint = school.fingerprint;
   const baseCopy = policyV6RecordCopy(data.locale), baseUi = policyV6Copy(data.locale);
   const copy = Object.fromEntries(Object.entries(baseCopy).map(([key, value]) => [key, sharedUiText[value] ?? value])) as typeof baseCopy;
@@ -118,22 +122,22 @@ export function PolicyV6RecordTopics({
     <section
       className="student-policy student-policy--compact policy-v6-record-topics"
       aria-labelledby={
-        additionalOnly ? "v6-additional-title" : "student-policy-heading"
+        !topics.length ? "v6-additional-title" : "student-policy-heading"
       }
     >
-      {!additionalOnly ? (
+      {topics.length ? (
         <>
           <h2 id="student-policy-heading">{copy.topics}</h2>
-          <div className="student-policy__grid">{school.topics.map(card)}</div>
+          <div className="student-policy__grid">{topics.map(card)}</div>
         </>
       ) : null}
       {/* Native fragment navigation may open this uncontrolled disclosure before hydration. */}
-      <details suppressHydrationWarning className="policy-v6-additional" id="v6-additional-topics">
+      {additional.length ? <details suppressHydrationWarning className="policy-v6-additional" id="v6-additional-topics">
         <summary id="v6-additional-title">{copy.more}</summary>
         <div className="student-policy__grid">
-          {school.additionalTopics.map(card)}
+          {additional.map(card)}
         </div>
-      </details>
+      </details> : null}
     </section>
   );
 }

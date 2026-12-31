@@ -6,7 +6,13 @@ import {
   PolicyV6Provider,
   PolicyV6Intro,
   PolicyV6BeforeTools,
+  PolicyV6Faq,
 } from "../apps/web/components/policy-v6";
+import { PolicyReferenceNavigation } from "../apps/web/components/policy-reference-layout";
+import { PolicyV6CompactGuide } from "../apps/web/components/policy-v6-compact-guide";
+import { PolicyV6PublicClaimGuide } from "../apps/web/components/policy-v6-public-claim-guide";
+import { UniversityAiTools } from "../apps/web/components/university-ai-tools";
+import { v6Sections } from "../apps/web/lib/policy-v6-visibility";
 import { PolicyV6Changes } from "../apps/web/components/policy-v6-changes";
 import { PolicyV6RecordTopics } from "../apps/web/components/policy-v6-record-topics";
 import { PolicyV6BundlePage } from "../apps/web/components/policy-v6-bundle-page";
@@ -14,7 +20,8 @@ import { PolicyV6BundlePageLegacy } from "../apps/web/components/policy-v6-bundl
 import { PolicyV6LocalPage } from "../apps/web/components/policy-v6-local-page";
 import { policyV6StatusTone } from "../apps/web/lib/policy-v6-status";
 import { getPolicyV6Data, type LabTopic, type PolicyV6Data } from "../apps/web/lib/policy-v6";
-import { policyV6ClientData } from "../apps/web/lib/policy-v6-client-data";
+import { policyV6Copy } from "../apps/web/lib/policy-v6-copy";
+import { clientSchool, comparisonEmptyMessage, comparisonTopics, policyV6ClientData } from "../apps/web/lib/policy-v6-client-data";
 import { publishedV6Bundle, publishedV6Evidence } from "../apps/web/lib/policy-v6-published";
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
@@ -50,7 +57,9 @@ function syntheticTopic(key: string, status: string, label: string): LabTopic {
     basisKind: "record_analysis",
     actions: [],
     sources: [],
-    claims: [],
+    claims: [{ id: key, text: "Example rule", evidence: [{
+      quote: "Example quotation", url: "https://example.edu/rules", title: "Rules", language: "en",
+    }] }],
   };
 }
 
@@ -148,7 +157,7 @@ test("V6 status tone maps real shortcut, badge and popover statuses consistently
     );
   }
 
-  // Missing shortcut topic falls back to unclear -> caution.
+  // Missing shortcut topics have no placeholder or link.
   const partialData = syntheticV6Data([
     syntheticTopic("coursework", "conditionally_allowed", "Conditional"),
   ]);
@@ -157,10 +166,8 @@ test("V6 status tone maps real shortcut, badge and popover statuses consistently
       <PolicyV6Intro />
     </PolicyV6Provider>,
   );
-  assert.match(
-    partialHtml,
-    /href="#snapshot-privacy_data"[^>]*>[\s\S]*?<small data-policy-tone="caution">/,
-  );
+  assert.doesNotMatch(partialHtml, /href="#snapshot-privacy_data"/);
+  assert.match(partialHtml, /href="#snapshot-coursework"/);
 });
 
 test("PolicyV6Intro omits #v6-submission-guide on base-tier pages and keeps it when compact or fallback guide exists", async () => {
@@ -213,15 +220,15 @@ test("PolicyV6Intro omits #v6-submission-guide on base-tier pages and keeps it w
 });
 
 test("PolicyV6BundlePage gates #v6-submission-guide for compact guides, public reference guides, and drifted guides", async () => {
-  const slug = "universite-paris-saclay";
+  const slug = "lund-university";
   const view = publishedV6Bundle(slug, "en");
   const data = await getPolicyV6Data("en", slug);
   assert.ok(view && view.studentActions && view.publicReferenceGuide);
   const university = {
     slug,
     name: view.school.name,
-    region: "Paris-Saclay",
-    country: "France",
+    region: "Lund",
+    country: "Sweden",
   };
 
   // Compact guide path: both intro link and compact guide target exist.
@@ -361,4 +368,167 @@ test("Historical V6 adapters (PolicyV6LocalPage and PolicyV6BundlePageLegacy) ma
   );
   assert.equal(ethWithoutGuide.includes('href="#v6-submission-guide"'), false);
   assert.equal(ethWithoutGuide.includes('id="v6-submission-guide"'), false);
+});
+
+test("Only cited topics are linked, including unclear statuses and additional-only schools", () => {
+  const blank = syntheticTopic("coursework", "allowed", "Allowed");
+  blank.claims[0].evidence[0].quote = " ";
+  const empty = { ...syntheticTopic("privacy_data", "unclear", "Unclear"), claims: [] };
+  const data = syntheticV6Data([blank]);
+  const school = data.schools[0];
+  school.additionalTopics = [empty];
+  const render = () => renderToStaticMarkup(
+    <PolicyV6Provider data={policyV6ClientData(data)}>
+      <PolicyReferenceNavigation uiLab sections={v6Sections(data, 0)} />
+      <PolicyV6Intro />
+      <PolicyV6RecordTopics data={data} />
+      <PolicyV6Faq hasClaims={false} />
+    </PolicyV6Provider>,
+  );
+  assert.doesNotMatch(render(), /snapshot-|v6-questions|v6-additional-topics|#claims|data-evidence-gap/);
+  school.additionalTopics.push(syntheticTopic("disclosure", "unclear", "Unclear"));
+  const html = render();
+  assert.match(html, /id="v6-additional-topics"/);
+  assert.match(html, /href="#snapshot-evidence-disclosure"/);
+  assert.equal(html.match(/href="#snapshot-disclosure"/g)?.length, 2);
+  assert.doesNotMatch(html, /snapshot-(evidence-)?(privacy_data|coursework)|id="student-policy-heading"/);
+  assert.equal(school.additionalTopics.length, 2);
+});
+
+test("Empty guides and tool sections disappear while cited procedures retain their original labels", async () => {
+  const slug = "universite-paris-saclay";
+  const data = await getPolicyV6Data("en", slug);
+  const view = publishedV6Bundle(slug, "en")!;
+  const university = { slug, name: view.school.name, region: "Paris-Saclay", country: "France" };
+  const html = renderPageWithoutAsyncChanges(PolicyV6BundlePage({university, data, view, locale: "en", relatedUniversities: []}));
+  assert.doesNotMatch(html, /id="v6-questions"|#university-ai-tools|id="university-ai-tools"|data-evidence-gap/);
+  assert.match(html, /snapshot-teaching_guidance/);
+  assert.match(html, /href="#v6-submission-guide"/);
+  assert.match(html, /href="#record-changes"/);
+  assert.match(html, /class="v6-compact-university-search"/);
+  const publicGuide = (submissionPermissionGap: boolean) => renderToStaticMarkup(
+    <PolicyV6PublicClaimGuide view={{ ...view, publicReferenceGuide: {
+      topics: {}, submissionClaimIds: [], submissionPermissionGap,
+    } }} locale="en" />,
+  );
+  assert.equal(publicGuide(false), "");
+  assert.match(publicGuide(true), /data-permission-warning="assessment_permission"/);
+  assert.equal(renderToStaticMarkup(<UniversityAiTools uiLab records={[]} locale="en" />), "");
+
+  const guide = structuredClone(data.studentActions!);
+  guide.procedures = { investigation: [], outcomes: [], appeal: [] };
+  const render = () => renderToStaticMarkup(<PolicyV6CompactGuide guide={guide} locale="en" />);
+  assert.doesNotMatch(render(), /v6-ai-concerns|<dialog/);
+  guide.scope.en = "Applies only to this course.";
+  assert.match(render(), /Applies only to this course/);
+  guide.scope.en = "Not available";
+  assert.doesNotMatch(render(), />Not available</);
+  const id = Object.keys(guide.claims).find(key => guide.claims[key].evidence.length)!;
+  guide.procedures.appeal = [id];
+  assert.match(render(), /data-procedure-group="appeal"><h3>Review &amp; appeal/);
+  assert.doesNotMatch(render(), /data-procedure-group="(investigation|outcomes)"|data-evidence-gap/);
+  guide.claims[id].evidence = [];
+  assert.doesNotMatch(render(), /v6-ai-concerns|<dialog/);
+});
+
+test("General-rules notice is shown once per marked page and expires on a source change", async () => {
+  const slug = "lund-university";
+  for (const locale of ["zh", "en"] as const) {
+    const data = await getPolicyV6Data(locale, slug);
+    const original = publishedV6Bundle(slug, locale)!;
+    const page = (hash?: string) => renderPageWithoutAsyncChanges(PolicyV6BundlePage({
+      university: { slug, name: original.school.name, region: "Lund", country: "Sweden" },
+      data, locale, relatedUniversities: [],
+      view: { ...original, policyScope: hash ? {kind:"no_public_ai_policy_found", sourceBundleSha256:hash} : undefined },
+    }));
+    const notice = locale === "zh" ? "我们没有找到这所学校公开的 AI 政策" : "We did not find a publicly available AI policy";
+    const marked = page(original.sourceBundleSha256);
+    assert.equal(marked.split(notice).length, 2);
+    assert.doesNotMatch(marked, /作业里可以用 AI 吗|Can I use AI in coursework/);
+    assert.equal(page().includes(notice), false);
+    assert.equal(page("0".repeat(64)).includes(notice), false);
+  }
+});
+
+test("Neutral labels replace AI questions when showing general rules", () => {
+  for (const locale of ["zh", "en"] as const) {
+    const topic = syntheticTopic("coursework", "restricted", "Restricted");
+    topic.title = locale === "zh" ? "课程规则" : "Course rules";
+    const data = syntheticV6Data([topic], {locale});
+    const html = renderToStaticMarkup(<PolicyV6Provider data={{...policyV6ClientData(data), generalRules:true}}>
+      <PolicyV6Intro /><PolicyV6Faq />
+    </PolicyV6Provider>);
+    assert.match(html, new RegExp("<summary>" + topic.title + "</summary>"));
+    assert.match(html, new RegExp("<strong>" + topic.title + "</strong>"));
+    assert.doesNotMatch(html, /可以用 AI|Can I use AI/);
+  }
+});
+
+test("A zero count hides only current claims, including the FAQ link, and keeps the historical records", async () => {
+  const slug = "lund-university";
+  const data = await getPolicyV6Data("en", slug);
+  const published = publishedV6Bundle(slug, "en")!;
+  const claimDispositions = published.claims.map(claim => ({
+    claimId: claim.id, claimSha256: "a".repeat(64), mode: "historical_only" as const,
+    scope: "Historical record", reason: "Prior version", historyHref: "/changes/" + slug,
+  }));
+  const html = renderPageWithoutAsyncChanges(PolicyV6BundlePage({
+    university: { slug, name: published.school.name, region: "Lund", country: "Sweden" },
+    data, view: { ...published, claimDispositions }, locale: "en", relatedUniversities: [],
+  }));
+  assert.doesNotMatch(html, /id="claims"|href="#claims"/);
+  assert.match(html, /id="v6-excluded-public-records"/);
+  assert.ok(claimDispositions.length);
+  for (const {claimId} of claimDispositions) assert.ok(html.includes(`data-public-claim-id="${claimId}"`));
+});
+
+test("Legacy scoped tools use the Chinese scope note in Chinese reading mode", async () => {
+  const slug = "eth-zurich";
+  const data = await getPolicyV6Data("zh", slug);
+  const view = publishedV6Bundle(slug, "zh")!;
+  const html = renderPageWithoutAsyncChanges(PolicyV6BundlePageLegacy({
+    university: { slug, name: view.school.name, region: "Zurich", country: "Switzerland" },
+    data, view, locale: "zh", relatedUniversities: [],
+  }));
+  assert.match(html, /以下工具限特定对象、模式或用途/);
+  assert.doesNotMatch(html, /These tools have audience/);
+});
+
+test("Comparison and CSV include an evidenced exam row missing from the current school", () => {
+  const coursework = syntheticTopic("coursework", "allowed", "Allowed");
+  const exams = syntheticTopic("exams", "restricted", "Restricted");
+  const current = syntheticV6Data([coursework, { ...exams, claims: [] }]);
+  const other = syntheticV6Data([coursework]).schools[0];
+  other.slug = "other";
+  other.additionalTopics = [exams, { ...coursework, key: "unsupported", claims: [] }];
+  const schools = [policyV6ClientData(current).schools[0], clientSchool(other)];
+  assert.deepEqual(comparisonTopics(schools, false).map(t => t.key), ["coursework", "exams"]);
+  assert.deepEqual(comparisonTopics(schools, true).map(t => t.key), ["exams"]);
+  assert.equal(schools[0].topics.some(t => t.key === "exams"), false);
+  assert.equal(schools[1].additionalTopics[0].status, "restricted");
+});
+
+test("Comparison works even when the current school has no cited topics", () => {
+  const exam = syntheticTopic("exams", "required", "Required");
+  const current = syntheticV6Data([{ ...exam, claims: [] }]);
+  const other = { ...syntheticV6Data([exam]).schools[0], slug: "other" };
+  const schools = [policyV6ClientData(current).schools[0], clientSchool(other)];
+  for (const differences of [false, true]) {
+    assert.deepEqual(comparisonTopics(schools, differences).map(t => t.key), ["exams"]);
+    assert.deepEqual(comparisonTopics(schools.slice(0, 1), differences), []);
+  }
+});
+
+test("No cited topics and identical cited statuses have different comparison messages", () => {
+  const exam = syntheticTopic("exams", "restricted", "Restricted");
+  const empty = clientSchool(syntheticV6Data([{...exam, claims: []}]).schools[0]);
+  const pair = [empty, {...empty, slug: "other"}];
+  for (const differences of [false, true]) assert.deepEqual(comparisonTopics(pair, differences), []);
+  assert.equal(comparisonEmptyMessage(pair, policyV6Copy("zh")), "没有可对比的主题。");
+  assert.equal(comparisonEmptyMessage(pair, policyV6Copy("en")), "No topics to compare.");
+  assert.equal(comparisonEmptyMessage(pair, policyV6Copy("fr")), "No topics to compare.");
+  const cited = clientSchool(syntheticV6Data([exam]).schools[0]);
+  const same = [cited, {...cited, slug: "other"}];
+  assert.deepEqual(comparisonTopics(same, true), []);
+  assert.equal(comparisonEmptyMessage(same, policyV6Copy("zh")), policyV6Copy("zh").same);
 });

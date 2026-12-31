@@ -1,5 +1,17 @@
 import {createHash} from 'node:crypto';
 import type {LocalV6Bundle} from './policy-v6-bundle';
+export function editorialContentHash(view: LocalV6Bundle) {
+  return createHash('sha256').update(JSON.stringify({
+    slug: view.school.slug,
+    recordSha256: view.school.fingerprint,
+    topicSummaries: view.topicSummaries,
+    topicScopes: view.topicScopes,
+    studentActions: view.studentActions,
+    // JSON omits undefined, preserving the original bytes for every unmarked view.
+    policyScope: view.policyScope,
+  })).digest('hex');
+}
+
 export interface PresentationEvidenceAcceptance {
  schemaVersion:'uapt-v6-presentation-evidence-acceptance-v1';
  canonicalRecordSha256:string;contentSha256:string;evidenceSha256:string;
@@ -11,7 +23,7 @@ export function presentationEvidenceHash(view:LocalV6Bundle){
 }
 export function acceptedPresentationEvidence(view:LocalV6Bundle){
  const a=view.presentationEvidenceAcceptance,p=view.editorialProjection;
- const contentSha256=createHash('sha256').update(JSON.stringify({slug:view.school.slug,recordSha256:view.school.fingerprint,topicSummaries:view.topicSummaries,topicScopes:view.topicScopes,studentActions:view.studentActions})).digest('hex');
+ const contentSha256=editorialContentHash(view);
  return Boolean(a&&view.publication&&view.candidateOnly!==true&&view.publicationApproved===false&&
   a.schemaVersion==='uapt-v6-presentation-evidence-acceptance-v1'&&a.scope==='presentation_only'&&
   a.canonicalRecordSha256===view.school.fingerprint&&a.contentSha256===p?.contentSha256&&

@@ -45,6 +45,7 @@ const en = {
   select: "Select universities",
   limit: "Choose 2–4 universities.",
   differences: "Show status differences only",
+  noTopics: "No topics to compare.",
   same: "No status differences in these topics. Equal labels can still have different scopes and conditions.",
   boundary:
     "Compare the original scope and source. Matching status labels do not mean identical permission.",
@@ -110,6 +111,7 @@ const zh: Copy = {
   select: "选择对比大学",
   limit: "请选择 2–4 所大学。",
   differences: "只看状态差异",
+  noTopics: "没有可对比的主题。",
   same: "这些主题的状态标签相同，但适用范围和具体条件仍可能不同。",
   boundary: "请同时比较适用范围和官方来源。标签相同不代表使用权限相同。",
   unavailable: "暂无审核状态足够强的公开学生摘要，请查看已审核记录。",
@@ -127,7 +129,7 @@ const zh: Copy = {
   unavailableEvidence: "完整适用范围请查看原文证据。",
 };
 // UI labels translate; policy and source wording always stay verbatim.
-const translations: Record<Exclude<SupportedLocale, "en" | "zh">, Copy> = {
+const translations: Record<Exclude<SupportedLocale, "en" | "zh">, Omit<Copy, "noTopics">> = {
   fr: {
     ...{
       copyError:

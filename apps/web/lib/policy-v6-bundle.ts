@@ -15,6 +15,8 @@ import type { SupportedLocale } from "./i18n";
 
 /** Private, normalized display input. This is not a public policy/snapshot schema. */
 export interface LocalV6Bundle {
+  /** Display-only decision bound to the reviewed source bundle, not inferred from missing topics. */
+  policyScope?: { kind: "no_public_ai_policy_found"; sourceBundleSha256: string };
   completenessReview?: {schemaVersion:'uapt-v6-completeness-review-v1';contentSha256:string;reviewer:string;reviewedAt:string;scope:'presentation_only';policySemanticsApproved:false};
   candidateOnly?: true;
   presentationEvidenceAcceptance?: PresentationEvidenceAcceptance;
