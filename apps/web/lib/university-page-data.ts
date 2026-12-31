@@ -156,6 +156,18 @@ export async function loadUniversityPage(slug: string, locale: Locale, readingLo
     };
     if (v6Input.bundle) {
       const view = displayV6 ? readingDisplayView(v6Input.bundle, displayV6, readingLocale) : fallbackV6Input?.bundle ?? v6Input.bundle;
+      // Some accepted translations repeat the English label verbatim. Only use
+      // the same release's localized title, never a different claim or summary.
+      if (displayV6 && readingLocale === "zh" && fallbackV6Input?.bundle?.school.fingerprint === view.school.fingerprint) {
+        const labels = fallbackV6Input.bundle.topicLabels;
+        const title = (topic: PolicyV6Data["schools"][number]["topics"][number]) => {
+          const label = labels[topic.key];
+          return label?.en === topic.title && !/[\u3400-\u9fff]/.test(topic.title) && /[\u3400-\u9fff]/.test(label.zh)
+            ? { ...topic, title: label.zh } : topic;
+        };
+        common.data = { ...data, schools: data.schools.map(school => school.slug === slug
+          ? { ...school, topics: school.topics.map(title), additionalTopics: school.additionalTopics.map(title) } : school) };
+      }
       return { kind: "bundle" as const, ...common, view };
     }
     const evidence = displayV6 ? readingDisplayView(v6Input.evidence!, displayV6, readingLocale) : fallbackV6Input?.evidence ?? v6Input.evidence!;

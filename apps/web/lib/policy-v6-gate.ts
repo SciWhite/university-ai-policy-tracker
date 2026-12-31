@@ -1,3 +1,4 @@
+import { generalRulesDrafts } from "./policy-v6-local-scope";
 import {isPublishedV6Slug,publishedV6Enabled} from "./policy-v6-published-gate";
 /** Six reference schools; historical cohort stays stable for acceptance and art pins. */
 export const policyV6Slugs = [
@@ -10,6 +11,7 @@ export const policyV6Slugs = [
 ] as const;
 /** Separate opt-in local bundle pilots, with their own evidence and acceptance. */
 export const policyV6BundlePreviewSlugs = [
+  ...(process.env.NODE_ENV === "development" ? Object.keys(generalRulesDrafts) : []),
   "cardiff-university",
   "de-la-salle-university",
   "universiti-sains-malaysia",

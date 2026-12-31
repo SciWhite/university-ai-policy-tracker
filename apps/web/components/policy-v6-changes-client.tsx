@@ -13,13 +13,13 @@ const isPrimary=(key:string)=>primaryChangeCategory(key)||key==="record_maintena
 // `today` is only for tests and previews. Pages are rendered once per content release and kept
 // for weeks (docs/render-once.md), so the server never puts the render date into the HTML: it
 // renders every dated change, and the browser applies the 90-day window with its own clock.
-type Props={slug:string;recordSha256?:string;locale:SupportedLocale;today?:string;initial:SelectedChangeOverview;hasHeldRecords?:boolean;sharedUiText?:Readonly<Record<string,string>>};
+type Props={slug:string;recordSha256?:string;locale:SupportedLocale;today?:string;initial:SelectedChangeOverview;hasClaims?:boolean;hasHeldRecords?:boolean;sharedUiText?:Readonly<Record<string,string>>};
 type EventState={status:"loading"}|{status:"failed"}|{status:"ready";event:ChangeEvent};
 
 const ALL_DATES={start:"1970-01-01",end:"9999-12-31"};
 const utcToday=()=>new Date().toISOString().slice(0,10);
 
-export function PolicyV6ChangesClient({slug,recordSha256,locale,today,initial,hasHeldRecords=false,sharedUiText={}}:Props){
+export function PolicyV6ChangesClient({slug,recordSha256,locale,today,initial,hasClaims=true,hasHeldRecords=false,sharedUiText={}}:Props){
   const rawCopy=v6ChangesCopy(locale),copy=Object.fromEntries(Object.entries(rawCopy).map(([key,value])=>[key,Array.isArray(value)?value.map(item=>sharedUiText[item]??item):sharedUiText[value]??value])) as typeof rawCopy,root=useRef<HTMLDetailsElement>(null);
   const [overview,setOverview]=useState(initial),[retrying,setRetrying]=useState(false);
   const [clock,setClock]=useState(today);
@@ -97,7 +97,7 @@ export function PolicyV6ChangesClient({slug,recordSha256,locale,today,initial,ha
       {preset==="custom"?<div className="v6-changes-dates"><label>{copy.start}<input type="date" value={range.start} onChange={e=>setRange({...range,start:e.target.value})}/></label><label>{copy.end}<input type="date" value={range.end} onChange={e=>setRange({...range,end:e.target.value})}/></label></div>:null}
       <div aria-live="polite" aria-atomic="true" className="v6-changes-status">{overview.status!=="ready"?<><p>{overview.status==="failed"?copy.failed:copy.unavailable}</p>{revision?<button type="button" disabled={retrying} onClick={retryOverview}>{retrying?copy.loading:copy.retry}</button>:null}</>:selection?.kind==="invalid"?<p role="alert">{copy.invalid}</p>:selection?<>{selection.kind==="before"?<p>{copy.before}</p>:null}{selection.kind==="partial"?<p>{copy.partial.replace("{date}",selection.from??"")}</p>:null}{selection.kind==="empty"||selection.kind==="partial"&&!selection.count?<p>{copy.empty}</p>:null}{selection.undated?<p>{copy.undated}</p>:null}</>:null}</div>
       {selection&&selection.kind!=="invalid"&&selection.previews.length?<ol className="v6-changes-timeline">{selection.previews.map(preview=>{const state=events[preview.id];return <li key={preview.id} data-event-id={preview.id}><div className="v6-changes-meta"><time dateTime={preview.publishedAt??undefined}>{date(preview.publishedAt)}</time><span>{preview.categories.filter(isPrimary).map(category).join(" · ")}</span></div><p className="v6-changes-preview">{preview.themes.length?previewThemes(preview.themes):copy.other}<span> · {preview.counts.affected?changeCountsText(preview.counts,locale):preview.categories.filter(isPrimary).map(category).join(" · ")||copy.other}</span></p><details className="v6-changes-event" onToggle={e=>{if(e.currentTarget.open)void loadEvent(preview);}}><summary>{copy.details}</summary><div aria-live="polite">{!state||state.status==="loading"?<p>{copy.loading}</p>:state.status==="failed"?<><p>{copy.detailFailed}</p><button type="button" onClick={()=>void loadEvent(preview)}>{copy.retry}</button><a href={withLocalePrefix(preview.url,locale)}>{copy.full}</a></>:eventDetails(state.event)}</div></details></li>;})}</ol>:null}
-      <footer>{overview.status==="ready"&&overview.overview.gaps.length?<p className="v6-changes-meta">{copy.gaps}</p>:null}<a href={withLocalePrefix(`/changes/${slug}`,locale)}>{copy.all}</a><a href="#claims">{copy.current}</a><p className="v6-changes-meta">{copy.sourceOnly}</p></footer>
+      <footer>{overview.status==="ready"&&overview.overview.gaps.length?<p className="v6-changes-meta">{copy.gaps}</p>:null}<a href={withLocalePrefix(`/changes/${slug}`,locale)}>{copy.all}</a>{hasClaims?<a href="#claims">{copy.current}</a>:null}<p className="v6-changes-meta">{copy.sourceOnly}</p></footer>
     </div>
   </details>;
 }

@@ -1,3 +1,4 @@
+import { hasTopicEvidence } from "./policy-v6-visibility";
 import type { LabSchool, LabTopic, PolicyV6Data } from "./policy-v6";
 import type { V6StudentGuideView } from "./policy-v6-student-actions";
 
@@ -13,6 +14,7 @@ export type PolicyV6ClientSchool = Omit<LabSchool, "topics" | "additionalTopics"
   additionalTopics: PolicyV6ClientTopic[];
 };
 export type PolicyV6ClientData = Omit<PolicyV6Data, "schools" | "schoolNames" | "studentActions"> & {
+  generalRules?: boolean;
   schools: PolicyV6ClientSchool[];
   studentActions?: V6StudentGuideView;
 };
@@ -25,8 +27,8 @@ export function policyV6ClientData(data: PolicyV6Data): PolicyV6ClientData {
     ...rest,
     schools: schools.map(({ topics, additionalTopics, heldClaims: _heldClaims, ...school }) => ({
       ...school,
-      topics: topics.map(clientTopic),
-      additionalTopics: additionalTopics.map(clientTopic),
+      topics: topics.filter(hasTopicEvidence).map(clientTopic),
+      additionalTopics: additionalTopics.filter(hasTopicEvidence).map(clientTopic),
     })),
     ...(studentActions ? { studentActions: studentGuideView(studentActions) } : {}),
   };

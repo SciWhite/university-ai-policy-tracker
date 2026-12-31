@@ -41,6 +41,18 @@ const toolLinks: Record<SupportedLocale, [string, string, string]> = {
   ms: ["Syarat akses", "Teks rasmi", "Tutup"],
 };
 
+export function supportedTools(records: PageToolRecord[], draftPreview = false) {
+  const draft = draftPreview && process.env.NODE_ENV !== "production";
+  return records.filter((record) =>
+    record.evidence.some(
+      (e) =>
+        draft ||
+        e.reviewState === "agent_reviewed" ||
+        e.reviewState === "human_reviewed",
+    ),
+  );
+}
+
 /** Access and assessment permission are separate; source text is never rewritten. */
 export function UniversityAiTools({
   records,
@@ -69,14 +81,8 @@ export function UniversityAiTools({
 }) {
   const ui = universityToolsUi(locale).map((value) => sharedUiText[value] ?? value);
   const draft = draftPreview && process.env.NODE_ENV !== "production";
-  const supported = records.filter((record) =>
-    record.evidence.some(
-      (e) =>
-        draft ||
-        e.reviewState === "agent_reviewed" ||
-        e.reviewState === "human_reviewed",
-    ),
-  );
+  const supported = supportedTools(records, draftPreview);
+  if (uiLab && !supported.length && !scopedTools) return null;
   const links = toolLinks[locale].map((value) => sharedUiText[value] ?? value);
   // Presentation order only. Preserve every record, original condition and evidence.
   if (uiLab) supported.sort((a, b) => v6ToolRank(a) - v6ToolRank(b));
@@ -89,7 +95,7 @@ export function UniversityAiTools({
       <h2 id={`${sectionId}-title`}>{sectionId==="university-ai-tools-scoped"?(sharedUiText[policyV6EvidenceLabel("scoped_tools",locale)] ?? policyV6EvidenceLabel("scoped_tools",locale)):ui[0]}</h2>
       {scopeNote ? <p className="university-ai-tools__boundary">{scopeNote}</p> : null}
       {!uiLab ? <p className="university-ai-tools__boundary">{ui[1]}</p> : null}
-      {!supported.length ? (
+      {!supported.length ? uiLab ? null : (
         <p className="muted">{draft ? (locale === "zh" ? "工具对象及未决条件见下方候选与暂缓记录。" : "Tool objects and unresolved conditions are listed in the candidate and held records below.") : ui[3]}</p>
       ) : (
         <>
