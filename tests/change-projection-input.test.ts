@@ -52,12 +52,26 @@ test("legacy and sharded inputs reconstruct identical schools and change events"
   assert.deepEqual(buildEventHistories(roundTrip), histories);
 });
 
+test("school shards warn above 24 MiB and refuse above 32 MiB; legacy files keep the 128 MiB limit", t => {
+  const { input, publish, put } = fixture(t);
+  const warn = t.mock.method(console, "warn", () => {});
+  const write = (bytes: number) => writeProjectionInput(input, value => ({ ...put(value), bytes }));
+  const MiB = 1024 * 1024;
+  write(24 * MiB);
+  assert.equal(warn.mock.callCount(), 0);
+  write(24 * MiB + 1);
+  assert.match(warn.mock.calls[0].arguments[0], /school exceeds 75%/);
+  write(32 * MiB);
+  assert.throws(() => write(32 * MiB + 1), /size/);
+  assert.throws(() => publish({ ...put(input), bytes: 128 * MiB + 1 }).input(), /size/);
+});
+
 test("reject corrupt, missing, duplicate, extra, swapped or misbound school objects", t => {
   const { root, input, publish, put, index } = fixture(t);
   const [a, b] = index.shards;
   for (const shards of [[a], [a, b, a], [a, a], [a, { ...b, slug: "foreign" }],
     [{ ...b, slug: a.slug }, { ...a, slug: b.slug }], [{ ...a, bytes: a.bytes + 1 }, b],
-    [{ ...a, bytes: 8 * 1024 * 1024 + 1 }, b], [{ ...a, file: b.file }, b],
+    [{ ...a, bytes: 32 * 1024 * 1024 + 1 }, b], [{ ...a, file: b.file }, b],
     [a, { slug: b.slug, ...put({ slug: b.slug, school: input.schools.school }) }]]) {
     assert.throws(() => publish({ ...index, shards }).input());
   }

@@ -6,7 +6,7 @@
 import { writeProjectionInput } from "../../apps/web/lib/change-projection-input";
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync,readFileSync,writeFileSync,copyFileSync,linkSync,existsSync } from 'node:fs';
+import { mkdirSync,readFileSync,writeFileSync,copyFileSync,linkSync,existsSync,unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { publicHistoryBasisV2 } from '../../apps/web/lib/public-history-basis';
 import { ChangeEventStore } from '../../apps/web/lib/public-change-history';
@@ -26,7 +26,7 @@ import { exportMcpCatalog } from '../../scripts/export-mcp-catalog';
 import { loadSelected,MergedTree } from '../../scripts/content-release/correct';
 import { selectTree } from '../../scripts/content-release/lib';
 import { buildContentRelease } from '../../scripts/content-release/build';
-import { loadBatch, requireGatePassed, workspaceFromArgv } from './batch';
+import { loadBatch, requireGatePassed, workspaceFromArgv, writeAssemblyReceipt } from './batch';
 import { acceptDraftTools, checkDraftReceipt } from './draft-review';
 import { pagesZhProblems } from './locale-gate';
 
@@ -43,7 +43,11 @@ const raw=(v:unknown)=>Buffer.from(JSON.stringify(v)+'\n');
 const sha=(bytes:Buffer|string)=>createHash('sha256').update(bytes).digest('hex');
 const jsha=(v:unknown)=>sha(JSON.stringify(v));
 const read=(p:string)=>JSON.parse(readFileSync(p,'utf8'));
-const write=(p:string,d:unknown)=>writeFileSync(p,raw(d),{flag:'wx'});
+const stagedPointers:string[]=[];
+const write=(p:string,d:unknown)=>{
+  writeFileSync(p,raw(d),{flag:'wx'});
+  if(p.endsWith('/current.json'))stagedPointers.push(p);
+};
 const mkdir=(p:string)=>mkdirSync(p,{recursive:true,mode:0o700});
 
 function shard(family:string,revision:string,value:any,pointerKey:string,extras={}) {
@@ -232,12 +236,15 @@ async function main() {
   exportV6Revision(ov,'public-v6-change-overviews',revision,overviewBytes);
   const overviewRef={revision,path:'revisions/'+revision+'.json',sha256:sha(overviewBytes)};
   writeFileSync(ov+'/'+overviewRef.path,overviewBytes);
-  write(ov+'/current.json',overviewRef);
   retainChangeRevisions(data,nextData,{inheritObjects:true});
-  write(ch+'/current.json',changeRef);
 
   merged.apply(overlay);
   validateChangePackage(path.join(merged.root,"data/public-change-history"),changeRef,overviews);
+  for(const [folder,ref] of [[ov,overviewRef],[ch,changeRef]] as const) {
+    const file=folder+'/current.json';
+    write(file,ref);
+    merged.place(path.relative(overlay,file),file);
+  }
   merged.select();
   for(const slug of slugs) {
     for(const locale of Object.keys(pages.locales))assert.equal(getV6PageInput(slug,locale as any).kind,'bundle');
@@ -262,12 +269,15 @@ async function main() {
     mkdir(path.dirname(to));
     linkSync(parentRoot+'/'+rel,to);
   }
-  await buildContentRelease({contentRoot:runtime,contentId:CONTENT_ID,source:parentRoot,overlay,
+  const {validation}=await buildContentRelease({contentRoot:runtime,contentId:CONTENT_ID,source:parentRoot,overlay,
     parentContentId:manifest.contentId,mcpCatalog:out+'/catalog.json'});
   const receiptFile=out+'/assembly-receipt.json';
-  write(receiptFile,{revision,mode:BATCH.mode,batchId:BATCH.batchId,coverage,changeRef,overviewRef,claimScope:slugs,
+  writeAssemblyReceipt(receiptFile,validation,{revision,mode:BATCH.mode,batchId:BATCH.batchId,coverage,changeRef,overviewRef,claimScope:slugs,
     decision:approval.decision,reviewer:approval.reviewer,parentId:manifest.contentId,zhCoverage:'passed',productionChanged:false});
   assert.equal(read(receiptFile).decision,approval.decision,'Assembly receipt must preserve the packet review decision');
   console.log('Candidate built and validated',revision);
 }
-main().catch(error=>{console.error(error);process.exitCode=1;});
+main().catch(error=>{
+  for(const file of stagedPointers)unlinkSync(file);
+  console.error(error);process.exitCode=1;
+});

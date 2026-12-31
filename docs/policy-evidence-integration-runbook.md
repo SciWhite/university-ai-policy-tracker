@@ -224,6 +224,8 @@ V6 证据接入与政策修复的新任务使用 `docs/policy-audit-requirements
 
 门禁读取 manifest 的冻结 `projectionInput`，使用同一确定性规则重建事件，核对逐校历史、索引、overview、当前公开 Claim 集合及记录 fingerprint、scope 修订和六面事件身份。重复、遗漏、错误学校、未知规则、错误 basis、陈旧 RSS/index、超限 overview 均拒绝。旧的六个布尔标记本身不满足 2.1。
 
+首次使用按校分片的投影输入时，先发布兼容新旧格式的程序，切换内容前核实计划固定的 `verify-sync` 工具版本并用新旧事件验证。回滚时先恢复单文件内容，再回退程序。
+
 V6 配对输入可增加 `changeProjection`、`changeOverviews` 两个冻结引用；2.1 包必须同时提供，acceptance 与 ledger 必须绑定其精确哈希。packer 输出已有公共历史体系的 v2 和 `public-v6-change-overviews` family，复用 shard manifest。overview 按学校强制未压缩 UTF-8 JSON ≤10,240 字节；family revision、政策 record hash、事件投影版本须一致。候选准备入口检测到该 family 时必须配对验证与暂存，不能遗漏或退回 v1 全量重建。
 
 首次代码上线和选择事件包仍需正式候选/API/MCP/网页/历史/sitemap/生命周期验收，按实际受影响服务选择发布路由。本地生成器输出、合成测试凭据及开发 QA 接口不是生产候选批准。全站旧 UI、旧 recent/RSS 的消费者迁移与回读未完成前，不能用 2.1 宣称公网同步完成。

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pagesZhProblems, releaseZhReadingLookups, zhCoverageProblems } from "../scripts/v6-pipeline/locale-gate";
@@ -202,8 +202,19 @@ test("invalid scope cannot mask an untranslated summary", () => {
   ]);
 });
 
-import type { Batch } from "../scripts/v6-pipeline/batch";
+import { type Batch, writeAssemblyReceipt } from "../scripts/v6-pipeline/batch";
 import { acceptDraftTools, checkDraftReceipt, loaderCheckBytes } from "../scripts/v6-pipeline/draft-review";
+
+test("accepted reviews cannot create an assembly receipt when content validation fails", t => {
+  const dir = mkdtempSync(path.join(tmpdir(), "assembly-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "assembly-receipt.json");
+  const receipt = { decision: "accepted", revision: "rev-a" };
+  assert.throws(() => writeAssemblyReceipt(file, { ok: false, errors: ["bad digest"] }, receipt), /bad digest/);
+  assert.equal(existsSync(file), false);
+  writeAssemblyReceipt(file, { ok: true, errors: [] }, receipt);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), receipt);
+});
 
 test("assembly rejects obsolete unreviewed drafts and mismatched reviewers, preserving batch 26 and 27", () => {
   const batch = { batchId: "batch26-20261228", mode: "add", review: { mode: "none" } } as Batch;

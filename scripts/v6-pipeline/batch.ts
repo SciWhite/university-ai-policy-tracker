@@ -1,6 +1,6 @@
 // TypeScript side of scripts/v6-pipeline/v6batch.py: the batch workspace and its batch.json.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export interface BatchSchool { slug: string; rank: string | number; abbr: string; language: string }
@@ -32,6 +32,11 @@ export function loadBatch(ws: string): Batch {
 }
 
 export const sha256 = (value: Buffer | string) => createHash("sha256").update(value).digest("hex");
+
+export function writeAssemblyReceipt(file: string, validation: { ok: boolean; errors: string[] }, receipt: object) {
+  if (!validation.ok) throw Error("Content validation failed: " + validation.errors.join("\n"));
+  writeFileSync(file, JSON.stringify(receipt) + "\n", { flag: "wx" });
+}
 
 /** Refuse unless gates/<name>.json passed (gates.py) and its inputs hash is recorded. */
 export function requireGatePassed(ws: string, name: string) {

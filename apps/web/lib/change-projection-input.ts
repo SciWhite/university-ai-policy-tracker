@@ -3,7 +3,7 @@ import type { HistoryFile, HistoryManifest } from "./public-change-history";
 import { readVerifiedArtifact } from "./v6-artifact-store";
 
 export const PROJECTION_SHARDS = "uapt-change-input-shards-v1";
-const SCHOOL_LIMIT = 8 * 1024 * 1024;
+const SCHOOL_LIMIT = 32 * 1024 * 1024;
 type School = ChangeProjectionInput["schools"][string];
 type Part = HistoryFile & { slug: string };
 type Index = Pick<ChangeProjectionInput, "revision" | "basisSha256" | "rulesVersion"> & {
@@ -34,6 +34,9 @@ export function writeProjectionInput(input: ChangeProjectionInput, put: (value: 
   const shards = Object.entries(input.schools).map(([slug, school]) => {
     const part = { slug, ...put({ slug, school }) };
     checkPart(part);
+    if (part.bytes > SCHOOL_LIMIT * 0.75) {
+      console.warn(`Projection shard for ${slug} exceeds 75% of its limit (${part.bytes}/${SCHOOL_LIMIT} bytes)`);
+    }
     return part;
   });
   const { revision, basisSha256, rulesVersion } = input;

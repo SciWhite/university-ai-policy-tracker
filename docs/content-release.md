@@ -556,6 +556,9 @@ directory keeps receipts and manifests, not bytes.
 
 ## 6. Rollback
 
+Before the first content switch with sharded change inputs, release the compatible program and verify that its pinned `verify-sync` helper accepts both formats.
+To roll back across this boundary, restore single-file content first, then roll back the program.
+
 ```bash
 pnpm content:switch --content-root "$UAPT_CONTENT_ROOT" --content-id <earlier id> --rollback --refresh-url http://127.0.0.1:<active slot port: 3101 or 3102>
 ```

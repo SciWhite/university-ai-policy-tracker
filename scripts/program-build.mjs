@@ -61,8 +61,9 @@ export const RELEASE_HELPER_BUNDLES = [
   ["scripts/content-release/switch.ts", "scripts/content-release/switch.mjs"],
   ["scripts/validate-change-event-projection.ts", "scripts/validate-change-event-projection.mjs"]
 ];
-/** Copied unchanged (Python 3.10 standard library or data files read next to a bundle). */
+/** Copied unchanged (standalone scripts and data files read next to a bundle). */
 export const RELEASE_HELPER_FILES = [
+  "scripts/uapt-release.mjs",
   "scripts/release/content-release.py",
   "scripts/release/render-once.py",
   "scripts/release/remote-bg.sh",

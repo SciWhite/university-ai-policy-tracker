@@ -22,6 +22,10 @@ test("release helper bundles the switch and validator and pins every file", asyn
     assert.deepEqual(Object.keys(info.files).sort(), expected.sort());
     for (const [file, digest] of Object.entries(info.files)) assert.equal(createHash("sha256").update(readFileSync(path.join(out, file))).digest("hex"), digest, file);
     assert.equal(result.files, expected.length);
+    const verify = spawnSync(process.execPath, [path.join(out, "scripts/uapt-release.mjs"), "--help"], { cwd: out, encoding: "utf8" });
+    assert.equal(verify.status, 0);
+    assert.match(verify.stdout, /verify-sync/);
+    assert.ok(info.files["scripts/uapt-release.mjs"]);
     // Only the entry's own CLI runs: an imported module's guard (validate.ts) must not fire.
     const run = spawnSync(process.execPath, [path.join(out, "scripts/content-release/switch.mjs")], { cwd: out, encoding: "utf8" });
     assert.equal(run.status, 2);
