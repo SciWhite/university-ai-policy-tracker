@@ -8,7 +8,7 @@ import { getCatalogUniversities, getPublicUniversitySummaryBySlug } from "@/lib/
 import { getStagedPublicSummaries } from "@/lib/staged-public-data";
 import { getChangeIndexData, getReleaseChangeRecords } from "@/lib/change-records";
 import { readRecordCorrectionChanges } from "@/lib/record-correction-changes";
-import { getKnownReleaseIds, getKnownReleaseSummaries } from "@/lib/release-diffs";
+import { getKnownReleaseIds, getKnownReleaseSummaries, getReleaseDiff, type ReleaseDiff } from "@/lib/release-diffs";
 import {
   rankingLandingSpecs,
   regionLandingSpecs,
@@ -218,10 +218,12 @@ async function buildChangesSection(): Promise<SitemapEntry[]> {
   const canonicalSlug = (slug: string) => !aliases.slugAliases.has(slug) && !isIndexPolicySitemapAlias(slug);
   const eventRows = (eventIndex?.rows ?? []).filter(row => canonicalSlug(row.slug));
   const substantiveEventRows = eventRows.filter(row => !isMaintenanceOnlyChangeCategories(row.categories));
+  const maintenanceOnlyEventRows = eventRows.filter(row => isMaintenanceOnlyChangeCategories(row.categories));
   const maintenanceOnlyEventKeys = new Set(
-    eventRows
-      .filter(row => isMaintenanceOnlyChangeCategories(row.categories))
-      .map(row => `${row.revision}/${row.slug}`)
+    maintenanceOnlyEventRows.map(row => `${row.revision}/${row.slug}`)
+  );
+  const maintenanceOnlyEventUrls = new Set(
+    maintenanceOnlyEventRows.map(row => row.url)
   );
   const substantiveRevisions = new Set(substantiveEventRows.map(row => row.revision));
   const allEventSlugs = new Set(eventRows.map(row => row.slug));
@@ -255,20 +257,33 @@ async function buildChangesSection(): Promise<SitemapEntry[]> {
   // reachable at HTTP 200 with noindex and stay out of the sitemap.
   const releaseDates = new Map(releases.map(({ releaseId, publishedAt: releasePublishedAt }) => [releaseId, toValidDate(releasePublishedAt)]));
   const knownReleaseIds = [...new Set([...(await getKnownReleaseIds()), ...publishedV6RevisionIds()])];
+  const releaseDiffHasChanges = (diff: ReleaseDiff | undefined) =>
+    Boolean(
+      diff?.entities.some((entity) =>
+        hasRecordedChanges({
+          diffRows: entity.rows,
+          added: entity.added,
+          modified: entity.modified,
+          trackerRemovedClaims: entity.trackerRemovedClaims,
+          sourceAdded: entity.sourceAdded,
+          sourceRemoved: entity.sourceRemoved,
+          sourceSnapshotChanged: entity.sourceSnapshotChanged
+        })
+      )
+    );
   const substantiveReleaseIds: string[] = [];
   for (const releaseId of knownReleaseIds) {
     if (substantiveRevisions.has(releaseId)) {
       substantiveReleaseIds.push(releaseId);
       continue;
     }
-    const records = await getReleaseChangeRecords(releaseId);
-    if (records?.some(hasRecordedChanges)) {
+    if (releaseDiffHasChanges(await getReleaseDiff(releaseId))) {
       substantiveReleaseIds.push(releaseId);
     }
   }
   // A substantive event revision outside knownReleaseIds gets a release URL only if it has release records.
   for (const revision of substantiveRevisions) {
-    if (!knownReleaseIds.includes(revision) && (await getReleaseChangeRecords(revision))) {
+    if (!knownReleaseIds.includes(revision) && (await getReleaseDiff(revision))) {
       substantiveReleaseIds.push(revision);
     }
   }
@@ -300,6 +315,7 @@ async function buildChangesSection(): Promise<SitemapEntry[]> {
     ...eventEntries,
     ...changeRecords.filter(record =>
       !/^\/(?:zh\/|fr\/|pl\/)?universities\//.test(record.changeUrl) &&
+      !maintenanceOnlyEventUrls.has(record.changeUrl) &&
       Boolean(
         record.newlyExtractedClaims ||
         record.policyTextChanged ||

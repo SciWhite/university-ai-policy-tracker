@@ -8,7 +8,9 @@ import { policyV6Tier } from "../apps/web/lib/policy-v6-tier";
 import { schoolSwitcherLocales } from "../apps/web/lib/school-languages";
 import { buildSitemapSection } from "../apps/web/lib/sitemap-sections";
 import { loadSelectedChangeEventIndex } from "../apps/web/lib/change-events-api";
-import { getKnownReleaseIds } from "../apps/web/lib/release-diffs";
+import { isMaintenanceOnlyChangeCategories } from "../apps/web/lib/change-index-policy";
+import { hasRecordedChanges } from "../apps/web/lib/change-presentation";
+import { getKnownReleaseIds, getReleaseDiff } from "../apps/web/lib/release-diffs";
 import { publishedV6RevisionIds } from "../apps/web/lib/policy-v6-published";
 import { getEntityAliasResolver } from "../apps/web/lib/entity-aliases";
 
@@ -102,17 +104,49 @@ test("the rankings index is listed in the content languages only", async () => {
   }
 });
 
-test("the changes sitemap lists every release, history event and school history from content", async () => {
+test("the changes sitemap lists substantive releases, history events and school histories while excluding maintenance-only pages", async () => {
   const paths = new Set((await buildSitemapSection("changes")).map(entry => new URL(entry.url).pathname));
   const aliases = await getEntityAliasResolver();
-  for (const releaseId of [...await getKnownReleaseIds(), ...publishedV6RevisionIds()]) assert.ok(paths.has(`/changes/${releaseId}`), releaseId);
   const rows = (await loadSelectedChangeEventIndex())?.rows ?? [];
   assert.ok(rows.length > 900);
-  for (const row of rows) {
-    if (aliases.slugAliases.has(row.slug)) continue;
+
+  const canonicalRows = rows.filter(row => !aliases.slugAliases.has(row.slug));
+  const substantiveRows = canonicalRows.filter(row => !isMaintenanceOnlyChangeCategories(row.categories));
+  const maintenanceOnlyRows = canonicalRows.filter(row => isMaintenanceOnlyChangeCategories(row.categories));
+  assert.ok(substantiveRows.length > 700, "expected substantive change events");
+  assert.ok(maintenanceOnlyRows.length > 200, "expected maintenance-only change events");
+
+  const substantiveRevisions = new Set(substantiveRows.map(row => row.revision));
+  const substantiveSlugs = new Set(substantiveRows.map(row => row.slug));
+
+  for (const releaseId of [...new Set([...await getKnownReleaseIds(), ...publishedV6RevisionIds()])]) {
+    const diff = substantiveRevisions.has(releaseId) ? undefined : await getReleaseDiff(releaseId);
+    const substantive = substantiveRevisions.has(releaseId) || Boolean(
+      diff?.entities.some(entity => hasRecordedChanges({
+        diffRows: entity.rows,
+        added: entity.added,
+        modified: entity.modified,
+        trackerRemovedClaims: entity.trackerRemovedClaims,
+        sourceAdded: entity.sourceAdded,
+        sourceRemoved: entity.sourceRemoved,
+        sourceSnapshotChanged: entity.sourceSnapshotChanged
+      }))
+    );
+    assert.equal(paths.has(`/changes/${releaseId}`), substantive, releaseId);
+  }
+  for (const row of substantiveRows) {
     assert.ok(paths.has(row.url), row.url);
     assert.ok(paths.has(`/changes/${row.slug}`), row.slug);
   }
+  for (const row of maintenanceOnlyRows) {
+    assert.ok(!paths.has(row.url), `maintenance-only event should stay out of sitemap: ${row.url}`);
+    if (!substantiveSlugs.has(row.slug)) {
+      assert.ok(!paths.has(`/changes/${row.slug}`), `maintenance-only school history should stay out of sitemap: ${row.slug}`);
+    }
+  }
+  // Named thin presentation-only release is excluded from sitemap (remains accessible at HTTP 200 with noindex).
+  assert.ok(!paths.has("/changes/v6-qs101-120-presentation-20261028"));
+  assert.ok(!paths.has("/changes/qs51-70-v6-presentation-20261025"));
   assert.ok(paths.has("/changes/v6-target-r7-candidate-20261021"));
   // Event-only revisions without release records have no release page.
   assert.ok(!paths.has("/changes/qs20-24-v6-r3-20261020"));
