@@ -43,14 +43,16 @@ test('consent fails closed for missing, malformed, expired, future or blocked st
 });
 
 test('all locale variants exclude internal, search, contribution, query and query-referrer pages',()=>{
- for(const locale of SUPPORTED_LOCALES) {
+ for(const locale of [...SUPPORTED_LOCALES, 'de', 'ja', 'ko', 'it', 'pt', 'zh-Hant'] as const) {
   const prefix=locale==='en'?'':`/${locale}`;
-  assert.equal(isClarityPageEligible(`https://eduaipolicy.org${prefix}/universities/imperial-college-london`),true);
+  assert.equal(isClarityPageEligible(`https://eduaipolicy.org${prefix}/universities/imperial-college-london`),true,`${locale} imperial`);
   for(const path of ['/internal/analytics','/%69nternal/analytics','/search','/review/queue','/contribute','/api/public/v1','/account','/universities?q=private']) assert.equal(isClarityPageEligible(`https://eduaipolicy.org${prefix}${path}`),false,`${locale}${path}`);
   assert.equal(isClarityPageEligible(`https://eduaipolicy.org${prefix}/privacy`,'https://example.org/?q=private'),false);
   for(const path of ['/','/privacy','/universities','/universities/unpublished-school','/universities/tsinghua-university/changes']) assert.equal(isClarityPageEligible(`https://eduaipolicy.org${prefix}${path}`),false);
-  assert.equal(isClarityPageEligible(`https://eduaipolicy.org${prefix}/universities/tsinghua-university`),true);
-  assert(clarityCopy[locale].description && clarityCopy[locale].disclosure && clarityCopy[locale].reject);
+  assert.equal(isClarityPageEligible(`https://eduaipolicy.org${prefix}/universities/tsinghua-university`),true,`${locale} tsinghua`);
+  if ((SUPPORTED_LOCALES as readonly string[]).includes(locale)) {
+   assert(clarityCopy[locale as (typeof SUPPORTED_LOCALES)[number]].description && clarityCopy[locale as (typeof SUPPORTED_LOCALES)[number]].disclosure && clarityCopy[locale as (typeof SUPPORTED_LOCALES)[number]].reject);
+  }
  }
  assert.equal(isClarityPageEligible('not a url'),false);
 });

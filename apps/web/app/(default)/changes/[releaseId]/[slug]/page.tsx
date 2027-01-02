@@ -1,7 +1,8 @@
 import React from "react";
 import type { Metadata } from "next";
 import { releaseDiffEventState } from "@/lib/change-index-evidence";
-import { isConfirmedEmptyDiff, emptyDiffMetadata } from "@/lib/change-index-policy";
+import { isConfirmedEmptyDiff, emptyDiffMetadata, THIN_CHANGE_ROBOTS } from "@/lib/change-index-policy";
+import { hasRecordedChanges } from "@/lib/change-presentation";
 import {ChangeRevisionPage} from "@/components/change-history-pages";
 import {changeHistoryMetadata} from "@/lib/change-history-view";
 import Link from "next/link";
@@ -63,6 +64,7 @@ export async function generateMetadata({ params }: ReleaseEntityChangePageProps)
       title,
       description,
       alternates: getLocalizedAlternates(`/changes/${releaseId}/${slug}`, "en"),
+      robots: THIN_CHANGE_ROBOTS,
       openGraph: { title, description, url: getAbsoluteSiteUrl(`/changes/${releaseId}/${slug}`), type: "article" }
     };
   }
@@ -80,12 +82,14 @@ export async function generateMetadata({ params }: ReleaseEntityChangePageProps)
 
   const confirmedEmpty = record && isConfirmedEmptyDiff(record, {releaseId, locale: "en", alias: false, eventState: await releaseDiffEventState(releaseId, slug)});
   const empty = confirmedEmpty && locale === "en";
+  const thinLegacyRecord = Boolean(record && !hasRecordedChanges(record));
+  const alternates = confirmedEmpty
+    ? { canonical: getAbsoluteSiteUrl((locale === "en" ? "" : `/${locale}`) + `/changes/${releaseId}/${slug}`), languages: {} }
+    : getLocalizedAlternates(`/changes/${releaseId}/${slug}`, "en");
   return {
     title,
     description,
-    alternates: getLocalizedAlternates(`/changes/${releaseId}/${slug}`, "en"),
-    ...(confirmedEmpty ? {alternates: {canonical: getAbsoluteSiteUrl((locale === "en" ? "" : `/${locale}`) + `/changes/${releaseId}/${slug}`), languages: {}}} : {}),
-    ...(empty ? emptyDiffMetadata(canonical) : {}),
+    ...(empty ? emptyDiffMetadata(canonical) : { alternates, ...(thinLegacyRecord ? { robots: THIN_CHANGE_ROBOTS } : {}) }),
     openGraph: {
       title,
       description,

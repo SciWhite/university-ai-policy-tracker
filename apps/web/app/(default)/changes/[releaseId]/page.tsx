@@ -6,6 +6,8 @@ import {changeHistoryMetadata} from "@/lib/change-history-view";
 import { localizeSurfaceTree } from "@/lib/surface-localization";
 import { changesUi, changeSummaryText } from "@/lib/changes-ui";
 import { exactClaimDiffLines, hasRecordedChanges } from "@/lib/change-presentation";
+import { isMaintenanceOnlyChangeCategories, THIN_CHANGE_ROBOTS } from "@/lib/change-index-policy";
+import { loadSelectedChangeEventIndex } from "@/lib/change-events-api";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { NO_ADVICE_BOUNDARY } from "@uapt/shared";
@@ -60,11 +62,16 @@ export async function generateMetadata({ params }: ChangeDetailPageProps) {
   if (releaseRecords) {
     const canonical = getAbsoluteSiteUrl(`/changes/${releaseId}`);
     const changedCount = releaseRecords.filter(hasRecordedChanges).length;
+    const eventIndex = await loadSelectedChangeEventIndex().catch(() => undefined);
+    const releaseEvents = eventIndex?.rows.filter((row) => row.revision === releaseId) ?? [];
+    const hasSubstantiveEvent = releaseEvents.some((row) => !isMaintenanceOnlyChangeCategories(row.categories));
+    const thinRelease = changedCount === 0 && !hasSubstantiveEvent;
 
     return {
       title: `University AI Policy Tracker Release Diff: ${releaseId}`,
       description: `${changedCount} university tracker records have release diff rows in ${releaseId}.`,
       alternates: getLocalizedAlternates(`/changes/${releaseId}`, "en"),
+      ...(thinRelease ? { robots: THIN_CHANGE_ROBOTS } : {}),
       openGraph: {
         title: `University AI Policy Tracker Release Diff: ${releaseId}`,
         description: `${changedCount} university tracker records have release diff rows in ${releaseId}.`,
@@ -80,12 +87,17 @@ export async function generateMetadata({ params }: ChangeDetailPageProps) {
   // would otherwise 404; it gets its own release note.
   const v6Revision = history ? undefined : readPublishedV6Revision(releaseId);
   if (v6Revision) {
+    const eventIndex = await loadSelectedChangeEventIndex().catch(() => undefined);
+    const hasSubstantiveEvent = (eventIndex?.rows ?? []).some(
+      (row) => row.revision === releaseId && !isMaintenanceOnlyChangeCategories(row.categories)
+    );
     const v6Title = `${v6Revision.v5Slugs?.length ? "V5 policy evidence release" : "V6 reviewed page supplement release"}: ${releaseId}`;
     const v6Description = `${v6Revision.slugs.length} university page${v6Revision.slugs.length === 1 ? "" : "s"} in published release ${releaseId}.`;
     return {
       title: `${v6Title} | University AI Policy Tracker`,
       description: v6Description,
       alternates: getLocalizedAlternates(`/changes/${releaseId}`, "en"),
+      ...(!hasSubstantiveEvent ? { robots: THIN_CHANGE_ROBOTS } : {}),
       openGraph: {
         title: v6Title,
         description: v6Description,
@@ -103,11 +115,13 @@ export async function generateMetadata({ params }: ChangeDetailPageProps) {
   const description = history
     ? getEntityHistoryMetaDescription(history.record, history.releaseRecords, locale)
     : "University AI Policy Tracker change record not found.";
+  const thinLegacyHistory = Boolean(history && !hasRecordedChanges(history.record));
 
   return {
     title,
     description,
     alternates: getLocalizedAlternates(`/changes/${releaseId}`, "en"),
+    ...(thinLegacyHistory ? { robots: THIN_CHANGE_ROBOTS } : {}),
     openGraph: {
       title,
       description,

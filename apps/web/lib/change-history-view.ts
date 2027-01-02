@@ -9,6 +9,7 @@ import {withLocalePrefix,type SupportedLocale} from "./i18n";
 import {changeHistoryCopy} from "./change-history-copy";
 import {v6ChangesCopy} from "./v6-changes-copy";
 import {getLocalizedAlternates} from "./i18n-metadata";
+import {isMaintenanceOnlyChangeHistory, isMaintenanceOnlyChangeItems, THIN_CHANGE_ROBOTS} from "./change-index-policy";
 
 export function formatSchoolChangeDescription(displayName: string, releaseId: string, locale: SupportedLocale): string {
   if (locale === "zh") {
@@ -45,5 +46,14 @@ export async function changeHistoryMetadata(slug:string,locale:SupportedLocale,e
   const description = eventRevision
     ? formatSchoolChangeDescription(view.name, eventRevision, locale)
     : v6ChangesCopy(locale).scope;
-  return {title,description,alternates:getLocalizedAlternates(path,locale),openGraph:{title,description,url:getAbsoluteSiteUrl(withLocalePrefix(path,locale)),type:"article" as const}};
+  const thin = event
+    ? isMaintenanceOnlyChangeItems(event.items)
+    : isMaintenanceOnlyChangeHistory(view.history.events);
+  return {
+    title,
+    description,
+    alternates: getLocalizedAlternates(path, locale),
+    ...(thin ? { robots: THIN_CHANGE_ROBOTS } : {}),
+    openGraph: { title, description, url: getAbsoluteSiteUrl(withLocalePrefix(path, locale)), type: "article" as const }
+  };
 }
