@@ -1,5 +1,6 @@
 import { analyticsOptedOut } from "./analytics-preference";
 import { clarityAllowed, clearClarityCookies, CLARITY_PREFERENCE_EVENT } from "./clarity-preference";
+import { stripReadingLocalePrefix } from "./i18n";
 import { isPublishedV6Slug } from "./policy-v6-published-gate";
 
 type Clarity = ((...args: unknown[]) => void) & { q?: unknown[][] };
@@ -11,7 +12,7 @@ let installed = false;
 export function isClarityPageEligible(href: string, referrer = ""): boolean {
   try {
     const url = new URL(href);
-    const path = decodeURIComponent(url.pathname).replace(/^\/(?:en|zh|fr|pl|es|nl|ms)(?=\/|$)/, "") || "/";
+    const path = stripReadingLocalePrefix(decodeURIComponent(url.pathname)).pathname || "/";
     if (url.search || /^(?:\/(?:internal|api|search|review|contribute|admin|account|auth|login))(?:\/|$)/.test(path)) return false;
     // Referrer URLs can contain the preceding search or authentication query.
     if (referrer && new URL(referrer).search) return false;

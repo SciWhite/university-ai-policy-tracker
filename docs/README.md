@@ -72,3 +72,4 @@ For V6 school drafts, follow [AGENTS.md](../AGENTS.md) for the batch 27 exceptio
 | [maintenance-oci-runbook.md](maintenance-oci-runbook.md) | Installing and running the HTTP-first maintenance scanner |
 | [oci-policy-update-from-crawl-data.md](oci-policy-update-from-crawl-data.md) | Turning maintenance crawl output into a reviewed update |
 | [security.md](security.md) | Credential and host separation |
+| [local-agent-analytics-readonly.md](local-agent-analytics-readonly.md) | Compliant read-only local agent access to analytics and search data (`scripts/analytics-query.mjs`) |

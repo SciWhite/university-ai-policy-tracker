@@ -25,6 +25,7 @@ import { canonicalUniversitySlugs } from "@/lib/canonical-university-slug";
 import { policyV6InteractionCopy } from "@/lib/policy-v6-interaction-copy";
 import { UNIVERSITY_POLICY_PLUGIN_URL } from "@/lib/plugin-directory";
 import { pluginPromotionCopy } from "@/lib/plugin-promotion";
+import { getV6IndexRecoveryLead } from "@/lib/v6-index-recovery-pilot";
 import {PolicyV6StudentGuide} from './policy-v6-student-guide';
 const v6Classes = {
   actions: "policy-v6-actions",
@@ -608,9 +609,18 @@ export function PolicyV6Intro({
   const compactQuestions: Record<string, string> = data.locale === "zh"
     ? { coursework: "作业里可以用 AI 吗？", approved_tools: "有哪些工具可以使用？", research_publication: "研究发表如何使用 AI？", teaching_guidance: "教学中如何使用 AI？" }
     : { coursework: "Can I use AI in coursework?", approved_tools: "Which AI tools can I access?", research_publication: "How can I use AI in research?", teaching_guidance: "How can I use AI in teaching?" };
+  const pilotLead = getV6IndexRecoveryLead(data.currentSlug, data.locale, {
+    generalRules: data.generalRules,
+    hasTopics: topics.length > 0,
+  });
   return (<>
     <span id="quick-guide" />
     <p className="v6-compact-independence" lang={displayLanguage}>{displayText("Independent · Open access · Not an official university page")}</p>
+    {pilotLead ? (
+      <p className="policy-v6-pilot-lead" data-v6-pilot-lead={data.currentSlug} data-i18n="preserve" lang={pilotLead.lang}>
+        {pilotLead.text}
+      </p>
+    ) : null}
     <section
       className={v6Classes.intro}
       id={questions.length ? "v6-questions" : undefined}

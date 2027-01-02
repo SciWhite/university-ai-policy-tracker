@@ -1,4 +1,5 @@
-import { isConfirmedEmptyDiff, isIndexPolicySitemapAlias } from "./change-index-policy";
+import { isConfirmedEmptyDiff, isIndexPolicySitemapAlias, isMaintenanceOnlyChangeCategories } from "./change-index-policy";
+import { hasRecordedChanges } from "./change-presentation";
 import { getEntityAliasResolver } from "./entity-aliases";
 import { loadSelectedChangeEventIndex } from "./change-events-api";
 import { getIndexRecoveryLastModified } from "@/lib/index-recovery-dates";
@@ -7,7 +8,7 @@ import { getCatalogUniversities, getPublicUniversitySummaryBySlug } from "@/lib/
 import { getStagedPublicSummaries } from "@/lib/staged-public-data";
 import { getChangeIndexData, getReleaseChangeRecords } from "@/lib/change-records";
 import { readRecordCorrectionChanges } from "@/lib/record-correction-changes";
-import { getKnownReleaseIds, getKnownReleaseSummaries } from "@/lib/release-diffs";
+import { getKnownReleaseIds, getKnownReleaseSummaries, getReleaseDiff, type ReleaseDiff } from "@/lib/release-diffs";
 import {
   rankingLandingSpecs,
   regionLandingSpecs,
@@ -214,13 +215,35 @@ async function buildChangesSection(): Promise<SitemapEntry[]> {
   // Failure to load current protected history keeps every legacy candidate.
   const eventIndex = await loadSelectedChangeEventIndex().catch(() => undefined);
   const protectedEvents = new Set(eventIndex?.rows.map(row => `${row.revision}/${row.slug}`));
+  const canonicalSlug = (slug: string) => !aliases.slugAliases.has(slug) && !isIndexPolicySitemapAlias(slug);
+  const eventRows = (eventIndex?.rows ?? []).filter(row => canonicalSlug(row.slug));
+  const substantiveEventRows = eventRows.filter(row => !isMaintenanceOnlyChangeCategories(row.categories));
+  const maintenanceOnlyEventRows = eventRows.filter(row => isMaintenanceOnlyChangeCategories(row.categories));
+  const maintenanceOnlyEventKeys = new Set(
+    maintenanceOnlyEventRows.map(row => `${row.revision}/${row.slug}`)
+  );
+  const maintenanceOnlyEventUrls = new Set(
+    maintenanceOnlyEventRows.map(row => row.url)
+  );
+  const substantiveRevisions = new Set(substantiveEventRows.map(row => row.revision));
+  const allEventSlugs = new Set(eventRows.map(row => row.slug));
+
   const recentReleases = [...releases.slice(-RECENT_RELEASE_SITEMAP_COUNT), ...(await readRecordCorrectionChanges()).map(entry => ({releaseId: entry.revision, publishedAt: entry.publishedAt}))];
   const releaseEntries = await Promise.all(
     recentReleases.map(async ({ releaseId, publishedAt: releasePublishedAt }) => {
       const records = (await getReleaseChangeRecords(releaseId)) ?? [];
       const releaseDate = toValidDate(releasePublishedAt) ?? publishedAt;
+      const substantiveRecords = records.filter(record =>
+        hasRecordedChanges(record) &&
+        !maintenanceOnlyEventKeys.has(`${releaseId}/${record.slug}`) &&
+        !isConfirmedEmptyDiff(record, {releaseId, locale: "en", alias: aliases.slugAliases.has(record.slug), eventState: !eventIndex ? "unknown" : protectedEvents.has(`${releaseId}/${record.slug}`) ? "present" : "none"})
+      );
+      const routes = [
+        ...(substantiveRecords.length > 0 || substantiveRevisions.has(releaseId) ? [`/changes/${releaseId}`] : []),
+        ...substantiveRecords.map((record) => `/changes/${releaseId}/${record.slug}`)
+      ];
 
-      return [`/changes/${releaseId}`, ...records.filter(record => !isConfirmedEmptyDiff(record, {releaseId, locale: "en", alias: aliases.slugAliases.has(record.slug), eventState: !eventIndex ? "unknown" : protectedEvents.has(`${releaseId}/${record.slug}`) ? "present" : "none"})).map((record) => `/changes/${releaseId}/${record.slug}`)].map(
+      return routes.map(
         (route) => ({
           url: new URL(route, baseUrl).toString(),
           lastModified: releaseDate
@@ -229,30 +252,52 @@ async function buildChangesSection(): Promise<SitemapEntry[]> {
     })
   );
 
-  // Every published release, every published history event and each school's
-  // history page, from the active content release. Alias slugs redirect, so
-  // only canonical school slugs are listed.
-  const canonicalSlug = (slug: string) => !aliases.slugAliases.has(slug) && !isIndexPolicySitemapAlias(slug);
+  // Only index releases, school histories, and revision events with substantive
+  // policy/claim changes; maintenance-only and page-supplement pages remain
+  // reachable at HTTP 200 with noindex and stay out of the sitemap.
   const releaseDates = new Map(releases.map(({ releaseId, publishedAt: releasePublishedAt }) => [releaseId, toValidDate(releasePublishedAt)]));
-  const eventRows = (eventIndex?.rows ?? []).filter(row => canonicalSlug(row.slug));
-  const knownReleaseIds = [...(await getKnownReleaseIds()), ...publishedV6RevisionIds()];
-  // An event revision has its own release page only when it has release records.
-  const eventReleaseIds: string[] = [];
-  for (const revision of new Set(eventRows.map(row => row.revision))) {
-    if (!knownReleaseIds.includes(revision) && await getReleaseChangeRecords(revision)) eventReleaseIds.push(revision);
+  const knownReleaseIds = [...new Set([...(await getKnownReleaseIds()), ...publishedV6RevisionIds()])];
+  const releaseDiffHasChanges = (diff: ReleaseDiff | undefined) =>
+    Boolean(
+      diff?.entities.some((entity) =>
+        hasRecordedChanges({
+          diffRows: entity.rows,
+          added: entity.added,
+          modified: entity.modified,
+          trackerRemovedClaims: entity.trackerRemovedClaims,
+          sourceAdded: entity.sourceAdded,
+          sourceRemoved: entity.sourceRemoved,
+          sourceSnapshotChanged: entity.sourceSnapshotChanged
+        })
+      )
+    );
+  const substantiveReleaseIds: string[] = [];
+  for (const releaseId of knownReleaseIds) {
+    if (substantiveRevisions.has(releaseId)) {
+      substantiveReleaseIds.push(releaseId);
+      continue;
+    }
+    if (releaseDiffHasChanges(await getReleaseDiff(releaseId))) {
+      substantiveReleaseIds.push(releaseId);
+    }
   }
-  const releaseIds = [...new Set([...knownReleaseIds, ...eventReleaseIds])];
-  const releaseIndexEntries = releaseIds.map(releaseId => ({
+  // A substantive event revision outside knownReleaseIds gets a release URL only if it has release records.
+  for (const revision of substantiveRevisions) {
+    if (!knownReleaseIds.includes(revision) && (await getReleaseDiff(revision))) {
+      substantiveReleaseIds.push(revision);
+    }
+  }
+  const releaseIndexEntries = substantiveReleaseIds.map(releaseId => ({
     url: new URL(`/changes/${releaseId}`, baseUrl).toString(),
     lastModified: releaseDates.get(releaseId) ?? publishedAt
   }));
   const schoolHistoryDates = new Map<string, Date>();
-  for (const row of eventRows) {
+  for (const row of substantiveEventRows) {
     const date = toValidDate(row.publishedAt ?? undefined) ?? publishedAt;
     const latest = schoolHistoryDates.get(row.slug);
     if (!latest || date > latest) schoolHistoryDates.set(row.slug, date);
   }
-  const eventEntries = eventRows.flatMap(row => [
+  const eventEntries = substantiveEventRows.flatMap(row => [
     row.url,
     ...(LOCALIZED_EVENT_SITEMAP_REVISIONS.has(row.revision) ? LEGACY_LOCALIZED_STATIC_LOCALES.map(locale => withLocalePrefix(row.url, locale)) : [])
   ].map(route => ({
@@ -268,7 +313,21 @@ async function buildChangesSection(): Promise<SitemapEntry[]> {
     ...releaseIndexEntries,
     ...schoolHistoryEntries,
     ...eventEntries,
-    ...changeRecords.filter(record => !/^\/(?:zh\/|fr\/|pl\/)?universities\//.test(record.changeUrl)).map((record) => ({
+    ...changeRecords.filter(record =>
+      !/^\/(?:zh\/|fr\/|pl\/)?universities\//.test(record.changeUrl) &&
+      !maintenanceOnlyEventUrls.has(record.changeUrl) &&
+      Boolean(
+        record.newlyExtractedClaims ||
+        record.policyTextChanged ||
+        record.removed ||
+        record.trackerRemovedClaims ||
+        record.sourceAdded ||
+        record.sourceRemoved ||
+        record.sourceSnapshotChanged ||
+        record.primaryDiff
+      ) &&
+      (!allEventSlugs.has(record.slug) || schoolHistoryDates.has(record.slug))
+    ).map((record) => ({
       url: new URL(record.changeUrl, baseUrl).toString(),
       lastModified:
         toValidDate(record.lastChangedAt ?? record.lastCheckedAt) ?? publishedAt

@@ -43,3 +43,30 @@ export function isConfirmedEmptyDiff(record: ChangeRecord & {publicationKind?: s
 export function emptyDiffMetadata(canonical: string) {
   return { robots: { index: false, follow: true }, alternates: { canonical, languages: {} } };
 }
+
+/**
+ * Change categories that represent tracker/page maintenance or source checks
+ * without any substantive policy claim addition, correction, text change,
+ * held decision, or historical claim diff.
+ */
+export const MAINTENANCE_ONLY_CHANGE_CATEGORIES: ReadonlySet<string> = new Set([
+  "page_update",
+  "record_maintenance",
+  "source_update"
+]);
+
+export const THIN_CHANGE_ROBOTS = { index: false, follow: true } as const;
+
+export function isMaintenanceOnlyChangeCategories(categories: readonly string[]): boolean {
+  return categories.length > 0 && categories.every((category) => MAINTENANCE_ONLY_CHANGE_CATEGORIES.has(category));
+}
+
+export function isMaintenanceOnlyChangeItems(items: ReadonlyArray<{ category: string }>): boolean {
+  return items.length > 0 && items.every((item) => MAINTENANCE_ONLY_CHANGE_CATEGORIES.has(item.category));
+}
+
+export function isMaintenanceOnlyChangeHistory(
+  events: ReadonlyArray<{ items: ReadonlyArray<{ category: string }> }>
+): boolean {
+  return events.length === 0 || events.every((event) => isMaintenanceOnlyChangeItems(event.items));
+}
