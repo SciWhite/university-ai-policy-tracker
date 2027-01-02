@@ -229,4 +229,3 @@
 | `node scripts/analytics-query.mjs --days 7 --no-compare --section summary/direct` | **通过（HTTP 200）** | 经主检出 `.local/secrets` 只读拉取，无密钥打印 |
 | `git diff --check` | **通过** | 无空白/冲突标记错误 |
 | 既有基线说明（未改动代码） | `tests/index-measurement-repair.test.ts` 6/7 通过（第 1 条 `localizeSurfaceMetadata` 断言为基线既有失败，本次 `isConfirmedEmptyDiff` 全部通过） | 未越界改动 `localizeSurfaceMetadata` |
-
